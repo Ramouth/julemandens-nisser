@@ -195,11 +195,54 @@
       "name": "The Red-Hand Sword",
       "slot": "weapon",
       "cursed": false,
-      "description": "The sword of House Varen's forefathers, given to the heir. A red hand is worked into the hilt.",
+      "description": "The sword of House Varen's forefathers, given to the heir. A red hand is worked into the hilt: the mark of the King who gave it to the first of them.",
       "passiveEffects": [
         {
           "stat": "attack",
           "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "kings_shield",
+      "name": "The King's Shield",
+      "slot": "trinket",
+      "cursed": false,
+      "description": "Heavy, rimmed with old iron, and colder than the air around it. Frost never quite leaves the red hand on its face.",
+      "passiveEffects": [
+        {
+          "stat": "defense",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "kings_armour",
+      "name": "The King's Armour",
+      "slot": "armor",
+      "cursed": false,
+      "description": "Dark scale, each plate stamped with a small red hand. Whoever wears it does not sicken, the old songs say.",
+      "passiveEffects": [
+        {
+          "stat": "defense",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "kings_crown",
+      "name": "The King's Crown",
+      "slot": "helm",
+      "cursed": false,
+      "description": "A plain band of red gold, worn thin at the brow. A hand is cut on the inside, where only the wearer would see it.",
+      "passiveEffects": [
+        {
+          "stat": "attack",
+          "amount": 1
+        },
+        {
+          "stat": "defense",
+          "amount": 1
         }
       ]
     },

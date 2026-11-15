@@ -108,10 +108,10 @@ SUITE("Level 1 — clearing all three packs brings Ushari and the search for Ald
     CHECK(waiting.specials().empty());
     waiting.endDay();
     CHECK_EQ((int)waiting.specials().size(), 1);
-    CHECK(waiting.scenario().choice().at("id") == "ushari_at_night");
+    CHECK(waiting.scenario().choice().value("id", "") == "ushari_at_night");
     s.endDay();
     auto after = s.scenario().drainLines();
-    CHECK(s.scenario().choice().at("id") == "ushari_at_night");
+    CHECK(s.scenario().choice().value("id", "") == "ushari_at_night");
     CHECK(!s.scenario().choose(s, "stand_by_aldren"));
     CHECK_EQ(s.scenario().morale("ushari"), 0);
     CHECK(!spoke(after, "Corvin"));                      // his letter comes the next morning
@@ -121,6 +121,7 @@ SUITE("Level 1 — clearing all three packs brings Ushari and the search for Ald
     CHECK(hasQuest(s, "aldren", false));
     CHECK_EQ(s.heroProgress().level, 2);                 // the first area is worth a level
     CHECK(s.scenario().quests().size() > 0 && s.needsPath());   // level 2: time to choose a path
+    REQUIRE(!s.specials().empty());
     CHECK_EQ(s.specials()[0].xp, 0);                     // she arrives after the reward
     CHECK(!hasQuest(s, "bridge", false));                // the politics wait for the morning
     s.endDay();
@@ -230,8 +231,9 @@ SUITE("Level 1 — both branches persist, take the same night, and cannot be com
     beat(s, "Troll Gate");
     reach(s, cellOf(s, "Troll Gate"));
     CHECK(!s.departureRoute().empty());
-    CHECK(s.passageMine().has_value());
+    REQUIRE(s.passageMine().has_value());
     auto passage = *s.passageMine();
+    REQUIRE(s.map().objectAt(passage) != nullptr);
     beat(s, s.map().objectAt(passage)->name);
     CHECK(!s.won());
     CHECK(s.scenario().awaitingChoice());
@@ -262,15 +264,16 @@ SUITE("Level 1 — both branches persist, take the same night, and cannot be com
     resumed.travel(gate);
     CHECK(resumed.heroPos() == gate);
     CHECK(!resumed.scenario().choose(resumed, "esh_varen_tal_eren_orun_ishara"));
+    REQUIRE(!s.specials().empty());
     const auto ushariXp = s.specials()[0].xp;
     for (const std::string branch : {"return_to_father", "follow_ushari"}) {
         AdventureSession route;
         CHECK(!route.loadState(pending));
         CHECK(route.scenario().awaitingChoice());
-        CHECK(route.scenario().choice().at("id") == "passage_gate");
+        CHECK(route.scenario().choice().value("id", "") == "passage_gate");
         CHECK(route.scenario().choose(route, branch).has_value());
         CHECK(!route.scenario().choose(route, "esh_varen_tal_eren_orun_ishara"));
-        CHECK(route.scenario().choice().at("id") == "at_the_passage");
+        CHECK(route.scenario().choice().value("id", "") == "at_the_passage");
         CHECK(route.scenario().blocksAdventure());
         route.endDay();
         CHECK_EQ(route.day(), night);
@@ -301,7 +304,7 @@ SUITE("Level 1 — both branches persist, take the same night, and cannot be com
         CHECK(loaded.scenario().outcome() == route.scenario().outcome());
         CHECK_EQ((int)loaded.specials().size(), 1);
         loaded.joinSpecial("ushari"); // future reunion retains her progression
-        CHECK_EQ((int)loaded.specials().size(), 1);
+        REQUIRE(loaded.specials().size() == 1);
         CHECK_EQ(loaded.specials()[0].xp, ushariXp);
     }
 }
@@ -318,7 +321,7 @@ SUITE("Level 1 — an early survey discovery waits for Aldren’s camp") {
     loaded.scenario().fire(loaded, "cleared");
     CHECK(!loaded.scenario().awaitingChoice());
     loaded.endDay();
-    CHECK(loaded.scenario().choice().at("id") == "ushari_at_night");
+    CHECK(loaded.scenario().choice().value("id", "") == "ushari_at_night");
     CHECK(!loaded.scenario().choose(loaded, "stand_by_aldren"));
     CHECK(!loaded.scenario().awaitingChoice());
     loaded.scenario().fire(loaded, "visit", {{"name", "Hallowmere"}});
@@ -333,7 +336,7 @@ SUITE("Level 1 — Ushari stays on the search despite wounds or unpaid upkeep") 
     s.joinSpecial("ushari");
     CHECK(s.station("ushari", true).has_value());
     s.companionsFell({"ushari"}, true);
-    CHECK_EQ((int)s.specials().size(), 1);
+    REQUIRE(s.specials().size() == 1);
     CHECK(s.isWounded(s.specials()[0]));
     for (int day = 0; day < 8; ++day) { ResourcePool drain; drain[Resource::Gold] = -s.treasury()[Resource::Gold]; s.give(drain); s.endDay(); }
     CHECK_EQ((int)s.specials().size(), 1);
@@ -371,7 +374,7 @@ SUITE("Level 1 — arrival response persists and cannot be changed") {
     CHECK(s.scenario().awaitingChoice());
     AdventureSession loaded;
     CHECK(!loaded.loadState(s.saveState()));
-    CHECK(loaded.scenario().choice().at("id") == "ushari_at_night");
+    CHECK(loaded.scenario().choice().value("id", "") == "ushari_at_night");
     CHECK(loaded.scenario().choose(loaded, "invalid").has_value());
     CHECK(!loaded.scenario().choose(loaded, "dismiss_aldren"));
     CHECK_EQ(loaded.scenario().morale("ushari"), -2);

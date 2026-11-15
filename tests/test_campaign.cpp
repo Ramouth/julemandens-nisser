@@ -5,6 +5,7 @@
 #include "test_runner.h"
 #include "adventure/AdventureSession.h"
 #include "adventure/CampaignState.h"
+#include "adventure/Condition.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +14,14 @@ namespace {
 
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
+
+// The story flags with the regalia ledger ("holder.<piece>", seeded at every start) left out.
+Json storyFlags(const Json& flags) {
+    Json out = Json::object();
+    for (const auto& [name, value] : flags.items())
+        if (name.rfind("holder.", 0) != 0) out[name] = value;
+    return out;
+}
 
 WorldMap smallMap() {
     WorldMap map;
@@ -126,7 +135,7 @@ SUITE("Campaign — old start() still resets everything (no carry, Ushari by def
     Fixture f;
     AdventureSession a;
     CHECK(!a.start(f.path("maps/b.json"), "data", "", 1, f.path("maps/b.triggers.json")));
-    CHECK(a.flags().empty());
+    CHECK(storyFlags(a.flags()).empty());
     CHECK_EQ(a.levelCap(), AdventureSession::MAX_HERO_LEVEL);
     CHECK_EQ(a.treasury()[Resource::Gold], AdventureSession::STARTING_GOLD);
     AdventureSession b;
@@ -225,7 +234,7 @@ SUITE("Flags — a version 1 save (no flags, no cap) still loads") {
     save.erase("level_cap");
     AdventureSession b;
     CHECK(!b.loadState(save));
-    CHECK(b.flags().empty());
+    CHECK(storyFlags(b.flags()).empty());
     CHECK_EQ(b.levelCap(), AdventureSession::MAX_HERO_LEVEL);
     CHECK_EQ(b.heroProgress().xp, 120);
     save["version"] = 3;
@@ -444,4 +453,50 @@ SUITE("Gate — a closed bridge blocks the route until \"open\"; the opening sur
     AdventureSession next;                                       // per map: the next map starts shut
     CHECK(!next.start(f.path("maps/gate.json"), "data", "", 1, "", s.carryOut()));
     CHECK(next.route(across).empty());
+}
+
+// ── Lore carries ──────────────────────────────────────────────────────────────
+
+SUITE("Campaign — lore read on one map is known on the next, and in its saves") {
+    Fixture f;
+    const Json gifts = {{"lore", "The Four Gifts"}};
+    std::ofstream(f.path("maps/lore_a.triggers.json")) << Json{{"triggers", {
+        {{"id", "read"}, {"when", {{"event", "start"}}}, {"do", {{{"lore", {"The Four Gifts", "Sword, Shield, Armour, Crown."}}}}}}}}}.dump();
+    std::ofstream(f.path("maps/lore_b.triggers.json")) << Json{{"triggers", {
+        {{"id", "recall"}, {"when", {{"event", "start"}}}, {"if", gifts}, {"do", {{{"flag", {{"recalled", true}}}}}}},
+        {{"id", "again"}, {"when", {{"event", "start"}}}, {"do", {{{"lore", {"The Four Gifts", "Sword, Shield, Armour, Crown."}}}}}}}}}.dump();
+
+    AdventureSession a;
+    CHECK(!a.start(f.path("maps/a.json"), "data", "", 1, f.path("maps/lore_a.triggers.json"), CampaignState{}));
+    CHECK(Condition::eval(gifts, a));
+    CampaignState out = a.carryOut();
+    CHECK_EQ((int)out.lore.size(), 1);
+    CHECK(out.lore.at(0).first == "The Four Gifts" && out.lore.at(0).second == "Sword, Shield, Armour, Crown.");
+
+    CampaignState saved = CampaignState::fromJson(Json::parse(out.toJson().dump()));   // the campaign save
+    CHECK(saved.lore == out.lore);
+    Json older = out.toJson();
+    older.erase("lore");
+    CHECK(CampaignState::fromJson(older).lore.empty());                               // an older campaign save
+
+    AdventureSession b;
+    CHECK(!b.start(f.path("maps/b.json"), "data", "", 1, f.path("maps/lore_b.triggers.json"), saved));
+    CHECK_EQ((int)b.scenario().lore().size(), 1);                // known, and not twice when read again
+    CHECK(b.scenario().lore().at(0).title == "The Four Gifts");
+    CHECK(Condition::eval(gifts, b));
+    CHECK(b.flags().value("recalled", false));                   // start triggers already see it
+    bool news = false;
+    for (const auto& e : b.scenario().drainStory()) news |= e.value("kind", "") == "lore";
+    CHECK(!news);                                                // carried, so not shown again
+
+    AdventureSession c;                                          // a save taken on map B
+    CHECK(!c.loadState(Json::parse(b.saveState().dump())));
+    CHECK_EQ((int)c.scenario().lore().size(), 1);
+    CHECK(Condition::eval(gifts, c));
+    CHECK_EQ((int)c.carryOut().lore.size(), 1);                  // and it carries on from there
+
+    AdventureSession alone;                                      // a standalone start: only the map's own lore
+    CHECK(!alone.start(f.path("maps/b.json"), "data", "", 1, f.path("maps/b.triggers.json")));
+    CHECK(alone.scenario().lore().empty());
+    CHECK(!Condition::eval(gifts, alone));
 }

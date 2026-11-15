@@ -44,6 +44,7 @@ const Leaf kLeaves[] = {
     {"quest", {"state"}, true},    {"cleared", {}, true},     {"lore", {}, true},
     {"trigger_fired", {"days"}, true}, {"level", {}, false},  {"day", {}, false},
     {"resource", {">=", ">", "<=", "<", "=="}, true},         {"route", {}, false},
+    {"regalia", {}, false},
 };
 
 const Leaf* leafOf(const Json& c) {
@@ -90,6 +91,7 @@ bool holds(const Json& c, const Json& flags, const AdventureSession* s) {
     }
     if (c.contains("level")) return comparison(s->heroProgress().level, c["level"]);
     if (c.contains("day")) return comparison(s->day(), c["day"]);
+    if (c.contains("regalia")) return comparison(s->regaliaCarried(), c["regalia"]);
     if (c.contains("resource")) {
         for (const auto& [key, n] : c.items())
             if (key != "resource")
@@ -132,7 +134,7 @@ std::optional<std::string> validate(const Json& c, const std::string& where) {
     if (key == "quest" && c.value("state", "") != "active" && c.value("state", "") != "done")
         return where + ".state: wants \"active\" or \"done\"";
     if (key == "trigger_fired" && c.contains("days")) return checkComparison(c["days"], where + ".days");
-    if (key == "level" || key == "day") return checkComparison(v, where + "." + key);
+    if (key == "level" || key == "day" || key == "regalia") return checkComparison(v, where + "." + key);
     if (key == "resource") {
         if (resourceIndex(v.get<std::string>()) < 0) return where + ".resource: unknown resource '" + v.get<std::string>() + "'";
         Json cmp = c;

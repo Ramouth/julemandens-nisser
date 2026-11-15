@@ -99,6 +99,7 @@ std::optional<std::string> AdventureSession::start(WorldMap map, const std::stri
 std::optional<std::string> AdventureSession::startMap(WorldMap map, const std::string& dataDir,
                                                       const std::string& encountersPath, uint32_t seed,
                                                       const std::string& triggersPath, const CampaignState* carry) {
+    m_started = false;
     auto resources = std::make_unique<ResourceManager>();
     if (auto err = resources->load(dataDir)) return err;
 
@@ -224,11 +225,13 @@ std::optional<std::string> AdventureSession::startMap(WorldMap map, const std::s
         for (const auto& id : m_scenario.startCompanions().value_or(std::vector<std::string>{"ushari"}))
             joinSpecial(id);
     }
+    seedRegalia();   // carried flags keep who holds what
     m_movesMax = DEFAULT_MOVES + movesBonus();
     m_moves    = m_movesMax;
     recomputeVisibility();
     m_scenario.fire(*this, "start");
     fireSightings({m_explored.begin(), m_explored.end()});
+    m_started = true;
     return std::nullopt;
 }
 
@@ -237,6 +240,9 @@ void AdventureSession::applyCarry(const CampaignState& carry) {
     m_levelCap = std::clamp(carry.levelCap, 1, MAX_HERO_LEVEL);
     m_shownTips = {carry.shownTips.begin(), carry.shownTips.end()};
     m_campaignMap = carry.map;
+    std::vector<Scenario::Lore> lore;   // read on earlier maps: the codex remembers it
+    for (const auto& [title, text] : carry.lore) lore.push_back({title, text});
+    m_scenario.carryLore(lore);
     if (carry.carried) {
         m_heroProgress = {carry.level, carry.xp};
         m_path = carry.path;
@@ -294,6 +300,7 @@ CampaignState AdventureSession::carryOut() const {
         out.departed.back().waiting = sc.waiting;
     }
     out.shownTips = {m_shownTips.begin(), m_shownTips.end()};
+    for (const auto& l : m_scenario.lore()) out.lore.emplace_back(l.title, l.text);
     out.flags = m_flags;
     out.levelCap = m_levelCap;
     out.lastMap = {{"level_cap", m_levelCap}, {"cap_reached_day", m_capReachedDay},
@@ -825,6 +832,7 @@ std::optional<std::string> AdventureSession::giveClue() {
 
 void AdventureSession::addItem(const std::string& id) {
     if (id.empty() || !m_items.insert(id).second) return;
+    if (const auto* piece = m_resources->world().pieceForItem(id)) m_flags[WorldDef::holderFlag(piece->id)] = "hero";
     // Story queue: the item in the order it came (a keepsake shows what it reads).
     const WondrousItem* item = m_resources->item(id);
     m_scenario.pushStory({{"kind", "item"}, {"id", id}, {"name", item && !item->name.empty() ? item->name : id},
@@ -833,10 +841,29 @@ void AdventureSession::addItem(const std::string& id) {
     m_scenario.fire(*this, "item", {{"item", id}});
 }
 
-bool AdventureSession::takeItem(const std::string& id) {
+bool AdventureSession::releaseItem(const std::string& id, const std::string& to) {
     if (!m_items.erase(id)) return false;
     for (auto it = m_equipped.begin(); it != m_equipped.end();)
         it = it->second == id ? m_equipped.erase(it) : std::next(it);
+    if (const auto* piece = m_resources->world().pieceForItem(id))
+        m_flags[WorldDef::holderFlag(piece->id)] = to.empty() ? "lost" : to;
+    return true;
+}
+
+void AdventureSession::seedRegalia() {
+    for (const auto& piece : m_resources->world().regalia) {
+        const std::string flag = WorldDef::holderFlag(piece.id);
+        if (!m_flags.contains(flag)) m_flags[flag] = hasItem(piece.item) ? "hero" : piece.holder;
+    }
+}
+
+int AdventureSession::regaliaCarried() const {
+    const auto& regalia = m_resources->world().regalia;
+    return (int)std::count_if(regalia.begin(), regalia.end(), [&](const WorldDef::Regalia& p) { return hasItem(p.item); });
+}
+
+bool AdventureSession::takeItem(const std::string& id, const std::string& to) {
+    if (!releaseItem(id, to)) return false;
     const WondrousItem* item = m_resources->item(id);
     m_scenario.pushStory({{"kind", "item_lost"}, {"id", id}, {"name", item && !item->name.empty() ? item->name : id}});
     return true;
@@ -868,7 +895,7 @@ std::optional<std::string> AdventureSession::acceptOffer(const std::string& id) 
     if (!treasury.canAfford(offer->cost)) return "You cannot afford it.";
     if (!offer->item.empty() && !hasItem(offer->item)) return "You do not carry what is asked for.";
     treasury -= offer->cost;
-    if (!offer->item.empty()) m_items.erase(offer->item);
+    if (!offer->item.empty()) releaseItem(offer->item, "");   // a regalia piece paid away is lost to the hero
     offer->taken = true;
     Scenario::Json then = offer->then;
     if (!offer->quest.empty()) then.push_back({{"quest_done", offer->quest}});

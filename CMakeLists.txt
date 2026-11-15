@@ -42,6 +42,7 @@ set(SOURCES
     src/render/AnimatedSprite.cpp
     src/render/Camera2D.cpp
     src/world/WorldMap.cpp
+    src/world/WorldDef.cpp
     src/adventure/AdventureState.cpp
     src/castle/CastleState.cpp
     src/combat/CombatAI.cpp
@@ -125,6 +126,7 @@ add_executable(raids_tests
     tests/test_conditions.cpp
     tests/test_party_limits.cpp
     tests/test_combat_tips.cpp
+    tests/test_regalia.cpp
     src/adventure/AdventureSession.cpp
     src/adventure/Scenario.cpp
     src/adventure/Condition.cpp
@@ -135,6 +137,7 @@ add_executable(raids_tests
     src/adventure/StoryObjectives.cpp
     src/hex/HexGrid.cpp
     src/world/WorldMap.cpp
+    src/world/WorldDef.cpp
     src/render/Camera2D.cpp
     src/render/RenderOffsets.cpp
     src/combat/CombatAI.cpp

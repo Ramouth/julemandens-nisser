@@ -119,19 +119,24 @@ Json AdventureSession::saveState() const {
 }
 
 std::optional<std::string> AdventureSession::loadState(const Json& save) {
+    bool replayed = false;   // past this point a failure leaves a half-loaded session
     try {
         int version = save.value("version", 0);
         if (version != 1 && version != 2) return "Unsupported save version.";
         const Json& st = save.at("start");
-        // The replay sees the saved flags and cap, so flag-gated start triggers match.
+        // The replay sees the saved flags, lore and cap, so flag-gated start triggers match.
         CampaignState replay;
         replay.flags = save.value("flags", Json::object());
+        if (save.contains("scenario"))               // and the codex, so lore-gated ones do too
+            for (const auto& l : save["scenario"].value("lore", Json::array()))
+                replay.lore.emplace_back(l.at(0).get<std::string>(), l.at(1).get<std::string>());
         const Json cap = save.value("level_cap", Json::object());
         replay.levelCap = cap.value("cap", MAX_HERO_LEVEL);
         if (auto err = start(st.at("map").get<std::string>(), st.at("data").get<std::string>(),
                              st.at("encounters").get<std::string>(), st.at("seed").get<uint32_t>(),
                              st.at("triggers").get<std::string>(), replay))
             return err;
+        replayed = true;
         m_scenario.drainStory();                       // the replayed intro is not news
         m_turns.setDay(save.at("day").get<int>());
         m_turns.faction(Faction::Player).treasury = poolFrom(save.at("treasury"));
@@ -223,6 +228,7 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
         m_learned = save.value("learned", std::vector<std::string>{});
         m_levelUps.clear();
         m_flags = save.value("flags", Json::object());
+        seedRegalia();   // a save from before the regalia ledger
         m_capReachedDay = cap.value("reached_day", -1);
         m_xpLostToCap = cap.value("xp_lost", 0);
         const auto tips = save.value("shown_tips", std::vector<std::string>{});
@@ -236,6 +242,7 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
         recomputeVisibility();
         return std::nullopt;
     } catch (const std::exception& e) {
+        if (replayed) m_started = false;
         return std::string("Save file is damaged: ") + e.what();
     }
 }

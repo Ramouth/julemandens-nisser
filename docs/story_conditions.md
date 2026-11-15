@@ -42,6 +42,7 @@ its path, e.g. `triggers[3].if.all[1]: unknown condition 'flg'`.
 | `{"level": {">=": n}}` | commander level |
 | `{"day": {">=": n}}` | the current day |
 | `{"resource": "Gold", ">=": n}` | treasury, any resource |
+| `{"regalia": {">=": n}}` | the hero carries at least `n` pieces of the King's regalia (`data/world.json` `regalia`) |
 
 Comparisons take exactly one of `>=`, `>`, `<=`, `<`, `==` with an integer.
 
@@ -61,6 +62,22 @@ A line only if Drest is with you and you spared the warrior:
 {"if": {"all": [{"companion": "drest"}, {"flag": "choice.warrior", "is": "give_tag"}]},
  "then": [{"say": [["Drest", "You let him go. Good."]]}],
  "else": []}
+```
+
+## The regalia ledger
+
+The King's four pieces (`data/world.json` `regalia`) are tracked in story flags
+`holder.<piece>`: a realm id, `"hero"`, `"lost"`, or any other holder such as
+`"red_banner"`. Each flag is seeded from `regalia[].holder` when a map starts or a
+save loads, unless it is already set. Any item gain sets `"hero"`. `take_item`
+takes an optional `"to"`; without it, and when a piece pays for an offer, the
+holder becomes `"lost"`.
+
+```json
+{"take_item": "red_hand_sword", "to": "red_banner"}
+{"if": {"flag": "holder.sword", "is": "red_banner"}, "then": [...], "else": []}
+{"if": {"regalia": {">=": 2}},
+ "then": [{"say": [["Drest", "Two of the King's pieces. The others will come for them."]]}], "else": []}
 ```
 
 ## Older spellings

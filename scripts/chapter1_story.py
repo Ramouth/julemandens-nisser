@@ -14,15 +14,20 @@ CAST (only Aldren, Drest and Ushari are named in play; everyone else is a role)
     Aldren            The heir, early thirties. Never waits for anyone. In battle he is
                       reckless: the game plays his turns, he charges and chops through the
                       trees. Rides out at first light after the hunt and leaves the sword
-                      of the forefathers on the wall: "Do not take it." Unseen after 1.0.
+                      of the forefathers (the King's Sword; in play only "the sword") on the
+                      wall: "Do not take it." Unseen after 1.0.
     Drest             Master-at-arms; taught both brothers. Rides through the whole chapter
                       (essential: never leaves over pay). Few words, calls the hero "boy".
                       Dies later, near the Walled Nation (not in this chapter).
     Your father       Lord of Varenhold, old. One line: the toast to his heir (told, not chosen).
-    The hooded man    The king, your father's brother. Never named in play: a hooded man
-                      among the dogs in 1.1 who knows Aldren and hands over a warm seed.
-    Ushari            A witch of the realm's last witch tribe (the people the colonizing
-                      houses conquered). Always joins in 1.2: at the Strangers' Camp, or, if
+    The hooded man    The king of the Marches, your father's brother. He gave up the kingship
+                      and with it the Sword, which passed to your father, then to Aldren. Never
+                      named in play: a hooded man among the dogs in 1.1 who knows Aldren and
+                      hands over a warm seed.
+    Ushari            A witch of the realm's last witch tribe, wanderers who are never home.
+                      They ruled the land before the houses; in the King's split they got no
+                      realm, so they camp on other people's fields. The houses look down on
+                      them (in play only "wanderers" or "the tribe", never a slur). Always joins in 1.2: at the Strangers' Camp, or, if
                       the player never went there, she rides up at the Red Banner bridge.
     Northern Warrior  The first of the Ice people (unnamed as a people). His tongue is never
                       translated; "Drusk" is his dog's name. He comes with kin (three stacks).
@@ -40,14 +45,19 @@ THREADS
     Red hand     1.0 on the hilt of the sword (seen at dawn, either answer) -> 1.1 cut into the
                  Varen Barrow door (Drest) -> 1.2 on Aldren's shield (Ushari saw it; Drest
                  knows it) and on the Red Banner company's banner and shields (Drest, once)
-                 -> 1.3 painted on the cart at the Broken Camp. The emperor's mark; never said.
-    The sword    1.0 dawn: take it (he asked you not to) or leave it on the wall. Taken, it is
-                 the strongest weapon of the chapter, and a gamble: it draws hunters who pay
-                 in experience and gold. 1.1 the hooded man knows it ("That hand went east
-                 before you."), the quest and the barrow door name it. 1.2 Ushari sees the
+                 -> 1.3 painted on the cart at the Broken Camp. The King's mark; in Chapter 1
+                 only the barrow says there was a King (below).
+    The sword    The King's Sword, one of his four regalia pieces (data/world.json); item
+                 red_hand_sword. 1.0 dawn: take it (he asked you not to) or leave it on the
+                 wall. Taken, it is the strongest weapon of the chapter, and a gamble: it
+                 draws hunters who pay in experience and gold. The hunters test for any
+                 piece ({"regalia": {">=": 1}}), the lines about the Sword itself test for
+                 the item. 1.1 the hooded man knows it ("That hand went east before you."),
+                 the quest names it, and the barrow door gives the codex entry "The Four
+                 Gifts" (the King's four gifts; to Varen, the Sword). 1.2 Ushari sees the
                  hand of Aldren's shield on it; a band of Sword Hunters rides out after it;
                  the Red Banner captain wants it, and it buys the bridge outright (handed
-                 over, the hunters of 1.3 never come); at the road out Ushari says "He asked
+                 over, holder.sword = red_banner, and the hunters of 1.3 never come); at the road out Ushari says "He asked
                  me the way to the roots." (flag ushari_roots). 1.3 that flag shows the mine
                  and his cold fire from the start; a band waits at the far end of the
                  bridge while the sword is carried. Left on the wall: none of the hunters,
@@ -123,8 +133,17 @@ PLANNED, NOT BUILT
     picks the road.
     Ushari's cure for the rabies.
 
-Author knowledge (never told in Chapter 1): the hooded man is the king; Aldren went east
-for the old passage and cut the roots at the mine mouth; the red hand is the emperor's mark.
+Author knowledge (never told in Chapter 1 beyond the barrow fragment; data/world.json holds
+it): one King, the King of the red hand, once ruled the whole realm. His peoples fought among
+themselves, so he gave each people a realm and each realm's king one piece of his regalia:
+the Sword to the Marches (House Varen), the Shield to the North (the Ice people), the Armour
+to the Underworld (the Veined, Under), the Crown to Umm'Natur. He forced the four to gather
+at his seat, the Walled Nation; they came only while he lived, and after his death the
+fighting came back. One people got no realm and no piece: the witch tribe that ruled the
+land before the houses (Ushari's), wanderers ever since. The pieces are a race: whoever holds all four can claim the whole realm,
+and each piece is strong and draws hunters. The hooded man is the king of the Marches who
+gave up the kingship and the Sword. Aldren went east for the old passage and cut the roots
+at the mine mouth. The finale is in Umm'Natur, where the Crown lies in the ruin.
 Why Aldren left is the same thing as the fall of Umm'Natur (decided; how it is shown is open).
 The dogs (decided 2026-10-10): the Northerners use dogs for everything; a disease spreads
 among their dogs, and the people from Under spread it. Under works by curses and illness.
@@ -241,7 +260,8 @@ class Story:
 
 # ── 1.0 The Last Hunt ────────────────────────────────────────────────────────
 SWORD = "red_hand_sword"
-HAS_SWORD = {"item": SWORD}
+HAS_SWORD = {"item": SWORD}            # the Sword itself: who recognises it, who can take it
+HAS_REGALIA = {"regalia": {">=": 1}}    # any of the King's four pieces: what draws the hunters
 ALDREN_NOTE = "I leave the sword of our forefathers. Do not take it. Do not come after me. — A."
 
 
@@ -350,10 +370,15 @@ def varenhold(land):
            say(("Drest", "He's gone. Only roots, pushed up through frozen ground. I've never seen that.")))
     s.trig("rune_stone", {"event": "visit", "name": "Vale Rune Stone"},
            lore("A rubbing of the rune stone", "Charcoal on cloth. No one at Varenhold can read it. The marks are like the ones on the dog's tag."))
+    # The first fragment of the King's history, on House Varen's own tomb: four gifts, and
+    # the Sword was Varen's. Nothing more (who the King was, the seat, the race) in Chapter 1.
     s.trig("barrow", {"event": "visit", "name": "Varen Barrow"},
            {"if": HAS_SWORD,
             "then": [say(("Drest", "A red hand is cut into the door. Like the one on your sword."))],
-            "else": [say(("Drest", "A red hand is cut into the door. Like the one on the sword Aldren left."))]})
+            "else": [say(("Drest", "A red hand is cut into the door. Like the one on the sword Aldren left."))]},
+           lore("The Four Gifts", "Under the hand, in old letters Drest can still read: "
+                "“The King gave four gifts to four kings, and called them to his seat. To Varen, the Sword.” "
+                "Below that the stone is split, and the rest is gone."))
     # The east bridge stays shut while the dogs run loose. Each trigger fires once,
     # so the keeper says his piece on the first visit; the quest text keeps the reason.
     s.trig("gate_shut", {"event": "visit", "name": KEEPER, "unless": "vale_cleared"},
@@ -495,11 +520,11 @@ def camps(land):
                 "then": [ask([("Ushari", USHARI_SEEN_SWORD), DREST_SHIELD], STRANGERS_TEXT)],
                 "else": [ask([("Ushari", USHARI_SEEN), DREST_SHIELD], STRANGERS_TEXT)]},
                if_={"not": {"trigger_fired": "ushari_bridge"}})
-    # The sword draws hunters. Taken: a band rides out from a camp behind you (it hunts the
+    # The King's pieces draw hunters (any piece; in Chapter 1 only the Sword exists). Taken: a band rides out from a camp behind you (it hunts the
     # hero once it is half again the army's strength, else it raids your mills; see
     # HUNTERS_12). Left on the wall: the camp is gone before the map starts.
     s.trig("hunters", {"event": "start"},
-           {"if": HAS_SWORD,
+           {"if": HAS_REGALIA,
             "then": [{"betray": {"at": HUNT_SITE, "band": HUNT_BAND, "army": HUNTERS_12, "goal": "hunt"}}, {"vanish": HUNT_SITE},
                      {"quest": "hunted"},
                      say(("Drest", "Riders on our trail since the vale. Keep that sword close, boy."))],
@@ -508,7 +533,7 @@ def camps(land):
            {"quest_done": "hunted"}, {"give": HUNTERS_12_PURSE},
            say(("Drest", "They knew what they came for. There will be more.")))
     # The first heavy decision. The camp holds the only east bank of the burn, at the bridge.
-    # Drest sees the red hand once (the emperor's mark; never said). With the sword, the
+    # Drest sees the red hand once (the King's mark; never said). With the sword, the
     # captain wants it, and it buys the bridge outright.
     red_lines = [("Captain", "We hold your bridge tonight, and we take what we need from your fields. You may watch.")]
 
@@ -528,7 +553,7 @@ def camps(land):
            {"if": HAS_SWORD,
             "then": [red_banner(red_lines + [("Drest", "Look at their shields, boy. That is the hand on your sword."),
                                              ("Captain", "That hand is not yours to carry.")],
-                                [option("hand_over", "Hand over the sword", {"take_item": SWORD},
+                                [option("hand_over", "Hand over the sword", {"take_item": SWORD, "to": "red_banner"},
                                         {"disband": HUNT_BAND}, {"quest_done": "hunted"},
                                         {"vanish": "Red Banner Camp"}, {"xp": CAMP_XP}, {"event": "camp_decided"},
                                         detail="They give up the bridge for it.", if_=HAS_SWORD)])],
@@ -577,7 +602,7 @@ def east_road(land):
                                                "under the mountains. Follow it."]},
                      say(("Ushari", "The roots are where this road ends. He would have slept in the dell above it."))]},
            # The hunters wait only for the sword.
-           {"if": {"not": HAS_SWORD}, "then": [{"vanish": HUNTERS_13}],
+           {"if": {"not": HAS_REGALIA}, "then": [{"vanish": HUNTERS_13}],
             "else": [say(("Drest", "Riders hold the bridge ahead, boy. They want that sword."))]})
     s.trig("hunters_wait", {"event": "engage", "name": HUNTERS_13},
            say(("Drest", "They were waiting for us, boy. For that sword.")))
@@ -712,12 +737,20 @@ def walk_actions(actions):
 # The leaves of docs/story_conditions.md: the keys each may carry beside its own.
 COND_LEAVES = {"flag": {"is"}, "item": set(), "companion": {"present"}, "quest": {"state"},
                "cleared": set(), "lore": set(), "trigger_fired": {"days"}, "level": set(),
-               "day": set(), "resource": {">=", ">", "<=", "<", "=="}}
+               "day": set(), "regalia": set(), "resource": {">=", ">", "<=", "<", "=="}}
 COND_OPS = {">=", ">", "<=", "<", "=="}
 RESOURCES = {"Gold", "Wood", "Stone", "Obsidian", "Crystal"}   # src/world/Resources.h
 # Single-purpose fields the trees replace; chapter 1 writes "if" / "requires" instead.
 LEGACY_WHEN = ("flag", "unless_flag", "delay")
 LEGACY_OPTION = ("requires_item", "requires_flag", "requires_lore", "requires_route")
+
+
+def regalia_ids():
+    """The King's pieces data/world.json lists; the engine keeps a flag holder.<id> for each."""
+    path = ROOT / "data/world.json"
+    if not path.exists():
+        return set()
+    return {r["id"] for r in json.loads(path.read_text()).get("regalia", [])}
 
 
 def check_cond(c, where, known):
@@ -747,7 +780,7 @@ def check_cond(c, where, known):
     def cmp_ok(x):
         return isinstance(x, dict) and len(x) == 1 and next(iter(x)) in COND_OPS \
             and isinstance(next(iter(x.values())), int) and not isinstance(next(iter(x.values())), bool)
-    if leaf in ("level", "day"):
+    if leaf in ("level", "day", "regalia"):
         return [] if cmp_ok(v) else [f"{where}.{leaf}: wants exactly one of >=, >, <=, <, == with an integer"]
     if not isinstance(v, str) or not v:
         return [f"{where}.{leaf}: wants a name"]
@@ -762,6 +795,11 @@ def check_cond(c, where, known):
                 return [f"{where}: no choice '{cid}' is asked on this map or before it"]
             if "is" in c and c["is"] not in known["choices"][cid]:
                 return [f"{where}: choice '{cid}' has no answer '{c['is']}' (it has {sorted(known['choices'][cid])})"]
+        elif v.startswith("holder."):            # set by the engine when a piece changes hands
+            if v[len("holder."):] not in regalia_ids():
+                return [f"{where}: '{v[len('holder.'):]}' is not a regalia piece in world.json"]
+            if "is" in c and not (isinstance(c["is"], str) and c["is"]):
+                return [f"{where}.is: a holder flag wants a holder name"]
         elif v not in known["flags"]:
             return [f"{where}: flag '{v}' is never set by a flag action on this map or before it"]
         return []

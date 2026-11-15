@@ -1,0 +1,23 @@
+{
+  "king": {"title": "the King", "mark": "red_hand", "seat": "seat"},
+  "realms": [
+    {"id": "marches", "name": "The Marches", "land": "lush", "magic": "growth", "piece": "sword"},
+    {"id": "north", "name": "The North", "land": "ice", "magic": "frost", "piece": "shield"},
+    {"id": "under", "name": "The Underworld", "land": "below", "magic": "below", "piece": "armour"},
+    {"id": "ummnatur", "name": "Umm'Natur", "land": "desert", "magic": "sand", "piece": "crown"},
+    {"id": "seat", "name": "The Walled Nation", "land": "seat", "magic": "", "piece": ""}
+  ],
+  "regalia": [
+    {"id": "sword", "name": "The King's Sword", "item": "red_hand_sword", "holder": "marches"},
+    {"id": "shield", "name": "The King's Shield", "item": "kings_shield", "holder": "north"},
+    {"id": "armour", "name": "The King's Armour", "item": "kings_armour", "holder": "under"},
+    {"id": "crown", "name": "The King's Crown", "item": "kings_crown", "holder": "ummnatur"}
+  ],
+  "history": [
+    "Once one King ruled the whole realm, and his mark was a red hand.",
+    "His peoples would not stop fighting one another.",
+    "So he gave each people a realm of its own, and each realm's king one piece of his regalia: the Sword, the Shield, the Armour, the Crown. One people got nothing.",
+    "Then he made the four kings come to his seat, the Walled Nation, and sit at peace there.",
+    "They came only while he lived. When he died, the fighting began again."
+  ]
+}

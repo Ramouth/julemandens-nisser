@@ -53,8 +53,10 @@ class AdventureSession;
  *              "troops": [{"id","count"}]      — soldiers join the hero's army
  *              "item": id                       — an item is handed to the hero (a commander
  *                                                 item to the backpack, a keepsake to the keepsakes)
- *              "take_item": id                  — the hero hands that item over (worn: taken off);
- *                                                 nothing happens if it is not carried
+ *              "take_item": id, "to"?: holder   — the hero hands that item over (worn: taken off);
+ *                                                 nothing happens if it is not carried. A regalia
+ *                                                 piece's ledger flag "holder.<piece>" becomes "to"
+ *                                                 (a realm, a company such as "red_banner"; none = "lost")
  *              "lore": [title, text]            — a codex entry (the journal's Lore page)
  *              "scene": {"frames": [{"scene", "text"}, ...]}
  *                                               — a full-screen moment mid-map (as an ending's
@@ -237,6 +239,9 @@ public:
     void raiseChoice(const Json& choice, const std::string& trigger = "");
     const std::vector<Quest>& quests() const { return m_quests; }
     const std::vector<Lore>&  lore()   const { return m_lore; }
+    // Codex entries read on earlier maps (CampaignState::lore): known, not news
+    // (no story event); one already known is not added twice.
+    void carryLore(const std::vector<Lore>& entries);
     // Offers available at an object right now.
     std::vector<const Offer*> offersAt(const std::string& objectName) const;
     Offer* offer(const std::string& id);

@@ -5,6 +5,7 @@
 #include "world/MapObject.h"
 #include "world/BuildingDef.h"
 #include "world/CombatTip.h"
+#include "world/WorldDef.h"
 #include "world/Resources.h"
 #include "combat/CombatLayout.h"
 #include <string>
@@ -61,11 +62,16 @@ public:
     // without it every battle is the default CombatLayout::field()).
     const CombatLayouts& combatLayouts() const { return m_combatLayouts; }
 
+    // The world's realms, the King's regalia and its history (world.json,
+    // optional: without it there are no realms and no regalia ledger).
+    const WorldDef& world() const { return m_world; }
+
     bool loaded() const { return m_loaded; }
 
 private:
     std::vector<CombatTip>                        m_combatTips;
     CombatLayouts                                 m_combatLayouts;
+    WorldDef                                      m_world;
     std::unordered_map<std::string, UnitType>     m_units;
     std::unordered_map<std::string, SpellDef>     m_spells;
     std::unordered_map<std::string, WondrousItem> m_items;
@@ -85,6 +91,7 @@ private:
     std::optional<std::string> loadItems    (const std::string& path);
     std::optional<std::string> loadCombatTips(const std::string& path);
     std::optional<std::string> loadCombatLayouts(const std::string& path);
+    std::optional<std::string> loadWorld(const std::string& path);   // after loadItems
     void rebuildViews();
 
     // Keyed by ObjType cast to int; populated by loadBuildings().

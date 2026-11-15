@@ -247,6 +247,11 @@ func _read_campaign_source() -> void:
     var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(source)) if FileAccess.file_exists(source) else null
     if parsed is Dictionary: _campaign_source = parsed
 
+## The campaign's chapter ids in play order (the world screen reads how far
+## the campaign has come from them).
+func chapter_ids() -> Array:
+    return _campaign_source.get("chapters", []).map(func(chapter): return str(chapter.get("id", "")))
+
 func _prophecy_for(map_id: String) -> String:
     for chapter in _campaign_source.get("chapters", []):
         for map in chapter.get("maps", []):

@@ -232,6 +232,8 @@ public:
     TradeResult trade(Resource give, Resource get, int amount);
     static int tradeQuote(Resource give, Resource get, int amount);
     const ResourceManager& resources() const { return *m_resources; }
+    // The last start() or loadState() succeeded (a failed one leaves a half-built session).
+    bool started() const { return m_started; }
 
     // ── Story (Scenario hooks and effects) ───────────────────────────────────
     Scenario&       scenario()       { return m_scenario; }
@@ -256,10 +258,16 @@ public:
     // Rules out one wrong old mine not yet searched or ruled out; returns its name.
     std::optional<std::string> giveClue();
     const std::unordered_set<HexCoord>& ruledOut() const { return m_ruledOut; }
+    // Every item the hero gains comes through addItem (story "item", pickups,
+    // rewards, the bridge); every item that leaves through releaseItem. Both keep
+    // the regalia ledger: story flags "holder.<piece>" (world.json "regalia").
     void addItem(const std::string& id);
     bool hasItem(const std::string& id) const { return m_items.count(id) > 0; }
-    // Story "take_item": the hero hands it over (taken off if worn). False = not carried.
-    bool takeItem(const std::string& id);
+    // Story "take_item": the hero hands it over (taken off if worn) to 'to'
+    // (a regalia piece's new holder; "" = "lost"). False = not carried.
+    bool takeItem(const std::string& id, const std::string& to = "");
+    // How many regalia pieces the hero carries (condition leaf "regalia").
+    int regaliaCarried() const;
     // Keepsakes carried (items.json "kind": "keepsake"), sorted by id: read, never worn.
     std::vector<const WondrousItem*> keepsakes() const;
     // Story "open": [q, r] — a closed tile (map "passable": false, e.g. a
@@ -462,6 +470,10 @@ private:
     std::optional<std::string> startMap(WorldMap map, const std::string& dataDir, const std::string& encountersPath,
                                         uint32_t seed, const std::string& triggersPath, const CampaignState* carry);
     void applyCarry(const CampaignState& carry);
+    // The item leaves the hero (taken off if worn); a regalia piece goes to 'to' ("" = "lost").
+    bool releaseItem(const std::string& id, const std::string& to);
+    // Fills every regalia holder flag not yet set: "hero" if carried, else world.json's holder.
+    void seedRegalia();
     void capXp();                                // enforce the level cap on the commander's experience
     std::optional<std::string> loadEncounters(const std::string& path);
     void growTown(const HexCoord& c);
@@ -493,6 +505,7 @@ private:
 
     WorldMap                         m_map;
     std::unique_ptr<ResourceManager> m_resources;
+    bool                             m_started = false;   // see started()
     TurnManager                      m_turns;
     Hero                             m_hero;
     float                            m_moves    = DEFAULT_MOVES;

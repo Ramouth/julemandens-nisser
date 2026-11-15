@@ -16,6 +16,27 @@ int main(int argc, char** argv) {
         const std::string data = argv[1];
         check(adventure.start(data + "/maps/old_passage.json", data, data + "/maps/old_passage.encounters.json", 1,
                               data + "/maps/old_passage.triggers.json").at("ok"), "Production adventure starts");
+        {   // The world and the King's regalia (data/world.json), read-only; the ledger follows the items.
+            check(!AdventureBridge().world_info().at("ok") && !AdventureBridge().regalia_holders().at("ok"),
+                  "World info needs a started session");
+            AdventureBridge world;
+            check(!world.start(data + "/maps/old_passage.json", data, "", 1, data + "/no_such.triggers.json").at("ok")
+                  && !world.world_info().at("ok"), "World info refuses after a failed start");
+            check(world.start(data + "/maps/old_passage.json", data, "", 1).at("ok"), "World session starts");
+            auto info = world.world_info();
+            check(info.at("ok") && info["realms"].size() == 5 && info["regalia"].size() == 4 && !info["history"].empty(),
+                  "world_info lists five realms, four pieces and the history");
+            check(info["king"]["mark"] == "red_hand" && info["carried"] == 0, "The King's mark; the hero carries no piece");
+            bool sword = false;
+            for (const auto& p : info["regalia"])
+                sword |= p["id"] == "sword" && p["item"] == "red_hand_sword" && p["holder"] == "marches" && p["held_by"] == "marches";
+            check(sword, "The sword begins with the Marches");
+            auto gained = world.add_item("red_hand_sword");
+            check(gained["flags"]["holder.sword"] == "hero", "A gained piece is the hero's in the snapshot flags");
+            auto holders = world.regalia_holders();
+            check(holders.at("ok") && holders["holders"]["sword"] == "hero" && holders["holders"]["crown"] == "ummnatur"
+                  && holders["carried"] == 1, "regalia_holders reads the ledger");
+        }
         {   // Campaign flow: load, start a map, decide, end it, advance, carry, save the campaign.
             const std::string dir = (std::filesystem::temp_directory_path() / "umm_bridge_campaign").string();
             std::filesystem::create_directories(dir);
@@ -25,7 +46,7 @@ int main(int argc, char** argv) {
             check(!fixture.saveJson(dir + "/a.json"), "Campaign fixture map written");
             std::ofstream(dir + "/a.triggers.json") << R"({"triggers": [
                 {"id": "oath", "when": {"event": "start"}, "do": [{"choice": {"id": "oath", "title": "Oath", "options": [
-                    {"id": "spare", "label": "Spare", "then": [{"flag": {"mercy": true}}, {"ending": {"id": "e", "next": "2.0"}}]},
+                    {"id": "spare", "label": "Spare", "then": [{"flag": {"mercy": true}}, {"lore": ["The Oath", "Kept."]}, {"ending": {"id": "e", "next": "2.0"}}]},
                     {"id": "burn", "label": "Burn", "requires_flag": "torch", "then": []},
                     {"id": "secret", "label": "Secret", "if": {"flag": "never"}, "then": []},
                     {"id": "pay", "label": "Pay", "requires": {"resource": "Gold", ">=": 999999}, "then": []}]}}]}]})";
@@ -71,6 +92,8 @@ int main(int argc, char** argv) {
             check(second.at("ok") && remembered, "Flag from map 1.0 gates a trigger on map 2.0");
             check(second["level_cap"] == 10, "No max_level: the global cap");
             check(second["flags"]["choice.oath"] == "spare", "Flags carried into the next map");
+            check(second["lore"].size() == 1 && second["lore"][0]["title"] == "The Oath",
+                  "Lore read on map 1.0 is in map 2.0's snapshot (through the campaign save)");
             auto last = resumed.campaign_current();
             check(last["campaign"]["chapter"]["id"] == "two", "Current chapter reported");
         }

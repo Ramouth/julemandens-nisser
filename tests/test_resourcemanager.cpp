@@ -274,7 +274,7 @@ SUITE("Hero — cursed item added same as normal item") {
 SUITE("ResourceManager — loads all 14 items (5 desert + 9 northern) from data/items.json") {
     ResourceManager rm;
     rm.load("data");
-    CHECK_EQ((int)rm.allItems().size(), 17);   // + red_hand_sword, hermits_seed (A Warm Seed), dog_tag (chapter 1)
+    CHECK_EQ((int)rm.allItems().size(), 20);   // + red_hand_sword, hermits_seed (A Warm Seed), dog_tag (chapter 1), kings_shield/armour/crown (regalia)
 }
 
 SUITE("ResourceManager — known item lookup returns correct fields") {

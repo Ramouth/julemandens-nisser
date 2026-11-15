@@ -1,0 +1,13 @@
+{
+  "king":   {"title": "the King", "mark": "red_hand", "seat": "seat"},
+  "realms": [ {"id": "marches", "name": "The Marches", "land": "lush", "magic": "growth", "piece": "sword"},
+              {"id": "north", "name": "The North", "land": "ice", "magic": "frost", "piece": "shield"},
+              {"id": "under", "name": "The Underworld", "land": "below", "magic": "below", "piece": "armour"},
+              {"id": "ummnatur", "name": "Umm'Natur", "land": "desert", "magic": "sand", "piece": "crown"},
+              {"id": "seat", "name": "The Walled Nation", "land": "seat", "magic": "", "piece": ""} ],
+  "regalia": [ {"id": "sword", "name": "The King's Sword", "item": "red_hand_sword", "holder": "marches"},
+               {"id": "shield", "name": "The King's Shield", "item": "kings_shield", "holder": "north"},
+               {"id": "armour", "name": "The King's Armour", "item": "kings_armour", "holder": "under"},
+               {"id": "crown", "name": "The King's Crown", "item": "kings_crown", "holder": "ummnatur"} ],
+  "history": ["The King split the realm in four.", "His seat stands empty."]
+}

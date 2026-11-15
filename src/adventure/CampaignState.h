@@ -24,7 +24,9 @@
  *
  * At most two companions ride (AdventureSession::MAX_RIDING): a third is
  * carried in departed with waiting = true. shownTips: combat tip ids already
- * shown; they carry even on a new campaign's first map (as flags do).
+ * shown; they carry even on a new campaign's first map (as flags do). lore:
+ * codex entries read ([title, text], in reading order); they carry as flags do,
+ * so a {"lore": title} condition on a later map still holds.
  *
  * flags are the story's memory (name → any JSON value), set by the "flag"
  * action and by every resolved choice ("choice.<id>" = option id). Triggers
@@ -61,6 +63,7 @@ struct CampaignState {
 
     Json flags = Json::object();
     std::vector<std::string> shownTips;       // combat tips already shown (once per campaign)
+    std::vector<std::pair<std::string, std::string>> lore;   // codex entries read: title, text
     int  levelCap = 10;                       // AdventureSession::MAX_HERO_LEVEL unless the map says less
     Json lastMap = Json::object();            // stats of the map carryOut() was taken from
     Json history = Json::array();             // stats of every finished map, in order

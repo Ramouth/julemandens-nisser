@@ -640,7 +640,9 @@
       "do": [
         {
           "if": {
-            "item": "red_hand_sword"
+            "regalia": {
+              ">=": 1
+            }
           },
           "then": [
             {
@@ -773,7 +775,8 @@
                     },
                     "then": [
                       {
-                        "take_item": "red_hand_sword"
+                        "take_item": "red_hand_sword",
+                        "to": "red_banner"
                       },
                       {
                         "disband": "Sword Hunters"

@@ -51,6 +51,7 @@ const QuestLog = preload("res://scripts/quest_log.gd")
 const GarrisonScreen = preload("res://scripts/garrison_screen.gd")
 const PartyScreen = preload("res://scripts/party_screen.gd")
 const TreeScreen = preload("res://scripts/tree_screen.gd")
+const WorldScreen = preload("res://scripts/world_screen.gd")
 const BattleReport = preload("res://scripts/battle_report.gd")
 ## While a battle's close is being handled, the story waits in its queue: the
 ## result and spoils screens go in front of it.
@@ -307,6 +308,15 @@ func open_tree() -> bool:
     screens.push(screen, func(_result: Dictionary):
         _apply_state(state)
         _update_expedition())
+    return true
+
+## The realm (M): the King's old realm as far as the player has learned it.
+func open_world() -> bool:
+    if hero.moving or is_instance_valid(battle): return false
+    var screen := WorldScreen.new()
+    screen.name = "WorldScreen"
+    screen.host = self
+    screens.push(screen)
     return true
 
 func choose_path(id: String) -> Dictionary:
@@ -983,6 +993,12 @@ func _build_turn_hud() -> void:
     party.pressed.connect(open_party)
     sidebar.add_child(party)
     sidebar.move_child(party, sidebar.get_node("Grid").get_index())
+    var realm := Button.new()
+    realm.name = "Realm"
+    realm.text = "The realm     M"
+    realm.pressed.connect(open_world)
+    sidebar.add_child(realm)
+    sidebar.move_child(realm, sidebar.get_node("Grid").get_index())
     var quests := Button.new()
     quests.name = "Quests"
     quests.text = "Quest log     Q"
@@ -1197,6 +1213,8 @@ func _unhandled_input(event: InputEvent) -> void:
                 open_hero()
             KEY_K:
                 open_tree()
+            KEY_M:
+                open_world()
             KEY_F5:
                 save_game()
             KEY_F9:

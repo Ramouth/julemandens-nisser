@@ -58,7 +58,9 @@
         {
           "if": {
             "not": {
-              "item": "red_hand_sword"
+              "regalia": {
+                ">=": 1
+              }
             }
           },
           "then": [

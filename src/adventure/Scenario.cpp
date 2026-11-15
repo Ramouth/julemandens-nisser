@@ -127,14 +127,145 @@ bool Scenario::overtaken(const AdventureSession& s, size_t trigger) const {
 
 namespace {
 
-// Walks an action list, checking every condition in it (if-actions, choice options).
+using Err = std::optional<std::string>;
+
+bool isText(const Scenario::Json& j) { return j.is_string(); }
+bool isInt(const Scenario::Json& j)  { return j.is_number_integer(); }
+bool isBool(const Scenario::Json& j) { return j.is_boolean(); }
+
+// 'key', when present, must satisfy 'ok' ("wants" says what it should be).
+Err wants(const Scenario::Json& o, const char* key, bool (*ok)(const Scenario::Json&), const char* what,
+          const std::string& at) {
+    if (o.contains(key) && !ok(o[key])) return at + "." + key + ": wants " + what;
+    return std::nullopt;
+}
+
+// A list of exactly-typed entries: [text, text] (a line, a lore entry) or [int, int(, int)] (a cell, an area).
+Err wantsTuple(const Scenario::Json& j, size_t n, bool (*ok)(const Scenario::Json&), const char* what,
+               const std::string& at) {
+    bool good = j.is_array() && j.size() >= n;
+    for (size_t i = 0; good && i < n; ++i) good = ok(j[i]);
+    if (!good) return at + ": wants " + what;
+    return std::nullopt;
+}
+
+Err checkLines(const Scenario::Json& lines, const std::string& at) {
+    if (!lines.is_array()) return at + ": wants a list of [speaker, text] lines";
+    for (size_t i = 0; i < lines.size(); ++i)
+        if (auto err = wantsTuple(lines[i], 2, isText, "[speaker, text]", at + "[" + std::to_string(i) + "]")) return err;
+    return std::nullopt;
+}
+
+Err checkStacks(const Scenario::Json& stacks, const std::string& at) {
+    if (!stacks.is_array()) return at + ": wants a list of {\"id\", \"count\"}";
+    for (size_t i = 0; i < stacks.size(); ++i) {
+        const std::string st = at + "[" + std::to_string(i) + "]";
+        if (!stacks[i].is_object()) return st + ": wants {\"id\", \"count\"}";
+        if (auto err = wants(stacks[i], "id", isText, "a unit id", st)) return err;
+        if (auto err = wants(stacks[i], "count", isInt, "a whole number", st)) return err;
+    }
+    return std::nullopt;
+}
+
+// Everything Scenario::run and Scenario::choose read from one action, so that a
+// missing key or a wrong type fails the load instead of throwing in mid-play.
+Err checkShape(const Scenario::Json& a, const std::string& at) {
+    using Json = Scenario::Json;
+    for (const char* key : {"quest", "quest_done", "join", "leave", "stay_behind", "item", "take_item",
+                            "disband", "event", "vanish", "withdraw"})
+        if (auto err = wants(a, key, isText, "a name (text)", at)) return err;
+    if (auto err = wants(a, "xp", isInt, "a whole number", at)) return err;
+    if (auto err = wants(a, "silent", isBool, "true or false", at)) return err;
+    for (const char* key : {"flag", "give", "ending", "scene", "morale", "ambush_from", "betray", "turncoats", "choice"})
+        if (a.contains(key) && !a[key].is_object()) return at + "." + key + ": wants an object";
+    if (a.contains("say"))
+        if (auto err = checkLines(a["say"], at + ".say")) return err;
+    if (a.contains("quest_text"))
+        if (auto err = wantsTuple(a["quest_text"], 2, isText, "[quest id, text]", at + ".quest_text")) return err;
+    if (a.contains("lore"))
+        if (auto err = wantsTuple(a["lore"], 2, isText, "[title, text]", at + ".lore")) return err;
+    if (a.contains("reveal"))
+        if (auto err = wantsTuple(a["reveal"], 3, isInt, "[q, r, radius]", at + ".reveal")) return err;
+    if (a.contains("open"))
+        if (auto err = wantsTuple(a["open"], 2, isInt, "[q, r]", at + ".open")) return err;
+    if (a.contains("give"))
+        for (const auto& [name, amount] : a["give"].items())
+            if (!isInt(amount)) return at + ".give." + name + ": wants a whole number";
+    if (a.contains("troops"))
+        if (auto err = checkStacks(a["troops"], at + ".troops")) return err;
+    if (a.contains("morale")) {
+        if (!a["morale"].contains("id") || !a["morale"].contains("value")) return at + ".morale: wants {\"id\", \"value\"}";
+        if (auto err = wants(a["morale"], "id", isText, "a companion id", at + ".morale")) return err;
+        if (auto err = wants(a["morale"], "value", isInt, "a whole number", at + ".morale")) return err;
+    }
+    if (a.contains("ending"))
+        for (const char* key : {"return_to", "next"})
+            if (auto err = wants(a["ending"], key, isText, "a name (text)", at + ".ending")) return err;
+    for (const char* band : {"ambush_from", "betray", "turncoats"}) {
+        if (!a.contains(band)) continue;
+        const Json& b = a[band];
+        const std::string in = at + "." + band;
+        if (std::string(band) == "ambush_from" && (!b.contains("at") || !b.contains("band")))
+            return in + ": wants \"at\" and \"band\"";
+        for (const char* key : {"at", "band", "unit", "goal"})
+            if (auto err = wants(b, key, isText, "a name (text)", in)) return err;
+        if (b.contains("say"))
+            if (auto err = checkLines(b["say"], in + ".say")) return err;
+        if (b.contains("army"))
+            if (auto err = checkStacks(b["army"], in + ".army")) return err;
+    }
+    if (a.contains("choice")) {
+        const Json& c = a["choice"];
+        const std::string in = at + ".choice";
+        if (!c.contains("id") || !c["id"].is_string() || c["id"].get<std::string>().empty())
+            return in + ": wants an \"id\" (non-empty text)";
+        if (auto err = wants(c, "allow_exploration", isBool, "true or false", in)) return err;
+        if (auto err = wants(c, "kind", isText, "text", in)) return err;
+        if (c.contains("options") && !c["options"].is_array()) return in + ".options: wants a list of options";
+        for (size_t i = 0; c.contains("options") && i < c["options"].size(); ++i) {
+            const Json& o = c["options"][i];
+            const std::string opt = in + ".options[" + std::to_string(i) + "]";
+            if (!o.is_object() || !o.contains("id") || !o["id"].is_string() || o["id"].get<std::string>().empty())
+                return opt + ": wants an object with an \"id\" (non-empty text)";
+            if (auto err = wants(o, "locked_text", isText, "text", opt)) return err;
+            for (const char* key : {"again", "requires_route"})
+                if (auto err = wants(o, key, isBool, "true or false", opt)) return err;
+            if (o.contains("then") && !o["then"].is_array()) return opt + ".then: wants a list of actions";
+            if (o.contains("requires_lore")) {
+                const Json& titles = o["requires_lore"];
+                if (!titles.is_array() || !std::all_of(titles.begin(), titles.end(), isText))
+                    return opt + ".requires_lore: wants a list of lore titles";
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// A trigger's "when": everything Scenario::matches and Scenario::fire read from it.
+Err checkWhen(const Scenario::Json& when, const std::string& at) {
+    if (!when.is_object()) return at + ": wants an object";
+    for (const char* key : {"event", "name", "type", "item", "after", "unless", "wait"})
+        if (auto err = wants(when, key, isText, "a name (text)", at)) return err;
+    for (const char* key : {"day", "q_min", "count", "delay"})
+        if (auto err = wants(when, key, isInt, "a whole number", at)) return err;
+    if (when.contains("names") && (!when["names"].is_array()
+                                   || !std::all_of(when["names"].begin(), when["names"].end(), isText)))
+        return at + ".names: wants a list of names";
+    return std::nullopt;
+}
+
+// Walks an action list, checking every action's shape and every condition in it
+// (if-actions, choice options).
 std::optional<std::string> checkActions(const Scenario::Json& actions, const std::string& where) {
     using Json = Scenario::Json;
-    if (!actions.is_array()) return std::nullopt;
+    if (!actions.is_array()) return where + ": wants a list of actions";
     for (size_t k = 0; k < actions.size(); ++k) {
         const Json& a = actions[k];
         const std::string at = where + "[" + std::to_string(k) + "]";
-        if (!a.is_object()) continue;
+        if (!a.is_object()) return at + ": an action is an object";
+        if (auto err = checkShape(a, at)) return err;
+        if (a.contains("to") && (!a.contains("take_item") || !a["to"].is_string() || a["to"].get<std::string>().empty()))
+            return at + ".to: names who receives a take_item (a non-empty string beside \"take_item\")";
         if (a.contains("if")) {
             for (const auto& [key, value] : a.items())
                 if (key != "if" && key != "then" && key != "else")
@@ -177,8 +308,11 @@ std::optional<std::string> Scenario::compile() {
     try {
         for (size_t i = 0; i < m_triggers.size(); ++i) {
             const Json& t = m_triggers[i];
+            if (!t.is_object()) return "triggers[" + std::to_string(i) + "]: a trigger is an object";
+            if (t.contains("id") && !t["id"].is_string()) return "triggers[" + std::to_string(i) + "].id: wants text";
             const Json when = t.value("when", Json::object());
             const std::string where = "triggers[" + std::to_string(i) + "] '" + t.value("id", "") + "'";
+            if (auto err = checkWhen(when, where + ".when")) return err;
             Gate gate;
             const std::string after = when.value("after", "");
             const int delay = when.value("delay", 0);
@@ -305,7 +439,8 @@ void Scenario::run(AdventureSession& s, const Json& actions) {
             }
         }
         if (a.contains("item")) s.addItem(a["item"].get<std::string>());
-        if (a.contains("take_item")) s.takeItem(a["take_item"].get<std::string>());   // handed over (none = nothing)
+        if (a.contains("take_item"))                // handed over (none = nothing); a regalia piece goes to "to"
+            s.takeItem(a["take_item"].get<std::string>(), a.value("to", ""));
         if (a.contains("lore")) {
             Lore entry{a["lore"].at(0).get<std::string>(), a["lore"].at(1).get<std::string>()};
             if (std::none_of(m_lore.begin(), m_lore.end(), [&](const Lore& l) { return l.title == entry.title; })) {
@@ -380,13 +515,16 @@ bool Scenario::flagsMatch(const Json& flags, const Json& condition) {
 std::optional<std::string> Scenario::choose(AdventureSession& s, const std::string& id) {
     if (!awaitingChoice() || !m_outcome.empty() || s.won() || s.lost())
         return "There is no story choice to make.";
+    if (!m_choice.is_object()) return "There is no story choice to make.";   // a damaged save
     if (m_choice.contains("at")) {
         const auto& at = m_choice["at"];
-        if (s.heroPos() != HexCoord(at[0].get<int>(), at[1].get<int>()))
+        if (!at.is_array() || at.size() < 2 || !at[0].is_number_integer() || !at[1].is_number_integer()
+            || s.heroPos() != HexCoord(at[0].get<int>(), at[1].get<int>()))
             return "Return to the survey to trace the route.";
     }
-    for (const auto& option : m_choice.value("options", Json::array())) {
-        if (option.value("id", "") != id) continue;
+    const Json options = m_choice.contains("options") && m_choice["options"].is_array() ? m_choice["options"] : Json::array();
+    for (const auto& option : options) {
+        if (!option.is_object() || !option.contains("id") || !option["id"].is_string() || option["id"] != id) continue;
         // Legacy checks of the old northern demo, refused with their own words (not shown locked).
         Json lore = Json::array();
         for (const auto& title : option.value("requires_lore", Json::array())) lore.push_back({{"lore", title}});
@@ -466,6 +604,12 @@ Scenario::Json Scenario::offeredChoice(const AdventureSession& s) const {
     return out;
 }
 
+void Scenario::carryLore(const std::vector<Lore>& entries) {
+    for (const auto& entry : entries)
+        if (std::none_of(m_lore.begin(), m_lore.end(), [&](const Lore& l) { return l.title == entry.title; }))
+            m_lore.push_back(entry);
+}
+
 Scenario::Json Scenario::saveState() const {
     Json quests = Json::array();
     for (const auto& q : m_quests) quests.push_back({{"id", q.id}, {"text", q.text}, {"done", q.done}});
@@ -485,6 +629,7 @@ Scenario::Json Scenario::saveState() const {
 void Scenario::loadState(const Json& state) {
     m_morale = state.value("morale", std::unordered_map<std::string, int>{});
     m_choice = state.value("choice", Json::object());
+    if (!m_choice.is_object()) m_choice = Json::object();   // a damaged save: no choice rather than a throw later
     m_choiceTrigger = state.value("choice_trigger", "");
     m_outcome = state.value("outcome", Json::object());
     m_fired.clear();

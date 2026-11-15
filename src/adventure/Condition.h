@@ -28,6 +28,8 @@ class AdventureSession;
  *   {"trigger_fired": id, "days": {">=": n}}  ... and fired at least n days ago
  *   {"level": {">=": n}}             commander level
  *   {"day": {">=": n}}               the current day
+ *   {"regalia": {">=": n}}           how many pieces of the King's regalia the hero
+ *                                    carries (world.json "regalia")
  *   {"resource": "Gold", ">=": n}    treasury; any resource name from Resources.h
  *   {"route": true}                  a way onward is secured (old northern demo)
  * Comparisons take exactly one of ">=", ">", "<=", "<", "==" with an integer.

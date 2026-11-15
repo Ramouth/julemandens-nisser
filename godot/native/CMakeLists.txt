@@ -31,6 +31,7 @@ add_library(umm_combat_core STATIC
     "${UMM_ROOT}/src/hero/Hero.cpp"
     "${UMM_ROOT}/src/hex/HexGrid.cpp"
     "${UMM_ROOT}/src/world/WorldMap.cpp"
+    "${UMM_ROOT}/src/world/WorldDef.cpp"
     "${UMM_ROOT}/src/adventure/AdventureSession.cpp"
     "${UMM_ROOT}/src/adventure/Scenario.cpp"
     "${UMM_ROOT}/src/adventure/Condition.cpp"

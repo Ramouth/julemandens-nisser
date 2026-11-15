@@ -27,6 +27,7 @@ std::optional<std::string> ResourceManager::load(const std::string& dataDir) {
     m_allItems.clear();
     m_combatTips.clear();
     m_combatLayouts = {};
+    m_world = {};
     m_loaded = false;
 
     if (auto err = loadUnits    (dataDir + "/units.json"))     return err;
@@ -35,6 +36,7 @@ std::optional<std::string> ResourceManager::load(const std::string& dataDir) {
     if (auto err = loadItems    (dataDir + "/items.json"))     return err;
     if (auto err = loadCombatTips(dataDir + "/combat_tips.json")) return err;
     if (auto err = loadCombatLayouts(dataDir + "/combat_layouts.json")) return err;
+    if (auto err = loadWorld(dataDir + "/world.json")) return err;
 
     rebuildViews();
     m_loaded = true;
@@ -130,6 +132,17 @@ std::optional<std::string> ResourceManager::loadCombatLayouts(const std::string&
     if (!f.is_open()) return std::nullopt;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     if (auto err = parseCombatLayouts(text, m_combatLayouts)) return path + ": " + *err;
+    return std::nullopt;
+}
+
+// Optional: a data dir without world.json has no realms and no regalia. Every
+// regalia piece must name an item loaded from items.json (see parseWorldDef).
+std::optional<std::string> ResourceManager::loadWorld(const std::string& path) {
+    std::ifstream f(path);
+    if (!f.is_open()) return std::nullopt;
+    const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    auto known = [this](const std::string& id) { return m_items.count(id) > 0; };
+    if (auto err = parseWorldDef(text, known, m_world)) { m_world = {}; return path + ": " + *err; }
     return std::nullopt;
 }
 

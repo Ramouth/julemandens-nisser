@@ -12,6 +12,7 @@
 //       CHECK(1 + 1 == 2);
 //       CHECK_EQ(someFunc(), 42);
 //       CHECK_STR(obj.name(), "hello");
+//       REQUIRE(!list.empty());      // stops this suite if it fails
 //   }
 //
 // Then in main():
@@ -64,6 +65,23 @@ inline std::string g_currentSuite;
         } \
     } while(0)
 
+// A check the rest of the suite depends on (an index, a dereference): when it
+// fails, the suite stops there and the runner goes on to the next one.
+struct SuiteAborted : std::runtime_error { using std::runtime_error::runtime_error; };
+
+#define REQUIRE(expr) \
+    do { \
+        if (!(expr)) { \
+            std::cerr << "  FAIL  " << #expr \
+                      << "  (" << __FILE__ << ":" << __LINE__ << ")\n"; \
+            ++g_failed; \
+            throw SuiteAborted(#expr); \
+        } else { \
+            std::cout << "  ok    " << #expr << "\n"; \
+            ++g_passed; \
+        } \
+    } while(0)
+
 // Force __LINE__ to expand before concatenation
 #define SUITE_CONCAT_(a, b) a##b
 #define SUITE_CONCAT(a, b)  SUITE_CONCAT_(a, b)
@@ -90,6 +108,9 @@ public:
             std::cout << "\n=== " << name << " ===\n";
             g_currentSuite = name;
             try { fn(); }
+            catch (const SuiteAborted& e) {     // already counted where it failed
+                std::cerr << "  STOP  suite stopped at: " << e.what() << "  (" << name << ")\n";
+            }
             catch (const std::exception& e) {   // one broken suite must not hide the rest
                 std::cerr << "  FAIL  suite threw: " << e.what() << "  (" << name << ")\n";
                 ++g_failed;

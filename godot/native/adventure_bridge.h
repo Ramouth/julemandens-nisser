@@ -44,6 +44,16 @@ public:
     Json join_special(const std::string& id);   // a companion joins (tests, story tools)
     Json claim_chest(bool gold);          // snapshot + "found"
 
+    // ── The world and the King's regalia (data/world.json; read-only) ───────
+    // world_info()       → {ok, king: {title, mark, seat}, realms: [{id, name, land,
+    //                      magic, piece}], regalia: [{id, name, item, holder (where it
+    //                      began), held_by (the ledger now)}], history: [line], carried}
+    // regalia_holders()  → {ok, holders: {piece: holder}, carried}: the ledger, the same
+    //                      as the snapshot's flags "holder.<piece>"; carried = pieces the
+    //                      hero has. Both need a started session ({ok: false} before).
+    Json world_info() const;
+    Json regalia_holders() const;
+
     // ── Campaign: a sequence of chapters of small maps (CampaignState.h) ────
     // Every reply carries "ok" (and "error" when false). "campaign" is
     //   {finished, chapter: {id, title}, map: {id, title, max_level, map,

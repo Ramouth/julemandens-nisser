@@ -545,6 +545,35 @@ Json AdventureBridge::claim_chest(bool gold) {
     return with_lines(out);
 }
 
+// ── World and regalia ─────────────────────────────────────────────────────────
+
+Json AdventureBridge::world_info() const {
+    if (!session_.started()) return {{"ok", false}, {"error", "No map is started."}};
+    const WorldDef& world = session_.resources().world();
+    Json realms = Json::array();
+    for (const auto& r : world.realms)
+        realms.push_back({{"id", r.id}, {"name", r.name}, {"land", r.land}, {"magic", r.magic}, {"piece", r.piece}});
+    const Json holders = regalia_holders()["holders"];
+    Json regalia = Json::array();
+    for (const auto& p : world.regalia)
+        regalia.push_back({{"id", p.id}, {"name", p.name}, {"item", p.item}, {"holder", p.holder},
+                           {"held_by", holders.at(p.id)}});
+    return {{"ok", true},
+            {"king", {{"title", world.king.title}, {"mark", world.king.mark}, {"seat", world.king.seat}}},
+            {"realms", realms}, {"regalia", regalia}, {"history", world.history},
+            {"carried", session_.regaliaCarried()}};
+}
+
+Json AdventureBridge::regalia_holders() const {
+    if (!session_.started()) return {{"ok", false}, {"error", "No map is started."}};
+    Json holders = Json::object();
+    for (const auto& p : session_.resources().world().regalia) {
+        auto it = session_.flags().find(WorldDef::holderFlag(p.id));
+        holders[p.id] = it != session_.flags().end() ? *it : Json(p.holder);   // seeded at start: always set
+    }
+    return {{"ok", true}, {"holders", holders}, {"carried", session_.regaliaCarried()}};
+}
+
 // ── Campaign ──────────────────────────────────────────────────────────────────
 
 Json AdventureBridge::campaign_json() const {

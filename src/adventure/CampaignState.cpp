@@ -37,7 +37,7 @@ Json CampaignState::toJson() const {
             {"army", stacks}, {"items", items}, {"equipped", equipped},
             {"companions", companionsJson(companions)}, {"departed", companionsJson(departed)},
             {"treasury", std::vector<int>(treasury.amounts.begin(), treasury.amounts.end())},
-            {"flags", flags}, {"shown_tips", shownTips}, {"level_cap", levelCap}, {"last_map", lastMap}, {"history", history}};
+            {"flags", flags}, {"shown_tips", shownTips}, {"lore", lore}, {"level_cap", levelCap}, {"last_map", lastMap}, {"history", history}};
 }
 
 CampaignState CampaignState::fromJson(const Json& j) {
@@ -59,6 +59,8 @@ CampaignState CampaignState::fromJson(const Json& j) {
     for (int i = 0; i < RESOURCE_COUNT && i < (int)t.size(); ++i) s.treasury.amounts[i] = t.at(i).get<int>();
     s.flags    = j.value("flags", Json::object());
     s.shownTips = j.value("shown_tips", std::vector<std::string>{});
+    for (const auto& l : j.value("lore", Json::array()))   // older campaign saves: none
+        s.lore.emplace_back(l.at(0).get<std::string>(), l.at(1).get<std::string>());
     s.levelCap = j.value("level_cap", 10);
     s.lastMap  = j.value("last_map", Json::object());
     s.history  = j.value("history", Json::array());

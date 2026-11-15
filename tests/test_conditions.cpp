@@ -196,6 +196,94 @@ SUITE("Scenario — a malformed condition anywhere in the file fails the load") 
     CHECK(err && err->find("'meet'") != std::string::npos && err->find("all[1]") != std::string::npos);
 }
 
+SUITE("Scenario — a malformed action or trigger fails the load, named, and never throws in play") {
+    auto error = [](const std::string& name, const std::string& action) {
+        AdventureSession s;
+        return s.start(fieldMap(), "data", "", 1, writeTriggers(name, Json::parse(
+            R"({"triggers": [{"id": "t", "when": {"event": "start"}, "do": [)" + action + "]}]}")));
+    };
+    // Each of these used to load and then throw out of Scenario::run when the trigger fired.
+    for (const char* bad : {
+             R"({"say": [["Only a speaker"]]})", R"({"say": "Hello"})", R"({"say": [["A", 3]]})",
+             R"({"lore": ["Title only"]})", R"({"quest_text": ["q"]})", R"({"quest_done": 3})",
+             R"({"reveal": [1, 2]})", R"({"reveal": [1, 2, "wide"]})", R"({"open": [1]})",
+             R"({"morale": {"value": 1}})", R"({"morale": {"id": "ushari"}})", R"({"morale": 2})",
+             R"({"join": 7})", R"({"item": ["a"]})", R"({"xp": "lots"})", R"({"give": {"Gold": "many"}})",
+             R"({"vanish": 1})", R"({"troops": [{"id": "levy_spearman", "count": "ten"}]})", R"({"troops": {}})",
+             R"({"ambush_from": {"at": "Shrine"}})", R"({"ambush_from": {"at": "Shrine", "band": "b", "say": [["x"]]}})",
+             R"({"turncoats": {"unit": "u", "say": [[1, 2]]}})", R"({"betray": {"at": 3}})", R"({"scene": []})",
+             R"({"ending": "home"})", R"({"ending": {"next": 2}})",
+             R"({"choice": {"title": "No id", "options": [{"id": "o"}]}})", R"({"choice": {"id": "c", "options": [{"label": "No id"}]}})",
+             R"({"choice": {"id": "c", "options": ["o"]}})", R"({"choice": {"id": "c", "options": {"id": "o"}}})",
+             R"({"choice": {"id": "c", "options": [{"id": "o", "then": {"say": []}}]}})",
+             R"({"choice": {"id": "c", "options": [{"id": "o", "requires_lore": "L"}]}})",
+             R"({"choice": {"id": "c", "options": [{"id": "o", "then": [{"lore": ["Nested, title only"]}]}]}})",
+             R"("say")"}) {
+        const auto err = error("bad_action", bad);
+        if (!err) std::cerr << "  loaded: " << bad << "\n";
+        CHECK(err.has_value());
+    }
+    const auto named = error("named_action", R"({"say": [["A", "b"]]}, {"lore": ["Title only"]})");
+    CHECK(named && named->find("'t'") != std::string::npos && named->find("do[1].lore") != std::string::npos);
+    CHECK(!error("good_action", R"({"say": [["A", "b"]]}, {"lore": ["T", "x"]}, {"reveal": [0, 0, 2]}, {"xp": 5},
+        {"give": {"Gold": 5}}, {"morale": {"id": "ushari", "value": 1}}, {"troops": [{"id": "levy_spearman", "count": 2}]},
+        {"choice": {"id": "c", "allow_exploration": true, "options": [{"id": "o", "label": "O", "then": [{"flag": {"a": true}}]}]}})"));
+
+    auto whenError = [](const std::string& name, const char* trigger) {
+        AdventureSession s;
+        return s.start(fieldMap(), "data", "", 1, writeTriggers(name, Json::parse(std::string(R"({"triggers": [)") + trigger + "]}")));
+    };
+    // These used to load and then throw out of Scenario::fire at the first event.
+    CHECK(whenError("when_event", R"({"id": "t", "when": {"event": 3}, "do": []})").has_value());
+    CHECK(whenError("when_name", R"({"id": "t", "when": {"event": "visit", "name": ["Shrine"]}, "do": []})").has_value());
+    CHECK(whenError("when_names", R"({"id": "t", "when": {"event": "cleared", "names": "Hill Wolves"}, "do": []})").has_value());
+    CHECK(whenError("when_day", R"({"id": "t", "when": {"event": "day", "day": "two"}, "do": []})").has_value());
+    CHECK(whenError("when_wait", R"({"id": "t", "when": {"event": "start", "wait": 1}, "do": []})").has_value());
+    CHECK(whenError("when_text", R"({"id": "t", "when": "start", "do": []})").has_value());
+    CHECK(whenError("trigger_text", R"("start")").has_value());
+    CHECK(whenError("do_object", R"({"id": "t", "when": {"event": "start"}, "do": {"say": [["A", "b"]]}})").has_value());
+
+    // The story data the game ships must pass the same checks.
+    int files = 0;
+    for (const auto& entry : std::filesystem::directory_iterator("data/maps")) {
+        const std::string path = entry.path().string();
+        if (path.size() < 14 || path.compare(path.size() - 14, 14, ".triggers.json") != 0) continue;
+        ++files;
+        Scenario shipped;
+        const auto err = shipped.load(path);
+        if (err) std::cerr << "  " << *err << "\n";
+        CHECK(!err);
+    }
+    CHECK(files > 0);
+}
+
+SUITE("Scenario — a wrong option id or a damaged saved choice is refused, not a crash") {
+    AdventureSession s;
+    CHECK(!s.start(fieldMap(), "data", "", 1, writeTriggers("refuse", Json::parse(
+        R"({"triggers": [{"id": "t", "when": {"event": "start"}, "do": [
+            {"choice": {"id": "c", "options": [{"id": "yes", "then": [{"flag": {"said": "yes"}}]}]}}]}]})"))));
+    CHECK(s.scenario().awaitingChoice());
+    CHECK(s.scenario().choose(s, "no_such_option").has_value());
+    CHECK(s.scenario().choose(s, "").has_value());
+    CHECK(s.scenario().awaitingChoice());                           // still open after the refusals
+    // A save whose pending choice was damaged: every shape is refused or answered, none throws.
+    for (const char* choice : {R"({"id": "c", "at": [1], "options": [{"id": "yes"}]})",
+                               R"({"id": "c", "at": "here", "options": [{"id": "yes"}]})",
+                               R"({"id": "c", "options": "yes"})", R"({"id": "c", "options": ["yes", {"label": "x"}, {"id": 3}]})",
+                               R"("yes")", R"(["yes"])"}) {
+        auto save = s.saveState();
+        save["scenario"]["choice"] = Json::parse(choice);
+        AdventureSession damaged;
+        const auto loadError = damaged.loadState(save);
+        bool threw = false;
+        try { if (!loadError) CHECK(damaged.scenario().choose(damaged, "yes").has_value()); }
+        catch (const std::exception&) { threw = true; }
+        CHECK(!threw);
+    }
+    CHECK(!s.scenario().choose(s, "yes"));                          // the real option still works
+    CHECK(s.flags().value("said", "") == "yes");
+}
+
 SUITE("Scenario — an option's if hides it; requires shows it locked") {
     AdventureSession s;
     begin(s, "options", Json::parse(R"({"start_companions": [], "triggers": [

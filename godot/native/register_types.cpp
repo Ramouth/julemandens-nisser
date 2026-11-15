@@ -76,6 +76,8 @@ protected:
         ClassDB::bind_method(D_METHOD("join_special", "id"), &UmmAdventure::join_special);
         ClassDB::bind_method(D_METHOD("tip_shown", "id"), &UmmAdventure::tip_shown);
         ClassDB::bind_method(D_METHOD("claim_chest", "gold"), &UmmAdventure::claim_chest);
+        ClassDB::bind_method(D_METHOD("world_info"), &UmmAdventure::world_info);
+        ClassDB::bind_method(D_METHOD("regalia_holders"), &UmmAdventure::regalia_holders);
         ClassDB::bind_method(D_METHOD("resolve_encounter", "victory", "enemy_survivors", "battle_json"), &UmmAdventure::resolve_encounter, DEFVAL("null"), DEFVAL("null"));
         ClassDB::bind_method(D_METHOD("set_army", "stacks_json"), &UmmAdventure::set_army);
         ClassDB::bind_method(D_METHOD("build", "q", "r", "id"), &UmmAdventure::build);
@@ -119,6 +121,8 @@ public:
     String join_special(const String& id) { return guarded([&] { return bridge_.join_special(id.utf8().get_data()); }); }
     String tip_shown(const String& id) { return guarded([&] { return bridge_.tip_shown(id.utf8().get_data()); }); }
     String claim_chest(bool gold) { return guarded([&] { return bridge_.claim_chest(gold); }); }
+    String world_info() { return guarded([&] { return bridge_.world_info(); }); }
+    String regalia_holders() { return guarded([&] { return bridge_.regalia_holders(); }); }
     String resolve_encounter(bool victory, const String& survivors, const String& battle) {
         return guarded([&] { return bridge_.resolve_encounter(victory, AdventureBridge::Json::parse(survivors.utf8().get_data()),
                                                               AdventureBridge::Json::parse(battle.utf8().get_data())); });
