@@ -220,6 +220,217 @@
         "citadel"
       ],
       "readiedShot": true
+    },
+    {
+      "id": "champions_hearth",
+      "faction": "cruths",
+      "name": "Champions' Hearth",
+      "description": "A fire kept burning for the war band's named champions.",
+      "cost": {
+        "Gold": 2000,
+        "Wood": 5,
+        "Stone": 5
+      },
+      "requires": [
+        "fort"
+      ]
+    },
+    {
+      "id": "sym_assembly_house",
+      "faction": "symmachy",
+      "name": "Assembly House",
+      "description": "Where the citizens vote and pay their dues. 500 gold a day.",
+      "cost": {},
+      "requires": [],
+      "income": 500,
+      "starting": true
+    },
+    {
+      "id": "sym_council_house",
+      "faction": "symmachy",
+      "name": "Council House",
+      "description": "Magistrates and harbour dues. 1000 gold a day.",
+      "cost": {
+        "Gold": 2500
+      },
+      "requires": [
+        "sym_assembly_house"
+      ],
+      "income": 1000
+    },
+    {
+      "id": "sym_league_hall",
+      "faction": "symmachy",
+      "name": "League Hall",
+      "description": "The allied cities keep their treasury here. 2000 gold a day.",
+      "cost": {
+        "Gold": 5000,
+        "Wood": 5,
+        "Stone": 5
+      },
+      "requires": [
+        "sym_council_house",
+        "sym_agora"
+      ],
+      "income": 2000
+    },
+    {
+      "id": "sym_camp_wall",
+      "faction": "symmachy",
+      "name": "Camp Wall",
+      "description": "A ditch and a squared wall. Needed for the heavier dwellings.",
+      "cost": {},
+      "requires": [],
+      "starting": true
+    },
+    {
+      "id": "sym_acropolis",
+      "faction": "symmachy",
+      "name": "Acropolis",
+      "description": "A walled height above the town. Recruits grow 50% faster; the horsemen will come.",
+      "cost": {
+        "Gold": 2500,
+        "Stone": 5
+      },
+      "requires": [
+        "sym_camp_wall"
+      ],
+      "growth": 0.5
+    },
+    {
+      "id": "sym_long_walls",
+      "faction": "symmachy",
+      "name": "Long Walls",
+      "description": "Stone walls from the height to the fields. Recruits grow twice as fast.",
+      "cost": {
+        "Gold": 5000,
+        "Wood": 10,
+        "Stone": 10
+      },
+      "requires": [
+        "sym_acropolis"
+      ],
+      "growth": 1.0
+    },
+    {
+      "id": "sym_agora",
+      "faction": "symmachy",
+      "name": "Agora",
+      "description": "Trade resources: sell at half value, buy at one and a half.",
+      "cost": {
+        "Gold": 500,
+        "Wood": 5
+      },
+      "requires": [],
+      "market": true
+    },
+    {
+      "id": "sym_levy_ground",
+      "faction": "symmachy",
+      "name": "Levy Ground",
+      "description": "Where the provinces send their conscripts. Levy Spearmen gather here.",
+      "cost": {},
+      "requires": [],
+      "unlocks": "levy_spearman",
+      "starting": true
+    },
+    {
+      "id": "sym_archers_camp",
+      "faction": "symmachy",
+      "name": "Archers' Camp",
+      "description": "Tents of the hired bowmen outside the wall. Desert Archers gather here.",
+      "cost": {},
+      "requires": [],
+      "unlocks": "desert_archer",
+      "starting": true
+    },
+    {
+      "id": "sym_armoury",
+      "faction": "symmachy",
+      "name": "Armoury",
+      "description": "Racks of layered steel, issued by rank. Armoured Warriors gather here.",
+      "cost": {
+        "Gold": 1000,
+        "Stone": 5
+      },
+      "requires": [
+        "sym_camp_wall"
+      ],
+      "unlocks": "armoured_warrior"
+    },
+    {
+      "id": "sym_riding_ground",
+      "faction": "symmachy",
+      "name": "Riding Ground",
+      "description": "A fenced track where the Rider Archers shoot from the saddle.",
+      "cost": {
+        "Gold": 2000,
+        "Wood": 5,
+        "Obsidian": 2
+      },
+      "requires": [
+        "sym_armoury"
+      ],
+      "unlocks": "rider_archer"
+    },
+    {
+      "id": "sym_knights_stable",
+      "faction": "symmachy",
+      "name": "Knights' Stable",
+      "description": "Stone stalls for the war horses of the Rider Knights.",
+      "cost": {
+        "Gold": 4000,
+        "Stone": 5,
+        "Obsidian": 3
+      },
+      "requires": [
+        "sym_riding_ground",
+        "sym_acropolis"
+      ],
+      "unlocks": "rider_knight"
+    },
+    {
+      "id": "sym_drill_square",
+      "faction": "symmachy",
+      "name": "Drill Square",
+      "description": "The line drills here every morning. While you hold this town, your troops fight with +1 attack.",
+      "cost": {
+        "Gold": 1500,
+        "Stone": 5
+      },
+      "requires": [
+        "sym_armoury"
+      ],
+      "attackBonus": 1
+    },
+    {
+      "id": "sym_archers_tower",
+      "faction": "symmachy",
+      "name": "Archers' Tower",
+      "description": "Bowmen stand watch on the tower: while you hold this town, your shooters fire once a round at any enemy that moves closer, before it strikes.",
+      "cost": {
+        "Gold": 2000,
+        "Wood": 5
+      },
+      "requires": [
+        "sym_archers_camp",
+        "sym_acropolis"
+      ],
+      "readiedShot": true
+    },
+    {
+      "id": "sym_captains_hall",
+      "faction": "symmachy",
+      "name": "Captains' Hall",
+      "description": "A plain hall where the captains of the line eat and keep their rolls.",
+      "cost": {
+        "Gold": 2000,
+        "Wood": 5,
+        "Stone": 5
+      },
+      "requires": [
+        "sym_camp_wall"
+      ]
     }
   ],
   "towns": {

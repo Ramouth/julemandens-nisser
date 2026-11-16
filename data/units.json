@@ -1,4 +1,8 @@
 {
+  "factions": [
+    {"id": "cruths", "name": "Cruths"},
+    {"id": "symmachy", "name": "Symmachy"}
+  ],
   "units": [
     {
       "id": "skeleton_warrior",

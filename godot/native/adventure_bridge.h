@@ -10,10 +10,26 @@ public:
     Json start(const std::string& map_path, const std::string& data_dir,
                const std::string& encounters_path = "", uint32_t seed = 0,
                const std::string& triggers_path = "");
+    // A skirmish: the map's "skirmish" sides play each other, turn about
+    // (AdventureSession::startSkirmish). → snapshot + lines, or {ok: false, error}.
+    Json start_skirmish(const std::string& map_path, const std::string& data_dir,
+                        const std::string& encounters_path = "", uint32_t seed = 0);
+    // The snapshot is the active side's view (its hero, fog, treasury, army, towns).
+    // Sides: "versus" (a skirmish), "active_side", "side_count", "winner" (side index,
+    // -1 = undecided or no skirmish; "won"/"lost" stay false in a skirmish) and
+    // "sides": [{index, faction, roster, active, defeated, hero_beaten, towns,
+    //            hero: [q, r] | null (beaten, or not in the active side's sight)}].
+    // "encounter" adds "attacker_side" (the active side) and "defender_side" (-1 =
+    // neutral guards or a war-band); its type is "hero" or "garrison" for a side's.
     Json snapshot() const;
     Json preview(int q, int r) const;
     Json travel(int q, int r);
     Json end_day();
+    // The active side's turn ends; the next living side is active, and after the
+    // last the day turns. → snapshot (the new active side's view) + lines + "event",
+    // "new_day", "tended". Refused ({ok: false, error} + snapshot) while a battle or
+    // a chest is pending, or once there is a winner. Outside a skirmish: end_day.
+    Json end_turn();
     // battle: the combat snapshot's "battle" record (null = none). The reply adds
     //   "battle": that record with result (victory | defeat | retreat) and xp (what
     //   the commander gained, after the level cap), and

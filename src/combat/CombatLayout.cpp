@@ -11,7 +11,56 @@ CombatLayout CombatLayout::field() {
     for (int col : {0, 1})        for (int row : {2, 1, 3, 0, 4}) out.playerZone.push_back(CombatMap::toHex(col, row));
     for (int col : {10, 9})       for (int row : {2, 1, 3, 0, 4}) out.enemyZone.push_back(CombatMap::toHex(col, row));
     for (int col : {2, 3, 4})     for (int row = 0; row < 5; ++row) out.fieldworkZone.push_back(CombatMap::toHex(col, row));
+    out.name = "Open field";
+    out.symmetric = true;   // cols 0-1 and 10-9 are mirror images (a test holds it to symmetryProblem)
     return out;
+}
+
+HexCoord FieldSymmetry::image(int width, int height, HexCoord cell) {
+    int col, row;
+    CombatMap::toOffset(cell, col, row);
+    return CombatMap::toHex(width - 1 - col, isMirror(width) ? row : height - 1 - row);
+}
+
+std::optional<std::string> symmetryProblem(const CombatLayout& layout) {
+    const std::string where = "combat layout '" + layout.id + "': not symmetric: ";
+    const char* how = FieldSymmetry::isMirror(layout.width) ? "mirror image (column c <-> width-1-c, same row)"
+                                                            : "half-turn image (column c <-> width-1-c, row r <-> height-1-r)";
+    auto name = [](HexCoord c) {
+        int col, row;
+        CombatMap::toOffset(c, col, row);
+        return "[" + std::to_string(col) + ", " + std::to_string(row) + "]";
+    };
+    auto image = [&](HexCoord c) { return FieldSymmetry::image(layout.width, layout.height, c); };
+    if (layout.firstMove != CombatLayout::FirstMove::Normal) return where + "first_move must be normal";
+    if (layout.playerZone.size() != layout.enemyZone.size())
+        return where + "player_zone has " + std::to_string(layout.playerZone.size()) + " hexes and enemy_zone "
+               + std::to_string(layout.enemyZone.size());
+    for (size_t i = 0; i < layout.playerZone.size(); ++i)
+        if (image(layout.playerZone[i]) != layout.enemyZone[i])
+            return where + "enemy_zone[" + std::to_string(i) + "] is " + name(layout.enemyZone[i]) + " but the " + how
+                   + " of player_zone[" + std::to_string(i) + "] " + name(layout.playerZone[i]) + " is "
+                   + name(image(layout.playerZone[i]));
+    for (const auto& o : layout.obstacles) {
+        const HexCoord other = image(o.cell);
+        auto twin = std::find_if(layout.obstacles.begin(), layout.obstacles.end(),
+                                 [&](const CombatLayout::Obstacle& x) { return x.cell == other; });
+        if (twin == layout.obstacles.end() || twin->kind != o.kind)
+            return where + "the obstacle '" + o.kind + "' on " + name(o.cell) + " has no twin of its kind on " + name(other)
+                   + ", its " + how;
+    }
+    // The fieldwork zone is the player side's (the other side's would be its
+    // image): it may be shared ground, its own image, or keep wholly clear of its image.
+    size_t shared = 0;
+    HexCoord odd;
+    for (const HexCoord& c : layout.fieldworkZone) {
+        if (std::find(layout.fieldworkZone.begin(), layout.fieldworkZone.end(), image(c)) != layout.fieldworkZone.end()) ++shared;
+        else odd = c;
+    }
+    if (shared != 0 && shared != layout.fieldworkZone.size())
+        return where + "fieldwork_zone has " + name(odd) + " but not " + name(image(odd)) + ", its " + how
+               + " (it must be its own image, or share no hex with its image)";
+    return std::nullopt;
 }
 
 const char* CombatLayout::firstMoveName(FirstMove f) {
@@ -104,6 +153,7 @@ std::optional<std::string> parseCombatLayouts(const std::string& text, CombatLay
         for (const auto& j : root.value("layouts", json::array())) {
             CombatLayout l;
             l.id = j.value("id", "");
+            l.name = j.value("name", "");
             l.width = j.value("width", 0);
             l.height = j.value("height", 0);
             for (const auto& o : j.value("obstacles", json::array())) {
@@ -119,7 +169,9 @@ std::optional<std::string> parseCombatLayouts(const std::string& text, CombatLay
             else if (first == "enemy_first")  l.firstMove = CombatLayout::FirstMove::EnemyFirst;
             else if (first == "player_first") l.firstMove = CombatLayout::FirstMove::PlayerFirst;
             else return "combat layout '" + l.id + "': first_move must be normal, enemy_first or player_first";
+            l.symmetric = j.value("symmetric", false);
             if (auto e = validateCombatLayout(l, out.kinds)) return e;
+            if (l.symmetric) if (auto e = symmetryProblem(l)) return e;
             if (out.find(l.id)) return "combat layout '" + l.id + "' is defined twice";
             out.layouts.push_back(std::move(l));
         }

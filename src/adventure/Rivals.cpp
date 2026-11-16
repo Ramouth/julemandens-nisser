@@ -19,7 +19,7 @@
 
 namespace {
 
-constexpr int    MAX_STACKS      = 5;     // Hero::ARMY_SLOTS
+constexpr int    MAX_STACKS      = 5;     // Hero::ARMY_SLOTS: what a rival's army holds on the map
 constexpr double AMBUSH_MARGIN   = 1.5;   // attack the hero only when this much stronger
 constexpr double SEARCH_MARGIN   = 1.15;   // search an old mine only when this much stronger
 constexpr double CLEAR_MARGIN    = 1.5;   // attack a guard camp only when this much stronger
@@ -42,7 +42,7 @@ void AdventureSession::report(const std::string& speaker, const std::string& tex
 }
 
 std::string AdventureSession::adviser() const {
-    for (const auto& sc : m_specials) if (sc.id == "ushari") return "Ushari";
+    for (const auto& sc : cur().specials) if (sc.id == "ushari") return "Ushari";
     return "Scout";
 }
 
@@ -71,13 +71,17 @@ AdventureSession::AutoResult AdventureSession::autoBattle(const std::vector<Stac
                                                           const std::vector<Companion>& companions,
                                                           ArmyBonus attackerBonus,
                                                           const std::function<void(const CombatEngine&)>& watch,
-                                                          const std::string& layout) const {
+                                                          const std::string& layout) {
+    // ArmyRule: at most two companions fight, and troop stacks fill the slots left.
+    int riding = 0;
+    for (const auto& c : companions)
+        if (m_resources->unit(c.id) && riding < ArmyRule::MAX_SPECIALS) ++riding;
     auto build = [&](const std::vector<Stack>& stacks, bool player) {
         CombatArmy army;
         army.isPlayer = player;
         army.ownerName = player ? "Attackers" : "Defenders";
         for (const auto& s : stacks) {
-            if ((int)army.stacks.size() >= MAX_STACKS) break;
+            if ((int)army.stacks.size() >= ArmyRule::stackRoom(player ? riding : 0)) break;
             if (const UnitType* u = m_resources->unit(s.id); u && s.count > 0) {
                 army.stacks.push_back(CombatUnit::make(u, s.count, player));
                 army.stacks.back().bitten = s.bitten;
@@ -96,7 +100,7 @@ AdventureSession::AutoResult AdventureSession::autoBattle(const std::vector<Stac
     if (!a.stacks.empty()) {
         int fielded = 0;
         for (const auto& c : companions)
-            if (const UnitType* u = m_resources->unit(c.id); u && fielded < MAX_RIDING) {
+            if (const UnitType* u = m_resources->unit(c.id); u && fielded < ArmyRule::MAX_SPECIALS) {
                 a.stacks.push_back(CombatUnit::companion(u, c.level, true));
                 ++fielded;
             }
@@ -105,7 +109,11 @@ AdventureSession::AutoResult AdventureSession::autoBattle(const std::vector<Stac
     if (a.stacks.empty()) { out.defender = defender; return out; }
     if (d.stacks.empty()) { out.attackerWon = true; out.attacker = attacker; return out; }
     const CombatLayout* shape = m_resources->combatLayouts().find(layout);
-    CombatEngine engine(std::move(a), std::move(d), 0, std::nullopt, shape ? *shape : CombatLayout::field());
+    // Every battle of a session has its own dice, drawn from the session seed and
+    // the count of battles before it: the same seed and steps give the same war.
+    const uint32_t dice = (m_seed ^ 0xA511E9B3u) + 0x9E3779B9u * ++m_autoBattles;
+    CombatEngine engine(std::move(a), std::move(d), 0, dice, shape ? *shape : CombatLayout::field(),
+                        &m_resources->abilities());
     if (watch) watch(engine);
     for (int n = 0; n < 4000 && !engine.isOver(); ++n) {
         CombatAI::takeTurn(engine);
@@ -163,7 +171,7 @@ std::vector<HexCoord> AdventureSession::rivalRoute(const Rival& r, const HexCoor
     auto path = m_map.findPathWeighted(r.pos, to, [&](const HexCoord& c) {
         if (const auto* band = rivalAt(c); band && band->id != r.id) return true;
         if (c == to) return false;
-        if (c == m_hero.pos || m_encounters.count(c)) return true;
+        if (c == cur().hero.pos || m_encounters.count(c)) return true;
         if (!m_scenario.rivalLord().empty())
             if (auto zone = guardZoneAt(c); zone && *zone != to) return true;
         return owner(c) == Faction::Player && m_control.at(c).objType == ObjType::Town;
@@ -205,7 +213,8 @@ void AdventureSession::rivalBuild() {
     static const char* plan[] = {"town_hall", "marketplace", "horse_lines", "city_hall",
         "armoury", "citadel", "drill_yard", "knights_hall", "castle", "marksmens_tower"};
     auto& purse = m_turns.faction(Faction::AI).treasury;
-    for (auto& [cell, town] : m_towns) {
+    for (const auto& cell : sortedCells(m_towns)) {   // one purse: the order decides who builds
+        auto& town = m_towns.at(cell);
         const auto* obj = m_map.objectAt(cell);
         if (!obj || obj->type != ObjType::Town || owner(cell) != Faction::AI || town.builtOnDay == day()) continue;
         for (const char* id : plan) {
@@ -240,7 +249,7 @@ void AdventureSession::runRivals() {
         rivalBuild();
         // A defeated field army does not make an enemy castle inert. Its steward
         // spends the same treasury/recruit pool reinforcing the permanent garrison.
-        for (auto& [cell, town] : m_towns) {
+        for (const auto& cell : sortedCells(m_towns)) {
             if (owner(cell) != Faction::AI || !m_map.objectAt(cell) || m_map.objectAt(cell)->type != ObjType::Town) continue;
             bool lordAlive = false;
             for (const auto& r : m_rivals) lordAlive |= r.alive && r.home == cell;
@@ -285,26 +294,27 @@ void AdventureSession::rivalTurn(Rival& r) {
         for (const auto& c : path) best += rivalStepCost(c);
         if (!goal || cost < best) { goal = target; path = p; r.goal = why; }
     };
-    if (r.hunts) consider(m_hero.pos, "hunt");
+    if (r.hunts) consider(cur().hero.pos, "hunt");
     bool growthDay = dayOfWeek() == 7 || dayOfWeek() == 1;
     if (!goal && r.pos != r.home && owner(r.home) == Faction::AI &&
         (strength < 0.35 * r.startPower || (growthDay && r.pos.distanceTo(r.home) <= 12))) {
         consider(r.home, "regroup");
     }
     if (!goal && castleLord && owner(r.home) == Faction::AI && r.pos != r.home
-            && m_hero.pos.distanceTo(r.home) <= 4) consider(r.home, "defend castle");
-    if (!goal && !m_pending && strength > AMBUSH_MARGIN * hero && r.pos.distanceTo(m_hero.pos) <= (castleLord ? SIGHT_RADIUS : AMBUSH_RANGE)) {
-        consider(m_hero.pos, "ambush");
+            && cur().hero.pos.distanceTo(r.home) <= 4) consider(r.home, "defend castle");
+    if (!goal && !m_pending && strength > AMBUSH_MARGIN * hero && r.pos.distanceTo(cur().hero.pos) <= (castleLord ? SIGHT_RADIUS : AMBUSH_RANGE)) {
+        consider(cur().hero.pos, "ambush");
     }
     // From the third week the war-chief hunts the passage before loot.
     auto searchMines = [&] {
         if (castleLord) return; // Northern lords dispute estates, not the sealed passage.
-        for (const auto& [cell, find] : m_mineFinds)
+        for (const auto& cell : sortedCells(m_mineFinds))
             if (strength > SEARCH_MARGIN * power(guardsOf(cell))) consider(cell, "search");
     };
     if (!goal && day() >= RACE_DAY) searchMines();
     if (!goal) {
-        for (const auto& [cell, ctrl] : m_control) {
+        for (const auto& cell : sortedCells(m_control)) {
+            const auto& ctrl = m_control.at(cell);
             if (ctrl.ownerFaction == Faction::AI || !rivalCaptures(ctrl.objType)) continue;
             if (!castleLord && ctrl.objType == ObjType::Town && ctrl.ownerFaction == Faction::Player) continue;
             if (const auto* held = garrison(cell); held && strength < CLEAR_MARGIN * power(*held)) continue;
@@ -313,12 +323,12 @@ void AdventureSession::rivalTurn(Rival& r) {
     }
     if (!goal) searchMines();
     if (!goal && castleLord) {
-        for (const auto& [cell, pickup] : m_pickups)
-            if (pickup.item.empty() && (pickup.reward[Resource::Gold] > 0 || pickup.reward[Resource::Wood] > 0 || pickup.reward[Resource::Stone] > 0))
+        for (const auto& cell : sortedCells(m_pickups))
+            if (const auto& pickup = m_pickups.at(cell); pickup.item.empty() && (pickup.reward[Resource::Gold] > 0 || pickup.reward[Resource::Wood] > 0 || pickup.reward[Resource::Stone] > 0))
                 consider(cell, "supplies");
     }
     if (!goal) {
-        for (const auto& [cell, enc] : m_encounters) {
+        for (const auto& cell : sortedCells(m_encounters)) {
             const MapObjectDef* obj = m_map.objectAt(cell);
             if (obj && obj->type == ObjType::Guard && strength > CLEAR_MARGIN * power(guardsOf(cell)))
                 consider(cell, "clear");
@@ -333,7 +343,7 @@ void AdventureSession::rivalTurn(Rival& r) {
     for (const auto& cell : path) {
         float cost = rivalStepCost(cell);
         if (cost > left + 1e-4f) break;
-        if (cell == m_hero.pos) {                       // ambush: the player fights on screen
+        if (cell == cur().hero.pos) {                       // ambush: the player fights on screen
             if (m_pending) break;                       // one ambush per night
             m_pending       = r.pos;
             m_pendingAmbush = true;
@@ -400,7 +410,7 @@ void AdventureSession::rivalTurn(Rival& r) {
                 ensureBuildings(cell);
                 if (previousRoster != townRoster(cell)) { m_towns[cell].recruitPool.clear(); growTown(cell); }
             }
-            for (auto& sc : m_specials) if (sc.stationed == cell) sc.stationed.reset();
+            for (auto& sc : cur().specials) if (sc.stationed == cell) sc.stationed.reset();
             const MapObjectDef* obj = m_map.objectAt(cell);
             std::string name = obj ? obj->name : "a mine";
             if (wasOurs) report("Scout", r.name + " has taken the " + name + "! Its income is theirs now.");
@@ -418,13 +428,13 @@ bool AdventureSession::ambushFrom(const std::string& townName, const std::string
     if (m_pending) return false;
     const MapObjectDef* home = nullptr;
     for (const auto& obj : m_map.objects()) if (obj.name == townName) home = &obj;
-    if (!home || m_hero.pos != home->pos || !garrison(home->pos)) return false;
+    if (!home || cur().hero.pos != home->pos || !garrison(home->pos)) return false;
     std::optional<HexCoord> at;
     for (int d = 0; d < 6; ++d) {
-        auto cell = m_hero.pos.neighbor(d);
+        auto cell = cur().hero.pos.neighbor(d);
         if (passable(cell) && !isEncounter(cell) && !m_map.objectAt(cell)) { at = cell; break; }
     }
-    if (!at && !isEncounter(m_hero.pos)) at = m_hero.pos;
+    if (!at && !isEncounter(cur().hero.pos)) at = cur().hero.pos;
     if (!at) return false;
     Rival escort;
     escort.id = static_cast<int>(m_rivals.size()) + 1;

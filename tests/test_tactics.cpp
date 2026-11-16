@@ -428,7 +428,12 @@ SUITE("Initiative — speed plus d6 varies the starter, is reproducible, and Mar
         CHECK_EQ(player.initiativeRoll, replay.playerArmy().stacks[0].initiativeRoll);
         CHECK_EQ(enemy.initiativeRoll, replay.enemyArmy().stacks[0].initiativeRoll);
         const bool first = a.currentTurn().isPlayer;
-        CHECK_EQ(first, player.initiativeScore() >= enemy.initiativeScore());
+        // A tie between the sides goes by the round's coin, never by the side.
+        auto opens = [&](int round) {
+            return player.initiativeScore() != enemy.initiativeScore() ? player.initiativeScore() > enemy.initiativeScore()
+                                                                       : a.tiesGoToPlayer(round);
+        };
+        CHECK_EQ(first, opens(1));
         playerStarted |= first;
         enemyStarted |= !first;
         CHECK(a.setOpeningOrder({0}, 1));
@@ -436,11 +441,43 @@ SUITE("Initiative — speed plus d6 varies the starter, is reproducible, and Mar
         a.doDefend();
         a.doDefend();
         CHECK_EQ(a.roundNumber(), 2);
-        CHECK_EQ(a.currentTurn().isPlayer, first);  // same battle rolls, override expired
+        CHECK_EQ(a.currentTurn().isPlayer, opens(2));  // same battle rolls, override expired
         CHECK_EQ(player.initiativeRoll, replay.playerArmy().stacks[0].initiativeRoll);
     }
     CHECK(playerStarted);
     CHECK(enemyStarted);
+}
+
+SUITE("Initiative ties — a seeded coin, changing hands every round, never the side") {
+    const UnitType* twin = type("Initiative twin", 6, 1, 100);
+    CombatArmy p; p.isPlayer = true;
+    p.stacks.push_back(CombatUnit::make(twin, 1, true));
+    CombatArmy e; e.isPlayer = false;
+    e.stacks.push_back(CombatUnit::make(twin, 1, false));
+    int ties = 0, playerOpened = 0;
+    for (uint32_t seed = 0; seed < 600; ++seed) {
+        CombatEngine a(p, e, 6, seed), replay(p, e, 6, seed);
+        CHECK_EQ(a.tiesGoToPlayer(1), replay.tiesGoToPlayer(1));   // the seed's coin
+        CHECK(a.tiesGoToPlayer(1) != a.tiesGoToPlayer(2));
+        CHECK_EQ(a.tiesGoToPlayer(1), a.tiesGoToPlayer(3));
+        if (a.playerArmy().stacks[0].initiativeRoll != a.enemyArmy().stacks[0].initiativeRoll) continue;
+        ++ties;
+        const bool first = a.currentTurn().isPlayer;
+        playerOpened += first;
+        CHECK_EQ(first, a.tiesGoToPlayer(1));
+        a.doDefend();
+        a.doDefend();
+        CHECK_EQ(a.roundNumber(), 2);
+        CHECK_EQ(a.currentTurn().isPlayer, !first);   // round two's ties are the other side's
+    }
+    // About a sixth of the seeds tie, and the player side opens about half of those
+    // (100 ties: 50 +- 5; the bounds are six standard deviations wide).
+    CHECK(ties >= 60);
+    CHECK(playerOpened * 10 >= ties * 2 && playerOpened * 10 <= ties * 8);
+    // Fixed initiative (no die: tests, rival auto-battles) keeps the old rule.
+    CombatEngine fixed(p, e);
+    CHECK(fixed.tiesGoToPlayer(1) && fixed.tiesGoToPlayer(2));
+    CHECK(fixed.currentTurn().isPlayer);
 }
 
 SUITE("Ushari — reduced ranged magic, physical knife, and low durability") {
@@ -497,10 +534,10 @@ SUITE("Binding Thread — four-hex range and engaged casting lock") {
     CHECK(eng.canCurse(0));
     CHECK_EQ(CombatEngine::CURSE_SLOW_LEVEL, 3);
     auto weakened = eng.enemyArmy().stacks[0];
-    weakened.curseTurns = 2;
+    weakened.statuses.push_back({"binding_thread", {0, 0, 0, 0, -25}, 2});   // as a cast leaves it below level 3
     CHECK(CombatEngine::damageRange(weakened, witch).avg < CombatEngine::damageRange(eng.enemyArmy().stacks[0], witch).avg);
     CHECK_EQ(weakened.effectiveSpeed(), weakened.type->speed);
-    weakened.curseSlows = true;
+    weakened.statuses[0].mods.speed = weakened.statuses[0].mods.move = -2;      // and from level 3
     CHECK(weakened.effectiveSpeed() < weakened.type->speed);
     CHECK(weakened.effectiveMove() < weakened.type->moveRange);
     eng.teleportUnit(false, 0, {7, 0});
@@ -528,8 +565,8 @@ SUITE("Binding Thread — four-hex range and engaged casting lock") {
         for (const auto& event : cast.drainEvents()) {
             if (event.type != CombatEvent::Type::CurseCast || event.curseRoll < 3) continue;
             sawLevelOneSuccess = true;
-            CHECK_EQ(cast.enemyArmy().stacks[0].curseTurns, 2);
-            CHECK(!cast.enemyArmy().stacks[0].curseSlows);
+            CHECK_EQ(cast.enemyArmy().stacks[0].curseTurns(), 2);
+            CHECK(!cast.enemyArmy().stacks[0].curseSlows());
             CHECK_EQ(cast.enemyArmy().stacks[0].effectiveSpeed(), cast.enemyArmy().stacks[0].type->speed);
         }
     }

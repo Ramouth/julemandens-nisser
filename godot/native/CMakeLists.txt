@@ -23,6 +23,10 @@ FetchContent_MakeAvailable(godot_cpp json)
 get_filename_component(UMM_ROOT "../.." ABSOLUTE)
 add_library(umm_combat_core STATIC
     "${UMM_ROOT}/src/combat/CombatEngine.cpp"
+    "${UMM_ROOT}/src/combat/Ability.cpp"
+    "${UMM_ROOT}/src/combat/ArmySpec.cpp"
+    "${UMM_ROOT}/src/combat/Skirmish.cpp"
+    "${UMM_ROOT}/src/combat/BattleLab.cpp"
     "${UMM_ROOT}/src/combat/CombatAI.cpp"
     "${UMM_ROOT}/src/combat/CombatLayout.cpp"
     "${UMM_ROOT}/src/combat/CombatTips.cpp"
@@ -63,8 +67,24 @@ target_compile_definitions(combat_regression_tests PRIVATE COMBAT_ENGINE_IMPL)
 target_link_libraries(combat_regression_tests PRIVATE umm_combat_core)
 add_test(NAME combat_regression COMMAND combat_regression_tests)
 
-add_executable(battle_sim battle_sim.cpp)
-target_link_libraries(battle_sim PRIVATE umm_combat_core)
+# The balance bench plays thousands of battles per number it prints: it compiles
+# its own optimised copy of the combat rules (the same sources, about seven
+# times faster than the debug core; the results are identical).
+add_executable(battle_sim battle_sim.cpp combat_session.cpp
+    "${UMM_ROOT}/src/combat/CombatEngine.cpp"
+    "${UMM_ROOT}/src/combat/Ability.cpp"
+    "${UMM_ROOT}/src/combat/ArmySpec.cpp"
+    "${UMM_ROOT}/src/combat/Skirmish.cpp"
+    "${UMM_ROOT}/src/combat/BattleLab.cpp"
+    "${UMM_ROOT}/src/combat/CombatAI.cpp"
+    "${UMM_ROOT}/src/combat/CombatLayout.cpp"
+    "${UMM_ROOT}/src/combat/CombatTips.cpp"
+    "${UMM_ROOT}/src/core/ResourceManager.cpp"
+    "${UMM_ROOT}/src/world/WorldDef.cpp"
+    "${UMM_ROOT}/src/hero/Hero.cpp")
+target_include_directories(battle_sim PRIVATE "${UMM_ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(battle_sim PRIVATE nlohmann_json::nlohmann_json)
+target_compile_options(battle_sim PRIVATE -O2)
 
 add_executable(demo_bot demo_bot.cpp)
 target_link_libraries(demo_bot PRIVATE umm_combat_core)
@@ -73,11 +93,13 @@ target_link_libraries(demo_bot PRIVATE umm_combat_core)
 add_executable(adventure_regression_tests
     "${UMM_ROOT}/tests/main.cpp"
     "${UMM_ROOT}/tests/test_adventure_session.cpp"
+    "${UMM_ROOT}/tests/test_sides.cpp"
+    "${UMM_ROOT}/tests/test_rosters.cpp"
     "${UMM_ROOT}/tests/test_adventure_sites.cpp"
     "${UMM_ROOT}/tests/test_campaign.cpp"
     "${UMM_ROOT}/tests/test_story_objectives.cpp"
-    "${UMM_ROOT}/tests/test_level_one.cpp"
     "${UMM_ROOT}/tests/test_tactics.cpp"
+    "${UMM_ROOT}/tests/test_determinism.cpp"
     "${UMM_ROOT}/tests/test_town_buildings.cpp"
     "${UMM_ROOT}/tests/test_hero_equipment.cpp")
 target_include_directories(adventure_regression_tests PRIVATE "${UMM_ROOT}/tests")

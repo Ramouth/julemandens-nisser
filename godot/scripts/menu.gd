@@ -56,11 +56,14 @@ func _ready() -> void:
 	else:
 		_add_button(body, "New expedition", "new", true)
 		_add_button(body, "Continue", "load", can_load)
+		_add_button(body, "Battle skirmish", "skirmish")
 		_add_button(body, "Quit", "quit")
 
 func _add_button(parent: VBoxContainer, text: String, action: String, enabled := true) -> void:
 	var button := Button.new()
 	button.text = text
+	button.name = "Action_" + action
+	if action == "skirmish": button.tooltip_text = "One battle outside the campaign: both sides buy an army with the same gold. Against the AI, or a friend on this screen."
 	button.custom_minimum_size = Vector2(0, 48)
 	button.disabled = not enabled
 	button.pressed.connect(func(): finished.emit({"action": action}))

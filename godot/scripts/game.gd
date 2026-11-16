@@ -13,6 +13,7 @@ const Adventure = preload("res://scenes/desert.tscn")
 const Intro = preload("res://scripts/intro.gd")
 const Menu = preload("res://scripts/menu.gd")
 const TitleCard = preload("res://scripts/title_card.gd")
+const Skirmish = preload("res://scripts/skirmish_screen.gd")
 
 @onready var screens: ScreenStack = $Screens
 var adventure: Node2D
@@ -31,6 +32,7 @@ var campaign_error := ""
 ## campaign.json as written, for presentation-only extras (a map's "prophecy").
 var _campaign_source: Dictionary = {}
 var _card_layer: CanvasLayer
+var _skirmish_layer: CanvasLayer
 
 func campaign_save_path() -> String: return save_dir.path_join("campaign.save.json")
 func map_save_path() -> String: return save_dir.path_join("campaign_map.save.json")
@@ -74,7 +76,28 @@ func _main_menu_action(result: Dictionary) -> void:
         "load":
             _menu_layer.queue_free()
             continue_campaign()
+        "skirmish":
+            _menu_layer.queue_free()
+            open_skirmish()
         "quit": get_tree().quit()
+
+## Battle skirmish: one bought battle, outside the campaign; its screen returns here.
+func open_skirmish() -> Control:
+    _leave_map()
+    if is_instance_valid(_skirmish_layer): _skirmish_layer.queue_free()
+    _skirmish_layer = CanvasLayer.new()
+    _skirmish_layer.layer = 10
+    add_child(_skirmish_layer)
+    var screen: Control = Skirmish.new()
+    screen.name = "Skirmish"
+    _skirmish_layer.add_child(screen)
+    screen.finished.connect(func(_result: Dictionary):
+        _skirmish_layer.queue_free()
+        _show_main_menu())
+    return screen
+
+func skirmish_screen() -> Control:
+    return _skirmish_layer.get_node_or_null("Skirmish") if is_instance_valid(_skirmish_layer) else null
 
 func _start_new_expedition() -> void:
     var layer := CanvasLayer.new()

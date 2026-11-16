@@ -115,6 +115,7 @@ WorldMap WorldMap::clone() const {
     copy.m_name   = m_name;
     copy.m_radius = m_radius;
     copy.m_start  = m_start;
+    copy.m_skirmishSides = m_skirmishSides;
     copy.m_objects = m_objects;
     for (const auto& [coord, tile] : m_grid)
         copy.m_grid.set(coord, tile);
@@ -126,6 +127,7 @@ void WorldMap::clear(int radius) {
     m_objects.clear();
     m_radius = radius;
     m_start.reset();
+    m_skirmishSides.clear();
 
     // Fill with bare Sand tiles so the editor has a canvas.
     for (int q = -radius; q <= radius; ++q) {
@@ -141,6 +143,7 @@ void WorldMap::generateProcedural(int radius, uint32_t seed) {
     m_grid   = HexGrid<MapTile>{};
     m_objects.clear();
     m_start.reset();
+    m_skirmishSides.clear();
 
     // ── Terrain generation ───────────────────────────────────────────────────
     for (int q = -radius; q <= radius; ++q) {
@@ -239,6 +242,12 @@ std::optional<std::string> WorldMap::saveJson(const std::string& path) const {
         }
         j["objects"] = std::move(objs);
         if (m_start) j["start"] = {{"q", m_start->q}, {"r", m_start->r}};
+        if (!m_skirmishSides.empty()) {   // omit the key on a story map
+            json sides = json::array();
+            for (const auto& side : m_skirmishSides)
+                sides.push_back({{"start", {side.start.q, side.start.r}}, {"roster", side.roster}});
+            j["skirmish"] = {{"sides", std::move(sides)}};
+        }
 
         std::ofstream f(path);
         if (!f.is_open())
@@ -272,6 +281,11 @@ std::optional<std::string> WorldMap::loadJson(const std::string& path) {
         m_start.reset();
         if (j.contains("start"))
             m_start = HexCoord{ j["start"].at("q").get<int>(), j["start"].at("r").get<int>() };
+        m_skirmishSides.clear();
+        if (j.contains("skirmish"))
+            for (const auto& side : j["skirmish"].at("sides"))
+                m_skirmishSides.push_back({ HexCoord{ side.at("start").at(0).get<int>(), side.at("start").at(1).get<int>() },
+                                            side.at("roster").get<std::string>() });
 
         for (const auto& t : j.at("tiles")) {
             HexCoord coord{ t.at("q").get<int>(), t.at("r").get<int>() };

@@ -28,8 +28,17 @@
  *   { "version":1, "name":"...", "radius":N,
  *     "tiles":[{"q":Q,"r":R,"terrain":"sand","passable":true,"moveCost":1.0},...],
  *     "objects":[{"q":Q,"r":R,"type":"town","name":"..."},...],
- *     "start":{"q":Q,"r":R} }   — optional: where the hero sets out
+ *     "start":{"q":Q,"r":R},    — optional: where the hero sets out
+ *     "skirmish":{"sides":[{"start":[Q,R],"roster":"cruths"},...]} }
+ *                               — optional: the map can be played side against side
  */
+// One player of a skirmish map: where its hero sets out and the roster it plays.
+struct SkirmishSide {
+    HexCoord    start;
+    std::string roster;
+};
+
+
 class WorldMap {
 public:
     WorldMap()  = default;
@@ -109,6 +118,9 @@ public:
     // The authored start cell (root "start"); nullopt = let the session pick.
     const std::optional<HexCoord>& start() const { return m_start; }
     void setStart(std::optional<HexCoord> c) { m_start = c; }
+    // The sides of a skirmish (root "skirmish"), in turn order; empty = a story map.
+    const std::vector<SkirmishSide>& skirmishSides() const { return m_skirmishSides; }
+    void setSkirmishSides(std::vector<SkirmishSide> sides) { m_skirmishSides = std::move(sides); }
 
 private:
     HexGrid<MapTile>        m_grid;
@@ -116,6 +128,7 @@ private:
     std::string             m_name   = "Untitled Map";
     int                     m_radius = 0;
     std::optional<HexCoord> m_start;
+    std::vector<SkirmishSide> m_skirmishSides;
 
     // Internal helper used by both generateProcedural and JSON loader.
     void ensureObjectTilesPassable();

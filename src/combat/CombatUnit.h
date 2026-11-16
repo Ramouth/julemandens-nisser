@@ -1,4 +1,5 @@
 #pragma once
+#include "combat/Ability.h"
 #include "world/UnitType.h"
 #include "world/SCDef.h"
 #include "hex/HexCoord.h"
@@ -60,11 +61,71 @@ struct CombatUnit {
     int speedBonus   = 0;  // added to type->speed for initiative order
     int hpBonus      = 0;  // added to type->hitPoints (companion level growth)
 
-    // Defence granted by a friendly aura where the stack stands right now.
+    // What auras give the stack where it stands right now (auraBonus = defence).
     // Recomputed by CombatEngine::refreshAuras() whenever anyone moves or dies.
-    int auraBonus    = 0;
-    int curseTurns   = 0; // remaining turns; decremented after this target acts
-    bool curseSlows = false; // Binding Thread gains this at Ushari level 3
+    int auraBonus     = 0;
+    int auraAttack    = 0;
+    int auraSpeed     = 0;
+    int auraDamagePct = 0;
+
+    // Abilities (data: see Ability.h), from the unit's tags and aura
+    // (bindAbilities) or from its class tree (buildScUnit). cooldowns runs parallel:
+    // own turns left before an active ability may be used again.
+    std::string                    scClass;      // SCClassDef id ("" = not a class character)
+    std::vector<const AbilityDef*> abilities;
+    std::vector<int>               cooldowns;
+    // Add an ability (one of the same id is replaced: the later book wins).
+    void grant(const AbilityDef* def) {
+        for (auto& a : abilities) if (a->id == def->id) { a = def; return; }
+        abilities.push_back(def);
+        cooldowns.push_back(0);
+    }
+    // The definitions of the unit's ability tags in `book`, and its units.json
+    // "aura": {radius, defense} as the aura ability it is.
+    void bindAbilities(const AbilityBook& book) {
+        for (const auto& tag : type->abilities)
+            if (const AbilityDef* def = book.find(tag)) grant(def);
+        if (type->auraRadius > 0 && type->auraDefense > 0)
+            grant(AbilityBook::unitAura(type->auraRadius, type->auraDefense));
+    }
+    int abilityIndex(const std::string& id) const {
+        for (int i = 0; i < static_cast<int>(abilities.size()); ++i) if (abilities[i]->id == id) return i;
+        return -1;
+    }
+    bool hasEffect(AbilityEffect::Type t) const {
+        for (const auto* a : abilities) if (a->has(t)) return true;
+        return false;
+    }
+
+    // Timed statuses (weaken, slow, a blessing...), one per ability that cast it.
+    // turns: own turns left, counted down after this stack acts; fresh = cast
+    // during this stack's own turn, which is not counted.
+    struct Status { std::string id; StatMods mods; int turns = 0; bool fresh = false; };
+    std::vector<Status> statuses;
+    StatMods statusMods() const {
+        if (statuses.empty()) return {};
+        StatPool pool;
+        for (const auto& s : statuses) pool.add(s.mods);
+        return pool.total();
+    }
+    bool hasStatus(const std::string& id) const {
+        for (const auto& s : statuses) if (s.id == id) return true;
+        return false;
+    }
+    // Turns left of dealing less damage / of being slowed (0 = neither).
+    int curseTurns() const {
+        int n = 0;
+        for (const auto& s : statuses) if (s.mods.damagePct < 0) n = std::max(n, s.turns);
+        return n;
+    }
+    int slowedTurns() const {
+        int n = 0;
+        for (const auto& s : statuses) if (s.mods.speed < 0 || s.mods.move < 0) n = std::max(n, s.turns);
+        return n;
+    }
+    bool curseSlows() const { return slowedTurns() > 0; }
+    // Damage dealt, as a factor: statuses and auras ("damage_pct").
+    double damageFactor() const { return std::max(0.1, 1.0 + (statusMods().damagePct + auraDamagePct) / 100.0); }
 
     // Renown (the Cruths' paint): attack earned this battle by destroying enemy stacks.
     int renown       = 0;
@@ -81,12 +142,13 @@ struct CombatUnit {
     int initiativeScore() const { return effectiveSpeed() + initiativeRoll; }
 
     // Effective stats (base + item bonuses) — convenience used by CombatEngine.
-    int effectiveAttack()  const { return type->attack  + attackBonus + renown; }
-    int effectiveDefense() const { return type->defense + defenseBonus + auraBonus; }
+    int effectiveAttack()  const { return type->attack  + attackBonus + renown + auraAttack + statusMods().attack; }
+    int effectiveDefense() const { return std::max(0, type->defense + defenseBonus + auraBonus + statusMods().defense); }
     int maxHp()            const { return type->hitPoints + hpBonus; }
-    int effectiveSpeed()   const { return type->speed   + speedBonus - (curseTurns > 0 && curseSlows ? 2 : 0);   }
+    int effectiveSpeed()   const { return type->speed   + speedBonus + auraSpeed + statusMods().speed; }
 
-    int effectiveMove() const { return curseTurns > 0 && curseSlows && type->moveRange > 0 ? std::max(1, type->moveRange - 2) : type->moveRange; }
+    // A slowed stack still crawls: movement never drops below 1.
+    int effectiveMove() const { return type->moveRange > 0 ? std::max(1, type->moveRange + statusMods().move) : type->moveRange; }
 
     bool isDead()  const { return count <= 0; }
 
@@ -110,6 +172,7 @@ struct CombatUnit {
         u.pos           = startPos;
         u.shotsLeft     = t->shots;
         u.hasRetaliated = false;
+        u.bindAbilities(AbilityBook::builtin());   // CombatEngine binds again from the battle's own book
         return u;
     }
 

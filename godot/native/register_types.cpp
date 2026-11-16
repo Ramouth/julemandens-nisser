@@ -9,46 +9,69 @@ class UmmCombat : public RefCounted {
     GDCLASS(UmmCombat, RefCounted)
     CombatSession session_;
     static String encode(const CombatSession::Json& value) { return String::utf8(value.dump().c_str()); }
+    template <typename F>
+    static String guarded(F&& call) {
+        try { return encode(call()); }
+        catch (const std::exception& error) { return encode({{"ok", false}, {"error", error.what()}}); }
+    }
+    static std::string text(const String& value) { return value.utf8().get_data(); }
 protected:
     static void _bind_methods() {
+        // `side` ("" | "player" | "enemy"): who gives the order, for hotseat battles (combat_session.h).
         ClassDB::bind_method(D_METHOD("begin_battle", "data_dir", "army_json", "encounter_json"), &UmmCombat::begin_battle);
-        ClassDB::bind_method(D_METHOD("act", "action", "q", "r"), &UmmCombat::act);
-        ClassDB::bind_method(D_METHOD("strike", "q", "r", "from_q", "from_r"), &UmmCombat::strike);
-        ClassDB::bind_method(D_METHOD("route", "action", "route_json", "q", "r"), &UmmCombat::route);
-        ClassDB::bind_method(D_METHOD("place_unit", "q", "r", "from_q", "from_r"), &UmmCombat::place_unit);
+        ClassDB::bind_method(D_METHOD("act", "action", "q", "r", "side"), &UmmCombat::act, DEFVAL(""));
+        ClassDB::bind_method(D_METHOD("strike", "q", "r", "from_q", "from_r", "side"), &UmmCombat::strike, DEFVAL(""));
+        ClassDB::bind_method(D_METHOD("route", "action", "route_json", "q", "r", "side"), &UmmCombat::route, DEFVAL(""));
+        ClassDB::bind_method(D_METHOD("place_unit", "q", "r", "from_q", "from_r", "side"), &UmmCombat::place_unit, DEFVAL(""));
         ClassDB::bind_method(D_METHOD("acknowledge", "ticket"), &UmmCombat::acknowledge);
+        ClassDB::bind_method(D_METHOD("use_ability", "id", "q", "r", "side"), &UmmCombat::use_ability, DEFVAL(""));
+        ClassDB::bind_method(D_METHOD("set_auto", "side", "enabled"), &UmmCombat::set_auto);
+        ClassDB::bind_method(D_METHOD("skirmish_catalog", "data_dir"), &UmmCombat::skirmish_catalog);
+        ClassDB::bind_method(D_METHOD("skirmish_check", "data_dir", "army_json", "budget"), &UmmCombat::skirmish_check);
+        ClassDB::bind_method(D_METHOD("skirmish_suggest", "data_dir", "faction", "budget", "seed"), &UmmCombat::skirmish_suggest);
+        ClassDB::bind_method(D_METHOD("skirmish_start", "data_dir", "first_army_json", "second_army_json", "options_json"), &UmmCombat::skirmish_start);
     }
 public:
     String begin_battle(const String& dir, const String& army, const String& encounter) {
-        try {
-            return encode(session_.start(dir.utf8().get_data(), CombatSession::Json::parse(army.utf8().get_data()),
-                CombatSession::Json::parse(encounter.utf8().get_data())));
-        } catch (const std::exception& error) {
-            return encode({{"ok", false}, {"error", error.what()}});
-        }
+        return guarded([&] { return session_.start(text(dir), CombatSession::Json::parse(text(army)),
+                                                   CombatSession::Json::parse(text(encounter))); });
     }
-    String act(const String& action, int q, int r) {
-        try { return encode(session_.command(action.utf8().get_data(), q, r)); }
-        catch (const std::exception& error) { return encode({{"ok", false}, {"error", error.what()}}); }
+    String act(const String& action, int q, int r, const String& side) {
+        return guarded([&] { return session_.command(text(action), q, r, 0, 0, text(side)); });
     }
     // Move-and-attack: walk to (from_q, from_r), then strike the enemy on (q, r).
-    String strike(int q, int r, int from_q, int from_r) {
-        try { return encode(session_.command("strike", q, r, from_q, from_r)); }
-        catch (const std::exception& error) { return encode({{"ok", false}, {"error", error.what()}}); }
+    String strike(int q, int r, int from_q, int from_r, const String& side) {
+        return guarded([&] { return session_.command("strike", q, r, from_q, from_r, text(side)); });
     }
-    // Deployment: move the player's stack standing on (from_q, from_r) to (q, r) (own stack there = swap).
-    String place_unit(int q, int r, int from_q, int from_r) {
-        try { return encode(session_.command("place_unit", q, r, from_q, from_r)); }
-        catch (const std::exception& error) { return encode({{"ok", false}, {"error", error.what()}}); }
+    // Deployment: move the deploying side's stack standing on (from_q, from_r) to (q, r) (own stack there = swap).
+    String place_unit(int q, int r, int from_q, int from_r, const String& side) {
+        return guarded([&] { return session_.command("place_unit", q, r, from_q, from_r, text(side)); });
     }
     // Player-chosen route (waypoints): "move" along it, or "strike" the enemy on (q, r) from its end.
-    String route(const String& action, const String& route_json, int q, int r) {
-        try {
-            return encode(session_.command_route(action.utf8().get_data(),
-                CombatSession::Json::parse(route_json.utf8().get_data()), q, r));
-        } catch (const std::exception& error) { return encode({{"ok", false}, {"error", error.what()}}); }
+    String route(const String& action, const String& route_json, int q, int r, const String& side) {
+        return guarded([&] { return session_.command_route(text(action), CombatSession::Json::parse(text(route_json)), q, r, text(side)); });
+    }
+    // The active stack uses ability `id` on hex (q, r): see the snapshot's "active_abilities".
+    String use_ability(const String& id, int q, int r, const String& side) {
+        return guarded([&] { return session_.use_ability(text(id), q, r, text(side)); });
     }
     bool acknowledge(int64_t ticket) { return session_.acknowledge(ticket); }
+    // Auto-battle for "player" or "enemy" (hotseat: "ai" then plays only that side's turns).
+    String set_auto(const String& side, bool enabled) { return guarded([&] { return session_.set_auto(text(side), enabled); }); }
+    // Battle skirmish: the setup screen's catalogue, the army check and the start (combat_session.h).
+    String skirmish_catalog(const String& dir) { return guarded([&] { return session_.skirmish_catalog(text(dir)); }); }
+    String skirmish_check(const String& dir, const String& army, int budget) {
+        return guarded([&] { return session_.skirmish_check(text(dir), CombatSession::Json::parse(text(army)), budget); });
+    }
+    // The army the computer brings for that gold; another seed, another army.
+    String skirmish_suggest(const String& dir, const String& faction, int budget, int64_t seed) {
+        return guarded([&] { return session_.skirmish_suggest(text(dir), text(faction), budget, static_cast<uint32_t>(seed)); });
+    }
+    String skirmish_start(const String& dir, const String& first, const String& second, const String& options) {
+        return guarded([&] { return session_.skirmish_start(text(dir), CombatSession::Json::parse(text(first)),
+                                                            CombatSession::Json::parse(text(second)),
+                                                            CombatSession::Json::parse(text(options))); });
+    }
 };
 
 class UmmAdventure : public RefCounted {
@@ -91,6 +114,8 @@ protected:
         ClassDB::bind_method(D_METHOD("preview", "q", "r"), &UmmAdventure::preview);
         ClassDB::bind_method(D_METHOD("travel", "q", "r"), &UmmAdventure::travel);
         ClassDB::bind_method(D_METHOD("end_day"), &UmmAdventure::end_day);
+        ClassDB::bind_method(D_METHOD("start_skirmish", "map_path", "data_dir", "encounters_path", "seed"), &UmmAdventure::start_skirmish, DEFVAL(""), DEFVAL(0));
+        ClassDB::bind_method(D_METHOD("end_turn"), &UmmAdventure::end_turn);
         // Campaign flow (see adventure_bridge.h for what each returns).
         ClassDB::bind_method(D_METHOD("campaign_load", "path", "data_dir"), &UmmAdventure::campaign_load, DEFVAL(""));
         ClassDB::bind_method(D_METHOD("campaign_current"), &UmmAdventure::campaign_current);
@@ -149,6 +174,11 @@ public:
     String preview(int q, int r) { return guarded([&] { return bridge_.preview(q, r); }); }
     String travel(int q, int r) { return guarded([&] { return bridge_.travel(q, r); }); }
     String end_day() { return guarded([&] { return bridge_.end_day(); }); }
+    String start_skirmish(const String& map, const String& dir, const String& encounters, int64_t seed) {
+        return guarded([&] { return bridge_.start_skirmish(map.utf8().get_data(), dir.utf8().get_data(),
+                                                           encounters.utf8().get_data(), static_cast<uint32_t>(seed)); });
+    }
+    String end_turn() { return guarded([&] { return bridge_.end_turn(); }); }
     String campaign_load(const String& path, const String& dir) {
         return guarded([&] { return bridge_.campaign_load(path.utf8().get_data(), dir.utf8().get_data()); });
     }

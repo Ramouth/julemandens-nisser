@@ -52,6 +52,35 @@ class CombatEngine;
  * else walking as far along it as it can. CombatSession plays such a stack's
  * turns itself even in the player's army: the player cannot hold it back.
  *
+ * Abilities (data: Ability.h) are scored by what their effects do, never by
+ * which ability or class they belong to, in the same currency as attacks
+ * (threat = damage per turn):
+ *   status          threat changed over its turns (a point of attack ~5% damage,
+ *                   of defence ~3%), times the chance of the roll; not on a stack
+ *                   that already carries it. Weaken the strongest threat in
+ *                   range, bless the most dangerous friend.
+ *   push / pull     on an enemy: frees one of our shooters or characters from an
+ *                   enemy next to it, drags an enemy shooter into our reach, or
+ *                   carries a melee stack out of reach of everything it could
+ *                   strike; the reverse counts against. On a friend: takes a
+ *                   shooter or character away from the enemy next to it, or
+ *                   brings a melee stack within a walk of an enemy; the reverse
+ *                   counts against.
+ *   place_obstacle  worth it where it shuts an enemy melee stack out of reaching
+ *                   our shooters and characters this turn (only for the side that
+ *                   shoots more: a wall buys time), and where an opaque one leaves
+ *                   an enemy shooter nobody to shoot at; less what it costs: our
+ *                   own melee shut out, our shooters' lines blocked.
+ *   clear_obstacle  the same the other way round: our melee let through, our
+ *                   shooters' lines opened, less what it opens for the enemy. A
+ *                   stack walled off from every enemy removes the obstacle in
+ *                   its way instead of hacking at it.
+ *   aura            no action: every hex the carrier may end on is worth what
+ *                   the aura would give the friends (or cost the foes) around it.
+ * An ability is a candidate only when its value is above zero, so having one
+ * is never worse than not having it. One that does not end the turn is used
+ * first (once), then the turn is chosen as usual.
+ *
  * Randomness: the best action is picked by a softmax over candidates within a
  * few percent of the top score, using engine.aiRng() — deterministic for a
  * given CombatEngine::setSeed(), different between battles otherwise.
@@ -66,11 +95,13 @@ public:
 
     // One scored option, exposed for tests and debugging.
     struct Candidate {
-        enum class Kind { Attack, Move, Defend };
+        enum class Kind { Attack, Move, Defend, Ability };
         Kind     kind   = Kind::Defend;
         int      target = -1;   // enemy stack index (Attack)
-        HexCoord hex;           // destination (Move)
+        HexCoord hex;           // destination (Move), standing hex (Attack), target hex (Ability)
         double   score  = 0.0;
+        std::string ability;    // ability id (Ability)
+        bool     free   = false; // Ability that does not end the turn: its score is its own worth only
     };
 
     // All candidates for the current actor with their scores (unsorted).

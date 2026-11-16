@@ -116,12 +116,19 @@ struct CombatEvent {
         BattleEnded,
         ScXpGained,      // isPlayer, stackIndex, xpAmount
         ScLevelUp,       // isPlayer, stackIndex, newLevel
-        CurseCast,      // target, curseRoll; succeeds on 3+
+        AbilityUsed,     // isPlayer, stackIndex use abilityId on `to` (target*: the stack there, or -1);
+                         // curseRoll (0 = no roll needed), success, curseSlows (it slowed someone)
+        CurseCast = AbilityUsed,   // the old name, from when Binding Thread was the only one
         ScChoicePending, // isPlayer, stackIndex, choiceLevel, branchOptions
         Bitten,          // isPlayer, stackIndex (the bitten stack); targetIsPlayer, targetIndex (the biter)
         Madness,         // isPlayer, stackIndex: this stack is mad for its turn
         ObstacleAttacked, // isPlayer, stackIndex strike or shoot (ranged) the obstacle on `to`
         ObstacleDamaged,  // the obstacle on `to` took `damage`; `remaining` hp (0 = destroyed, removed)
+        StatusApplied,    // isPlayer, stackIndex (the stack it lands on) is under abilityId for `turns` of its turns
+        ObstaclePlaced,   // abilityId raised an obstacle of obstacleKind on `to` with `remaining` hp
+        ObstacleCleared,  // abilityId removed the obstacle on `to`
+        UnitShoved,       // isPlayer, stackIndex was pushed (or pulled: `pull`) from..to along path by abilityId;
+                          // stoppedShort = something was in the way before the full distance
     };
 
     Type         type           = Type::BattleEnded;
@@ -143,6 +150,12 @@ struct CombatEvent {
     // Damage amount (UnitDamaged only)
     int          curseRoll      = 0;
     bool         curseSlows     = false;
+    std::string  abilityId;                // AbilityUsed and what it caused
+    bool         success        = true;    // AbilityUsed: the roll (if any) was made
+    int          turns          = 0;       // StatusApplied
+    bool         pull           = false;   // UnitShoved
+    bool         stoppedShort   = false;   // UnitShoved
+    std::string  obstacleKind;             // ObstaclePlaced
     int          damage         = 0;
     int          kills          = 0;   // creatures that died from this damage (UnitDamaged)
     int          remaining      = 0;   // creatures left in the stack afterwards (UnitDamaged)

@@ -5,6 +5,7 @@
 #include "world/UnitType.h"
 #include "world/SpecialCharacter.h"
 #include "world/Faction.h"
+#include "world/ArmyRule.h"
 #include <string>
 #include <array>
 #include <vector>
@@ -77,7 +78,7 @@ struct Hero {
     bool hasItem(const std::string& id) const;
 
     // ── Special Characters (up to 2 riding companions) ───────────────────────
-    static constexpr int SC_SLOTS = 2;
+    static constexpr int SC_SLOTS = ArmyRule::MAX_SPECIALS;
     std::vector<SpecialCharacter> specials;  // max SC_SLOTS entries
 
     // True when all SC slots are occupied.

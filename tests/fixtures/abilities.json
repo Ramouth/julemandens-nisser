@@ -1,0 +1,41 @@
+{
+  "_comment": "Test fixture and worked example of the abilities schema (src/combat/Ability.h). One small set for four classes, one per style. Numbers are small on purpose so the tests read as documentation; they are not balance.",
+  "abilities": [
+    {"id": "guard_aura", "name": "Guard", "description": "Friends next to the bearer gain 2 defence.",
+     "kind": "aura",
+     "effects": [{"type": "aura", "radius": 1, "affects": "friends", "defense": 2}]},
+    {"id": "brace", "name": "Brace", "description": "A friend within 2 gains 3 defence for 2 turns.",
+     "kind": "active", "targeting": "friend", "range": 2, "cooldown": 2,
+     "effects": [{"type": "status", "rounds": 2, "defense": 3}]},
+    {"id": "rally", "name": "Rally", "description": "Friends within 1 act sooner for a turn. Does not end the turn.",
+     "kind": "active", "targeting": "none", "cooldown": 3, "ends_turn": false,
+     "effects": [{"type": "status", "rounds": 1, "radius": 1, "affects": "friends", "speed": 1}]},
+
+    {"id": "war_drum", "name": "War Drum", "description": "Friends next to the bearer gain 2 attack.",
+     "kind": "aura",
+     "effects": [{"type": "aura", "radius": 1, "affects": "friends", "attack": 2}]},
+    {"id": "incite", "name": "Incite", "description": "A friend within 2 deals 25% more damage for 2 turns.",
+     "kind": "active", "targeting": "friend", "range": 2, "cooldown": 2,
+     "effects": [{"type": "status", "rounds": 2, "damage_pct": 25}]},
+    {"id": "dirge", "name": "Dirge", "description": "Enemies next to the bearer lose 1 attack.",
+     "kind": "aura",
+     "effects": [{"type": "aura", "radius": 1, "affects": "foes", "attack": -1}]},
+
+    {"id": "plant_stakes", "name": "Plant Stakes", "description": "Stakes on an empty hex within 2.",
+     "kind": "active", "targeting": "empty_hex", "range": 2, "cooldown": 1,
+     "effects": [{"type": "place_obstacle", "obstacle": "stakes", "shape": "single"}]},
+    {"id": "raise_wall", "name": "Raise Wall", "description": "A barricade three hexes long across the field, within 3.",
+     "kind": "active", "targeting": "empty_hex", "range": 3, "cooldown": 3,
+     "effects": [{"type": "place_obstacle", "obstacle": "barricade", "shape": "line", "length": 3}]},
+    {"id": "clear_path", "name": "Clear Path", "description": "Removes an obstacle within 2.",
+     "kind": "active", "targeting": "obstacle", "range": 2, "cooldown": 1,
+     "effects": [{"type": "clear_obstacle"}]},
+
+    {"id": "shove", "name": "Shove", "description": "Pushes an adjacent enemy 2 hexes straight back.",
+     "kind": "active", "targeting": "enemy", "range": 1, "cooldown": 1,
+     "effects": [{"type": "push", "distance": 2}]},
+    {"id": "hook", "name": "Hook", "description": "Pulls an enemy within 3 two hexes closer. Not while engaged.",
+     "kind": "active", "targeting": "enemy", "range": 3, "cooldown": 2, "unengaged": true,
+     "effects": [{"type": "pull", "distance": 2}]}
+  ]
+}

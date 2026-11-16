@@ -1,0 +1,50 @@
+{
+  "_comment": "Test fixture and worked example of the special-character class schema (src/combat/Ability.h): four classes, one per style, two factions. A style says how a class plays; the class is the faction's own (name, stats, abilities, tree). Numbers are small on purpose; they are not balance.",
+  "classes": [
+    {"id": "fx_defender", "faction": "cruths", "style": "defender", "name": "Shieldbearer",
+     "description": "Stands in the line and makes it harder to break.",
+     "stats": {"attack": 6, "defense": 9, "minDamage": 8, "maxDamage": 12, "hitPoints": 60, "speed": 5, "moveRange": 3},
+     "growth": {"hitPoints": 6, "attack": 0, "defense": 1, "damage": 1},
+     "cost": {"Gold": 600}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["guard_aura"]},
+       {"level": 2, "choice": [
+         {"id": "bulwark", "name": "Bulwark", "description": "Braces one friend.", "abilities": ["brace"]},
+         {"id": "rallier", "name": "Rallier", "description": "Hurries the friends around.", "abilities": ["rally"]}]},
+       {"level": 3, "requires": "bulwark", "stats": {"defense": 1}}
+     ]},
+    {"id": "fx_changer", "faction": "symmachy", "style": "changer", "name": "Field Engineer",
+     "description": "Builds on the battlefield.",
+     "stats": {"attack": 5, "defense": 6, "minDamage": 6, "maxDamage": 9, "hitPoints": 45, "speed": 6, "moveRange": 3},
+     "growth": {"hitPoints": 5, "attack": 1, "defense": 0, "damage": 1},
+     "cost": {"Gold": 500, "Wood": 2}, "upkeep": 100,
+     "tree": [
+       {"level": 1, "abilities": ["plant_stakes"]},
+       {"level": 2, "choice": [
+         {"id": "waller", "name": "Waller", "description": "Raises a wall.", "abilities": ["raise_wall"]},
+         {"id": "sapper", "name": "Sapper", "description": "Clears what is in the way.", "abilities": ["clear_path"]}]}
+     ]},
+    {"id": "fx_booster", "faction": "cruths", "style": "booster", "name": "War Singer",
+     "description": "Makes the ones beside her hit harder.",
+     "stats": {"attack": 7, "defense": 5, "minDamage": 7, "maxDamage": 10, "hitPoints": 45, "speed": 7, "moveRange": 4},
+     "growth": {"hitPoints": 5, "attack": 1, "defense": 0, "damage": 1},
+     "cost": {"Gold": 550}, "upkeep": 100,
+     "tree": [
+       {"level": 1, "abilities": ["war_drum"]},
+       {"level": 2, "choice": [
+         {"id": "inciter", "name": "Inciter", "description": "Rouses one friend.", "abilities": ["incite"]},
+         {"id": "mourner", "name": "Mourner", "description": "Saps the enemies near her.", "abilities": ["dirge"]}]}
+     ]},
+    {"id": "fx_displacer", "faction": "symmachy", "style": "displacer", "name": "Hookman",
+     "description": "Moves the enemy where he wants them.",
+     "stats": {"attack": 8, "defense": 7, "minDamage": 8, "maxDamage": 11, "hitPoints": 55, "speed": 6, "moveRange": 4},
+     "growth": {"hitPoints": 6, "attack": 1, "defense": 1, "damage": 1},
+     "cost": {"Gold": 650}, "upkeep": 100,
+     "tree": [
+       {"level": 1, "abilities": ["shove"]},
+       {"level": 2, "choice": [
+         {"id": "grappler", "name": "Grappler", "description": "Drags an enemy in.", "abilities": ["hook"]},
+         {"id": "ram", "name": "Ram", "description": "Hits harder himself.", "stats": {"attack": 2}}]}
+     ]}
+  ]
+}

@@ -26,6 +26,15 @@ constexpr double kTemperature      = 0.025; // softmax temperature (fraction of 
 constexpr double kVolleyTieBreak   = 0.2;   // × threat lost to an avoidable volley: prefer, never refuse
 constexpr double kLethalVolley     = 0.5;   // a volley leaving less than this much of the stack is avoided
 constexpr double kCompanionValue   = 1.25;  // companions: their aura and their loss count beyond their damage
+// Abilities, in threat (damage per turn) like everything else.
+constexpr double kAttackPoint      = 0.05;  // a point of attack: +5% damage (the damage formula)
+constexpr double kDefensePoint     = 0.03;  // a point of defence: about 3% of the stack kept alive
+constexpr double kSpeedPoint       = 0.02;  // acting sooner / walking further: a small edge
+constexpr double kStatusDecay      = 0.8;   // each further turn of a status counts a little less
+constexpr double kFreed            = 0.5;   // × its threat: a shooter or character no longer engaged
+constexpr double kFreedPartly      = 0.15;  // …while another enemy still stands next to it
+constexpr double kOutOfReach       = 0.3;   // × its threat: a melee stack that can strike nothing this turn
+constexpr double kLaneShut         = 0.4;   // × its threat: a melee stack walled off from our shooters and characters
 
 constexpr int kFar   = INT_MAX / 4;
 
@@ -38,6 +47,7 @@ struct Ctx {
     const std::vector<CombatUnit>& foes;
     int                 actorIdx;
     std::vector<double> foeThreat;     // damage/turn each foe deals to our side
+    std::vector<double> allyThreat;    // damage/turn each of our stacks deals to theirs
     double              ownThreat = 0; // damage/turn the actor deals to the foes
     std::vector<bool>   foeActed;      // foe already acted this round
     std::vector<int>    claims;        // allies heading for each foe
@@ -114,8 +124,9 @@ bool pinnedFrom(const Ctx& c, int i, HexCoord from) {
 // Does foe i strike before the actor's next turn?
 bool strikesFirst(const Ctx& c, int i) {
     if (!c.foeActed[i]) return true;
-    const int fs = c.foes[i].effectiveSpeed(), as = c.actor.effectiveSpeed();
-    return fs > as || (fs == as && c.foes[i].isPlayer);
+    // Next round's order, as the engine will build it (CombatEngine::buildQueue).
+    const int fs = c.foes[i].initiativeScore(), as = c.actor.initiativeScore();
+    return fs > as || (fs == as && c.eng.tiesGoToPlayer(c.eng.roundNumber() + 1) == c.foes[i].isPlayer);
 }
 
 // Can foe e strike a stack standing on h before that stack acts again?
@@ -273,6 +284,9 @@ void prepare(Ctx& c) {
     for (int i = 0; i < (int)c.foes.size(); ++i)
         c.foeThreat[i] = c.foes[i].isDead() ? 0 : threatOf(c.foes[i], c.own);
     c.ownThreat = threatOf(c.actor, c.foes);
+    c.allyThreat.resize(c.own.size());
+    for (int j = 0; j < (int)c.own.size(); ++j)
+        c.allyThreat[j] = c.own[j].isDead() ? 0 : threatOf(c.own[j], c.foes) * (c.own[j].isSpecialCharacter ? kCompanionValue : 1.0);
     // Hunt the other side's companions; keep our own out of harm's way.
     for (int i = 0; i < (int)c.foes.size(); ++i)
         if (c.foes[i].isSpecialCharacter) c.foeThreat[i] *= kCompanionValue;
@@ -336,6 +350,333 @@ void prepare(Ctx& c) {
     }
     c.volleyFloor = std::max(0.0, floor);
 }
+
+// ── Abilities: what an effect is worth ────────────────────────────────────────
+
+// What `mods` add to (or take from) a stack dealing `threat` per turn, per turn.
+double modsValue(const StatMods& m, double threat) {
+    return threat * (m.damagePct / 100.0 + kAttackPoint * m.attack + kDefensePoint * m.defense
+                     + kSpeedPoint * (m.speed + m.move));
+}
+
+// A status of `rounds` turns: each further turn counts a little less.
+double overTurns(int rounds) {
+    double sum = 0, weight = 1;
+    for (int k = 0; k < rounds && k < 6; ++k) { sum += weight; weight *= kStatusDecay; }
+    return sum;
+}
+
+// Our stacks an enemy next to them hurts most: shooters with ammo and characters.
+bool worthShielding(const CombatUnit& u) {
+    return !u.isDead() && (u.isSpecialCharacter || (u.type->isRanged() && u.shotsLeft > 0));
+}
+
+// What the actor's auras are worth with it standing on h.
+double auraValueAt(const Ctx& c, HexCoord h) {
+    double v = 0;
+    for (const AbilityDef* a : c.actor.abilities) {
+        if (a->kind != AbilityDef::Kind::Aura) continue;
+        for (const AbilityEffect& e : a->effects) {
+            if (e.type != AbilityEffect::Type::Aura || c.actor.scLevel < e.minLevel) continue;
+            if (e.foes) {
+                for (int i = 0; i < (int)c.foes.size(); ++i)
+                    if (!c.foes[i].isDead() && c.foes[i].pos.distanceTo(h) <= e.radius) v -= modsValue(e.mods, c.foeThreat[i]);
+            } else {
+                for (int j = 0; j < (int)c.own.size(); ++j)
+                    if (j != c.actorIdx && !c.own[j].isDead() && c.own[j].pos.distanceTo(h) <= e.radius)
+                        v += modsValue(e.mods, c.allyThreat[j]);
+            }
+        }
+    }
+    return v;
+}
+
+// A status effect of `def` aimed at `target` (the engine's rule for who it lands on).
+double statusValue(const Ctx& c, const AbilityDef& def, const AbilityEffect& e, HexCoord target) {
+    using T = AbilityDef::Target;
+    const bool onFoes = def.target == T::Enemy || (def.target == T::None && e.foes);
+    const auto& stacks = onFoes ? c.foes : c.own;
+    double v = 0;
+    for (int i = 0; i < (int)stacks.size(); ++i) {
+        const CombatUnit& u = stacks[i];
+        if (u.isDead() || u.hasStatus(def.id)) continue;   // already under it: nothing gained
+        const bool hit = (def.target != T::None && u.pos == target) || (e.radius > 0 && u.pos.distanceTo(target) <= e.radius);
+        if (!hit) continue;
+        const double perTurn = modsValue(e.mods, onFoes ? c.foeThreat[i] : c.allyThreat[i]);
+        v += (onFoes ? -perTurn : perTurn) * overTurns(e.rounds);
+    }
+    return v;
+}
+
+// Our stack j carried from where it stands to `to`: a shooter or character
+// taken out of an enemy's reach (or put into it), a melee stack brought within
+// a walk of an enemy (or taken out of the fight).
+double friendShoveValue(const Ctx& c, int j, HexCoord to) {
+    const CombatUnit& a = c.own[j];
+    const HexCoord from = a.pos;
+    auto engaged = [&](HexCoord at) {
+        for (const auto& e : c.foes) if (!e.isDead() && e.pos.distanceTo(at) == 1) return true;
+        return false;
+    };
+    double v = 0;
+    const bool was = engaged(from), now = engaged(to);
+    if (worthShielding(a)) {
+        if (was && !now) v += kFreed * c.allyThreat[j];
+        if (!was && now) v -= kFreed * c.allyThreat[j];
+    }
+    if (!(a.type->isRanged() && a.shotsLeft > 0)) {
+        CombatUnit moved = a;
+        moved.pos = to;
+        int before = 0, after = 0;
+        for (const auto& e : c.foes) {
+            if (e.isDead()) continue;
+            before += canReach(a, e.pos);
+            after  += canReach(moved, e.pos);
+        }
+        if (before == 0 && after > 0) v += kOutOfReach * c.allyThreat[j];
+        if (before > 0 && after == 0) v -= kOutOfReach * c.allyThreat[j];
+    }
+    return v;
+}
+
+// Foe i carried from where it stands to `to`.
+double shoveValue(const Ctx& c, int i, HexCoord to) {
+    const CombatUnit& e = c.foes[i];
+    const HexCoord from = e.pos;
+    double v = 0;
+    for (int j = 0; j < (int)c.own.size(); ++j) {
+        if (!worthShielding(c.own[j])) continue;
+        const bool was = c.own[j].pos.distanceTo(from) == 1, now = c.own[j].pos.distanceTo(to) == 1;
+        if (was && !now) {
+            bool held = false;   // by another enemy
+            for (int k = 0; k < (int)c.foes.size(); ++k)
+                held |= k != i && !c.foes[k].isDead() && c.foes[k].pos.distanceTo(c.own[j].pos) == 1;
+            v += (held ? kFreedPartly : kFreed) * c.allyThreat[j];
+        } else if (!was && now) v -= kFreed * c.allyThreat[j];
+    }
+    auto engaged = [&](HexCoord at) {
+        for (const auto& a : c.own) if (!a.isDead() && a.pos.distanceTo(at) == 1) return true;
+        return false;
+    };
+    if (e.type->isRanged() && e.shotsLeft > 0) {
+        // A shooter in our reach cannot shoot; one shoved clear can again.
+        const bool was = engaged(from), now = engaged(to);
+        if (!was && now) v += kFreed * c.foeThreat[i];
+        if (was && !now) v -= kFreed * c.foeThreat[i];
+    } else {
+        CombatUnit moved = e;
+        moved.pos = to;
+        int before = 0, after = 0;
+        for (const auto& a : c.own) {
+            if (a.isDead()) continue;
+            before += canReach(e, a.pos);
+            after  += canReach(moved, a.pos);
+        }
+        if (before > 0 && after == 0) v += kOutOfReach * c.foeThreat[i];
+        if (before == 0 && after > 0) v -= kOutOfReach * c.foeThreat[i];
+    }
+    return v;
+}
+
+// Can `u` walk, this turn, next to a living stack of `targets` that `wanted`
+// accepts, with `walls` in the way too? (Standing next to one already counts.)
+// `open` (if given): an obstacle's hex counted as cleared.
+template <typename Wanted>
+bool walksNextTo(const Ctx& c, const CombatUnit& u, const std::vector<CombatUnit>& targets, Wanted wanted,
+                 const std::vector<HexCoord>& walls, const HexCoord* open = nullptr) {
+    auto next = [&](HexCoord h) {
+        for (const auto& t : targets) if (!t.isDead() && wanted(t) && t.pos.distanceTo(h) == 1) return true;
+        return false;
+    };
+    if (next(u.pos)) return true;
+    std::vector<int> steps(c.eng.map().cellCount(), -1);
+    std::queue<HexCoord> frontier;
+    steps[c.cellIndex(u.pos)] = 0;
+    frontier.push(u.pos);
+    while (!frontier.empty()) {
+        const HexCoord h = frontier.front(); frontier.pop();
+        const int d = steps[c.cellIndex(h)];
+        if (d >= u.effectiveMove()) continue;
+        for (int dir = 0; dir < 6; ++dir) {
+            const HexCoord n = h.neighbor(dir);
+            const int k = c.cellIndex(n);
+            if (k < 0 || steps[k] >= 0 || (c.blocked[k] && !(open && n == *open)) || n == c.actor.pos
+                || std::find(walls.begin(), walls.end(), n) != walls.end()) continue;
+            if (next(n)) return true;
+            steps[k] = d + 1;
+            frontier.push(n);
+        }
+    }
+    return false;
+}
+
+// Would obstacles on `cells` stand in a line of sight that is clear now?
+bool cutsSight(HexCoord from, HexCoord to, const std::vector<HexCoord>& cells) {
+    for (int nudge : {1, -1}) {
+        const auto line = from.lineTo(to, nudge);
+        bool clear = true;
+        for (size_t i = 1; i + 1 < line.size() && clear; ++i)
+            clear = std::find(cells.begin(), cells.end(), line[i]) == cells.end();
+        if (clear) return false;
+    }
+    return true;
+}
+
+// Would a line of sight that an opaque obstacle on `cell` blocks now be clear without it?
+bool opensSight(const Ctx& c, HexCoord from, HexCoord to, HexCoord cell) {
+    if (c.eng.clearTerrainSight(from, to)) return false;
+    for (int nudge : {1, -1}) {
+        const auto line = from.lineTo(to, nudge);
+        bool clear = true;
+        for (size_t i = 1; i + 1 < line.size() && clear; ++i) {
+            const auto* o = c.eng.obstacleAt(line[i]);
+            clear = !(o && o->opaque) || line[i] == cell;
+        }
+        if (clear) return true;
+    }
+    return false;
+}
+
+bool shootsNow(const CombatUnit& u) { return !u.isDead() && u.type->isRanged() && u.shotsLeft > 0; }
+
+// Obstacles on `cells`. Two things make them worth building:
+//  - the enemy melee stacks they shut out of reaching our shooters and characters
+//    this turn. A wall buys time, and time is worth having only to the side that
+//    shoots more: to the other this part is worth nothing;
+//  - (opaque ones) an enemy shooter left with nobody to shoot at: it sees none
+//    of our stacks past the obstacle.
+// Less what they cost us: our own melee shut out of every enemy, and (opaque
+// ones) the shots they take from our shooters.
+double wallValue(const Ctx& c, const AbilityEffect& effect, const std::vector<HexCoord>& cells) {
+    double ours = 0, theirs = 0;
+    for (int j = 0; j < (int)c.own.size(); ++j) if (shootsNow(c.own[j])) ours += c.allyThreat[j];
+    for (int i = 0; i < (int)c.foes.size(); ++i) if (shootsNow(c.foes[i])) theirs += c.foeThreat[i];
+    auto any = [](const CombatUnit&) { return true; };
+    // The share of the living `targets` that `shooter` sees now and `cells` would hide.
+    auto hidden = [&](const CombatUnit& shooter, const std::vector<CombatUnit>& targets) {
+        int seen = 0, lost = 0;
+        for (const auto& t : targets) {
+            if (t.isDead() || !c.eng.clearTerrainSight(shooter.pos, t.pos)) continue;
+            ++seen;
+            lost += cutsSight(shooter.pos, t.pos, cells);
+        }
+        return seen > 0 ? double(lost) / seen : 0.0;
+    };
+    double v = 0;
+    for (int i = 0; i < (int)c.foes.size(); ++i) {
+        const CombatUnit& e = c.foes[i];
+        if (e.isDead()) continue;
+        if (shootsNow(e)) {
+            // A shooter that still sees someone simply shoots that one instead.
+            if (effect.opaque && c.eng.canShoot(e) && hidden(e, c.own) >= 1.0) v += kFreed * c.foeThreat[i];
+        } else if (ours > theirs && walksNextTo(c, e, c.own, worthShielding, {}) && !walksNextTo(c, e, c.own, worthShielding, cells))
+            v += kLaneShut * c.foeThreat[i];
+    }
+    if (v <= 0) return 0;
+    for (int j = 0; j < (int)c.own.size(); ++j) {
+        const CombatUnit& a = c.own[j];
+        if (a.isDead() || j == c.actorIdx) continue;
+        if (shootsNow(a)) {
+            if (effect.opaque) v -= kFreed * c.allyThreat[j] * hidden(a, c.foes);
+        } else if (walksNextTo(c, a, c.foes, any, {}) && !walksNextTo(c, a, c.foes, any, cells))
+            v -= kLaneShut * c.allyThreat[j];
+    }
+    return v;
+}
+
+// The obstacle on `cell` removed: wallValue the other way round. Worth our melee
+// it lets through to an enemy this turn and the shots it gives back to our
+// shooters; less the enemy melee it lets through to our shooters and
+// characters, and the shots it gives back to theirs. A wall buys time: the side
+// that shoots more leaves it standing.
+double clearValue(const Ctx& c, HexCoord cell) {
+    const auto* obstacle = c.eng.obstacleAt(cell);
+    if (!obstacle) return 0;
+    double ours = 0, theirs = 0;
+    for (int j = 0; j < (int)c.own.size(); ++j) if (shootsNow(c.own[j])) ours += c.allyThreat[j];
+    for (int i = 0; i < (int)c.foes.size(); ++i) if (shootsNow(c.foes[i])) theirs += c.foeThreat[i];
+    if (ours > theirs) return 0;
+    auto any = [](const CombatUnit&) { return true; };
+    auto shown = [&](const CombatUnit& shooter, const std::vector<CombatUnit>& targets) {
+        int alive = 0, gained = 0;
+        for (const auto& t : targets) {
+            if (t.isDead()) continue;
+            ++alive;
+            gained += opensSight(c, shooter.pos, t.pos, cell);
+        }
+        return alive > 0 ? double(gained) / alive : 0.0;
+    };
+    double v = 0;
+    for (int j = 0; j < (int)c.own.size(); ++j) {
+        const CombatUnit& a = c.own[j];
+        if (a.isDead()) continue;
+        if (shootsNow(a)) {
+            if (obstacle->opaque) v += kFreed * c.allyThreat[j] * shown(a, c.foes);
+        } else if (!walksNextTo(c, a, c.foes, any, {}) && walksNextTo(c, a, c.foes, any, {}, &cell))
+            v += kLaneShut * c.allyThreat[j];
+    }
+    if (v <= 0) return 0;
+    for (int i = 0; i < (int)c.foes.size(); ++i) {
+        const CombatUnit& e = c.foes[i];
+        if (e.isDead()) continue;
+        if (shootsNow(e)) {
+            if (obstacle->opaque) v -= kFreed * c.foeThreat[i] * shown(e, c.own);
+        } else if (!walksNextTo(c, e, c.own, worthShielding, {}) && walksNextTo(c, e, c.own, worthShielding, {}, &cell))
+            v -= kLaneShut * c.foeThreat[i];
+    }
+    return v;
+}
+
+// Every use of the actor's active abilities worth more than nothing.
+void scoreAbilities(const Ctx& c, std::vector<CombatAI::Candidate>& out) {
+    using T = AbilityDef::Target;
+    using E = AbilityEffect::Type;
+    const double stay = c.patience * positionValue(c, c.actor.pos) - c.dangerWeight * exposureAt(c, c.actor.pos, false)
+                        + auraValueAt(c, c.actor.pos);
+    for (const AbilityDef* def : c.actor.abilities) {
+        if (def->kind != AbilityDef::Kind::Active) continue;
+        const double chance = def->rollDie > 0 ? double(def->rollDie - def->rollSuccess + 1) / def->rollDie : 1.0;
+        for (const HexCoord& target : c.eng.abilityTargets(def->id)) {
+            int foe = -1;
+            if (def->target == T::Enemy)
+                for (int i = 0; i < (int)c.foes.size(); ++i)
+                    if (!c.foes[i].isDead() && c.foes[i].pos == target) foe = i;
+            double v = 0;
+            for (const AbilityEffect& e : def->effects) {
+                if (c.actor.scLevel < e.minLevel) continue;
+                switch (e.type) {
+                case E::Status: v += statusValue(c, *def, e, target); break;
+                case E::Push:
+                case E::Pull:
+                    if (foe >= 0) {
+                        const auto path = c.eng.shovePath(c.actor.pos, c.foes[foe], e.distance, e.type == E::Pull);
+                        if (!path.empty()) v += shoveValue(c, foe, path.back());
+                    } else if (def->target == T::Friend) {
+                        for (int j = 0; j < (int)c.own.size(); ++j) {
+                            if (j == c.actorIdx || c.own[j].isDead() || c.own[j].pos != target) continue;
+                            const auto path = c.eng.shovePath(c.actor.pos, c.own[j], e.distance, e.type == E::Pull);
+                            if (!path.empty()) v += friendShoveValue(c, j, path.back());
+                        }
+                    }
+                    break;
+                case E::PlaceObstacle: v += wallValue(c, e, c.eng.obstacleCells(e, target)); break;
+                case E::ClearObstacle: v += clearValue(c, target); break;
+                default: break;
+                }
+            }
+            v *= chance;
+            if (v <= 1e-9) continue;
+            CombatAI::Candidate cand;
+            cand.kind = CombatAI::Candidate::Kind::Ability;
+            cand.hex = target;
+            cand.target = foe;
+            cand.ability = def->id;
+            cand.free = !def->endsTurn;
+            cand.score = cand.free ? v : v + stay;
+            out.push_back(std::move(cand));
+        }
+    }
+}
 } // namespace
 
 // ── Public ────────────────────────────────────────────────────────────────────
@@ -369,6 +710,7 @@ std::vector<CombatAI::Candidate> CombatAI::scoreActions(const CombatEngine& engi
             const double alive = survivesVolley(c, from);
             v = v * alive + c.patience * alive * positionValue(c, from) - w * exposureAt(c, from, false, wipes ? i : -1);
             v -= reactionLoss(c, from);
+            v += auraValueAt(c, from);
             out.push_back({Candidate::Kind::Attack, i, from, v});
         }
     }
@@ -383,7 +725,7 @@ std::vector<CombatAI::Candidate> CombatAI::scoreActions(const CombatEngine& engi
             // Walking costs a little (less than one hex of approach), so
             // equal-value shuffling loses to holding but advancing does not.
             double v = c.patience * survivesVolley(c, h) * positionValue(c, h) - w * exposureAt(c, h, false)
-                       - 0.3 * kApproach * c.ownThreat - reactionLoss(c, h);
+                       - 0.3 * kApproach * c.ownThreat - reactionLoss(c, h) + auraValueAt(c, h);
             out.push_back({Candidate::Kind::Move, -1, h, v});
         }
     }
@@ -395,12 +737,15 @@ std::vector<CombatAI::Candidate> CombatAI::scoreActions(const CombatEngine& engi
     const double shielded = exposureAt(c, here, true);
     const double defend = canStrike ? stay - w * exposed - kCrowdPenalty * c.ownThreat
                                     : stay - w * shielded + kDefendShield * std::max(0.0, exposed - shielded);
-    out.push_back({Candidate::Kind::Defend, -1, here, defend});
+    out.push_back({Candidate::Kind::Defend, -1, here, defend + auraValueAt(c, here)});
+    scoreAbilities(c, out);
     return out;
 }
 
 CombatAI::Candidate CombatAI::chooseAction(CombatEngine& engine) {
     std::vector<Candidate> all = scoreActions(engine);
+    // An ability that leaves the turn open is not a way to spend it (takeTurn uses those first).
+    all.erase(std::remove_if(all.begin(), all.end(), [](const Candidate& a) { return a.free; }), all.end());
     if (all.empty()) return {};
     double best = all[0].score;
     for (const auto& a : all) best = std::max(best, a.score);
@@ -577,15 +922,22 @@ void CombatAI::takeTurn(CombatEngine& engine) {
     if (engine.doMadTurn()) return;   // a mad stack goes for whatever is nearest
     // A reckless stack charges, whoever commands its side.
     if (engine.activeUnit().type->isReckless()) { charge(engine); return; }
-    // A witch binds a nearby unbound melee threat before trading damage.
-    const auto& foes = engine.activeUnit().isPlayer ? engine.enemyArmy().stacks : engine.playerArmy().stacks;
-    for (int i = 0; i < static_cast<int>(foes.size()); ++i)
-        if (engine.canCurse(i) && foes[i].curseTurns == 0 && !foes[i].type->isRanged()) {
-            engine.doCurse(i);
-            return;
-        }
-    // Walled off from every enemy: break through instead of idling.
+    // Abilities that leave the turn open come first, best first, each once
+    // (a use puts it on cooldown for the turn, so this cannot go round).
+    const int serial = engine.lastTurn().serial;
+    for (int n = 0; n < 8; ++n) {
+        const std::vector<Candidate> all = scoreActions(engine);
+        const Candidate* best = nullptr;
+        for (const auto& a : all)
+            if (a.free && (!best || a.score > best->score)) best = &a;
+        if (!best || !engine.useAbility(best->ability, best->hex)) break;
+        if (engine.isOver() || engine.lastTurn().serial != serial) return;   // it ended the turn after all
+    }
+    // Walled off from every enemy: break through instead of idling (a stack
+    // that can simply remove the obstacle does that).
     if (const auto wall = breachTarget(engine)) {
+        for (const AbilityDef* def : engine.activeUnit().abilities)
+            if (def->has(AbilityEffect::Type::ClearObstacle) && engine.useAbility(def->id, *wall)) return;
         breakThrough(engine, *wall);
         return;
     }
@@ -596,5 +948,8 @@ void CombatAI::takeTurn(CombatEngine& engine) {
         return;
     case Candidate::Kind::Move:   engine.doMove(choice.hex);      return;
     case Candidate::Kind::Defend: engine.doDefend();              return;
+    case Candidate::Kind::Ability:
+        if (!engine.useAbility(choice.ability, choice.hex)) engine.doDefend();
+        return;
     }
 }

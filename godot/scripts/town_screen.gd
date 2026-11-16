@@ -257,12 +257,17 @@ func _building_card(def: Dictionary, town: Dictionary) -> Control:
     box.size = Vector2(270, 130)
     box.add_theme_constant_override("separation", 2)
     card.add_child(box)
-    box.add_child(_wrapped_to(str(def.name), 15, Color("f3dfb0"), 270))
-    box.add_child(_wrapped_to(str(def.description), 11, Color("c8b08a"), 270))
+    # Nothing here is keyed on a building id: a building the screen has never
+    # heard of is the same plain tile, labelled with whatever its def carries.
+    var title := _wrapped_to(_building_name(def), 15, Color("f3dfb0"), 270)
+    title.name = "Title"
+    box.add_child(title)
+    if not str(def.get("description", "")).is_empty():
+        box.add_child(_wrapped_to(str(def.description), 11, Color("c8b08a"), 270))
     var costs: Array[String] = []
     for r in RESOURCES:
-        if int(def.cost.get(r, 0)) > 0: costs.append("%d %s" % [def.cost[r], r])
-    if not built: box.add_child(_wrapped_to("Cost: " + (", ".join(costs) if not costs.is_empty() else "free"), 11, Color("e8d8b8"), 270))
+        if int(def.get("cost", {}).get(r, 0)) > 0: costs.append("%d %s" % [def.cost[r], r])
+    if not built and def.has("cost"): box.add_child(_wrapped_to("Cost: " + (", ".join(costs) if not costs.is_empty() else "free"), 11, Color("e8d8b8"), 270))
     if built:
         box.add_child(_wrapped_to("✓ Built", 13, Color("9fc79a"), 270))
     elif blocker.is_empty():
@@ -281,8 +286,7 @@ func build(building_id: String) -> bool:
     if not reply.get("ok", false):
         _message.text = str(reply.get("error", "Could not build."))
         return false
-    for def in host.state.get("building_defs", []):
-        if def.id == building_id: _message.text = "%s is built. The town can build again tomorrow." % def.name
+    _message.text = "%s is built. The town can build again tomorrow." % _building_name(_building_def(building_id))
     _build_cards()
     refresh()
     return true
@@ -332,7 +336,10 @@ func _market_page() -> Control:
 func _update_quote() -> void:
     if _quote == null: return
     if not host.state.get("market", false):
-        _quote.text = "Build a Marketplace (Build tab) to trade."
+        var market := "a market"   # named from this town's own building list, whatever its faction calls it
+        for def in _building_defs():
+            if def.get("market", false): market = "the " + _building_name(def)
+        _quote.text = "Build %s (Build tab) to trade." % market
         return
     var give := _give.get_item_text(_give.selected)
     var get := _get.get_item_text(_get.selected)
@@ -352,6 +359,27 @@ func _town() -> Dictionary:
     for town in host.state.get("towns", []):
         if town.cell[0] == cell.x and town.cell[1] == cell.y: return town
     return {}
+
+## The buildings this town can have: its own roster's. The snapshot's
+## building_defs also lists the rosters of the side's other towns, so every
+## place that lists, counts or names a building goes through here. A snapshot
+## without rosters (an older one) shows every def, as before.
+func _building_defs() -> Array:
+    var defs: Array = host.state.get("building_defs", [])
+    var roster := str(_town().get("roster", ""))
+    if roster.is_empty(): return defs.duplicate()
+    return defs.filter(func(def): return not def.has("faction") or str(def.faction) == roster)
+
+## One of this town's buildings by id. An id with no def here (another
+## roster's, or newer than this snapshot) still gets a card: its id as a name.
+func _building_def(id: String) -> Dictionary:
+    for def in _building_defs():
+        if str(def.id) == id: return def
+    return {"id": id}
+
+func _building_name(def: Dictionary) -> String:
+    var label := str(def.get("name", ""))
+    return label if not label.is_empty() else str(def.id).capitalize()
 
 func _build_cards() -> void:
     for child in _cards.get_children():
@@ -418,8 +446,8 @@ func _card(unit: Dictionary) -> Control:
         hire.disabled = true
         max_button.disabled = true
         var dwelling := ""
-        for def in host.state.get("building_defs", []):
-            if def.unlocks == unit.id: dwelling = def.name
+        for def in _building_defs():
+            if str(def.get("unlocks", "")) == str(unit.id): dwelling = _building_name(def)
         hire.text = "Build the %s" % dwelling if not dwelling.is_empty() else "Locked"
     return card
 
@@ -466,7 +494,9 @@ func refresh() -> void:
         var rank := func(def: Dictionary) -> int:
             if town.get("buildings", []).has(def.id): return 2
             return 0 if str(town.get("blockers", {}).get(def.id, "x")).is_empty() else 1
-        var defs: Array = state.get("building_defs", []).duplicate()
+        var defs: Array = _building_defs()
+        for id in town.get("buildings", []):   # a building that stands here but has no def still shows
+            if not defs.any(func(def): return str(def.id) == str(id)): defs.append(_building_def(str(id)))
         var order := {}
         for i in defs.size(): order[defs[i].id] = i
         defs.sort_custom(func(a, b):

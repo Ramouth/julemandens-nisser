@@ -1,5 +1,9 @@
 #include "combat_session.h"
 #include "adventure_bridge.h"
+#include <map>
+#include <set>
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -14,15 +18,16 @@ int main(int argc, char** argv) {
         check(argc == 2 || argc == 3, "Pass the data directory (and demo_bot)");
         AdventureBridge adventure;
         const std::string data = argv[1];
-        check(adventure.start(data + "/maps/old_passage.json", data, data + "/maps/old_passage.encounters.json", 1,
-                              data + "/maps/old_passage.triggers.json").at("ok"), "Production adventure starts");
+        const std::string production = data + "/maps/ch1_1_1_varenhold";   // a map of the current campaign
+        check(adventure.start(production + ".json", data, production + ".encounters.json", 1,
+                              production + ".triggers.json").at("ok"), "Production adventure starts");
         {   // The world and the King's regalia (data/world.json), read-only; the ledger follows the items.
             check(!AdventureBridge().world_info().at("ok") && !AdventureBridge().regalia_holders().at("ok"),
                   "World info needs a started session");
             AdventureBridge world;
-            check(!world.start(data + "/maps/old_passage.json", data, "", 1, data + "/no_such.triggers.json").at("ok")
+            check(!world.start(production + ".json", data, "", 1, data + "/no_such.triggers.json").at("ok")
                   && !world.world_info().at("ok"), "World info refuses after a failed start");
-            check(world.start(data + "/maps/old_passage.json", data, "", 1).at("ok"), "World session starts");
+            check(world.start(production + ".json", data, "", 1).at("ok"), "World session starts");
             auto info = world.world_info();
             check(info.at("ok") && info["realms"].size() == 5 && info["regalia"].size() == 4 && !info["history"].empty(),
                   "world_info lists five realms, four pieces and the history");
@@ -36,6 +41,122 @@ int main(int argc, char** argv) {
             auto holders = world.regalia_holders();
             check(holders.at("ok") && holders["holders"]["sword"] == "hero" && holders["holders"]["crown"] == "ummnatur"
                   && holders["carried"] == 1, "regalia_holders reads the ledger");
+        }
+        {   // A town's roster is the map's ("kind") when it names one: the town screen gets that roster's buildings.
+            const std::string dir = (std::filesystem::temp_directory_path() / "umm_bridge_rosters").string();
+            std::filesystem::create_directories(dir);
+            ResourceManager rm;
+            check(!rm.load(data), "Data loads for the roster fixture");
+            const std::string own = Side::DEFAULT_ROSTER;
+            std::string other;                   // a shipped roster that is not the first side's
+            for (const UnitType* u : rm.unitsByTier())
+                if (!u->faction.empty() && u->faction != own) { other = u->faction; break; }
+            check(!other.empty(), "The data has a second roster");
+            WorldMap towns;
+            towns.clear(4);
+            towns.placeObject({{-2, 0}, ObjType::Town, "Home", 1});
+            towns.placeObject({{2, 0}, ObjType::Town, "Camp", 1, other});
+            check(!towns.saveJson(dir + "/towns.json"), "Roster fixture map written");
+            AdventureBridge adv;
+            auto snap = adv.start(dir + "/towns.json", data, "", 1);
+            check(snap.at("ok"), "Roster fixture starts");
+            std::map<std::string, std::string> factionOf;
+            for (const auto& def : snap["building_defs"]) factionOf[def["id"]] = def["faction"];
+            int seen = 0;
+            for (const auto& town : snap["towns"]) {
+                const std::string want = town["name"] == "Camp" ? other : own;
+                check(town["roster"] == want, "A town's snapshot names its roster");
+                for (const auto& [id, why] : town["blockers"].items())
+                    check(factionOf[id] == want, "A town offers only its own roster's buildings");
+                for (const auto& id : town["buildings"])
+                    check(rm.building(id)->faction == want, "A town stands with its own roster's buildings");
+                for (const auto& [id, n] : town["pool"].items())
+                    check(n == 0 || rm.unit(id)->faction == want, "A town musters its own roster's troops");
+                ++seen;
+            }
+            check(seen == 2, "Both towns are in the snapshot");
+            bool ownDefs = false;
+            for (const auto& [id, faction] : factionOf) ownDefs |= faction == own;
+            check(ownDefs, "building_defs still lists the first side's buildings");
+        }
+        {   // A skirmish through the bridge only: two sides take turns, one storms the other's town and wins.
+            const std::string dir = (std::filesystem::temp_directory_path() / "umm_bridge_versus").string();
+            std::filesystem::create_directories(dir);
+            ResourceManager rm;
+            check(!rm.load(data), "Data loads for the skirmish fixture");
+            const std::string own = Side::DEFAULT_ROSTER;
+            std::string other;
+            for (const UnitType* u : rm.unitsByTier())
+                if (!rm.buildingsFor(u->faction).empty() && u->faction != own) { other = u->faction; break; }
+            check(!other.empty(), "The data has a second roster with buildings");
+            const Json west = Json::array({-4, 0}), east = Json::array({4, 0});
+            WorldMap field;
+            field.clear(5);
+            field.placeObject({{-4, 0}, ObjType::Town, "West Hold", 1});
+            field.placeObject({{4, 0}, ObjType::Town, "East Hold", 3});
+            check(!field.saveJson(dir + "/story.json"), "A map without sides written");
+            field.setSkirmishSides({{{-4, 0}, own}, {{4, 0}, other}});
+            check(!field.saveJson(dir + "/versus.json"), "Skirmish fixture map written");
+
+            auto campaign = adventure.snapshot();    // the story session above: one side, no skirmish
+            check(campaign["versus"] == false && campaign["side_count"] == 1 && campaign["active_side"] == 0
+                  && campaign["winner"] == -1 && campaign["sides"].size() == 1, "A story snapshot has one side and no winner");
+            AdventureBridge war;
+            check(!war.start_skirmish(dir + "/story.json", data, "", 5).at("ok"), "A map without sides is no skirmish");
+            auto snap = war.start_skirmish(dir + "/versus.json", data, "", 5);
+            check(snap.at("ok") && snap["versus"] == true && snap["side_count"] == 2 && snap["active_side"] == 0
+                  && snap["winner"] == -1 && snap["day"] == 1, "The skirmish starts with the first side active");
+            check(snap["sides"].size() == 2 && snap["sides"][0]["roster"] == own && snap["sides"][1]["roster"] == other
+                  && snap["sides"][0]["active"] == true && snap["sides"][1]["active"] == false, "Each side has its roster");
+            check(snap["hero"] == west && snap["sides"][0]["hero"] == west && snap["sides"][1]["hero"].is_null(),
+                  "The other side's hero is hidden in the fog");
+            check(snap["rivals"].empty() && snap["specials"].empty() && snap["quests"].empty() && snap["story"].empty(),
+                  "A skirmish has no war-bands, companions or story");
+            check(!snap["army"].empty(), "The first side starts with an army");
+            const Json westArmy = snap["army"], purse = snap["treasury"];
+
+            auto handed = war.end_turn();
+            check(handed.at("ok") && handed["active_side"] == 1 && handed["new_day"] == false && handed["day"] == 1,
+                  "end_turn hands over within the day");
+            check(handed["hero"] == east && handed["treasury"] == purse && !handed["army"].empty() && handed["army"] != westArmy,
+                  "The snapshot is the second side's view: its hero, an equal purse, its own army");
+            check(handed["sides"][0]["hero"].is_null() && handed["sides"][1]["hero"] == east, "Its fog hides the first side");
+            bool eastTown = false;
+            for (const auto& town : handed["towns"])
+                if (town["cell"] == east) eastTown = town["roster"] == other && !town["blockers"].empty();
+            check(eastTown, "The second side's town offers its roster's buildings");
+            check(war.save(dir + "/mid.json", Json::object()).at("ok"), "A skirmish saves in the middle of a day");
+            AdventureBridge resumed;
+            auto loaded = resumed.load(dir + "/mid.json");
+            check(loaded.at("ok") && loaded["versus"] == true && loaded["active_side"] == 1 && loaded["day"] == 1
+                  && loaded["hero"] == east && loaded["treasury"] == purse, "The save resumes with the second side");
+
+            auto dawn = war.end_turn();
+            check(dawn.at("ok") && dawn["active_side"] == 0 && dawn["new_day"] == true && dawn["day"] == 2,
+                  "The day turns after the last side");
+            check(dawn["treasury"]["Gold"].get<int>() == purse["Gold"].get<int>() + snap["income"]["Gold"].get<int>(),
+                  "A day's income came once");
+            Json host = westArmy;
+            for (auto& stack : host) stack["count"] = stack["count"].get<int>() * 10;
+            war.set_army(host);
+            auto march = war.travel(4, 0);
+            check(!march["encounter"].is_null() && march["encounter"]["cell"] == east && march["encounter"]["type"] == "hero"
+                  && march["encounter"]["attacker_side"] == 0 && march["encounter"]["defender_side"] == 1,
+                  "Riding at the enemy hero is a pending battle between the two sides");
+            check(march["encounter"]["guards"].size() == handed["army"].size() && march["encounter"]["xp"].get<int>() > 0,
+                  "The battle is against the second side's hero and army");
+            check(march["sides"][1]["hero"] == east, "The enemy hero is seen at its gates");
+            auto refused = war.end_turn();
+            check(!refused.at("ok") && refused["active_side"] == 0 && refused["day"] == 2 && !refused["encounter"].is_null(),
+                  "No turn ends while the battle is pending");
+            auto won = war.resolve_encounter(true, Json::array());
+            check(won.at("ok") && won["encounter"].is_null() && won["hero"] == east && won["battle"]["result"] == "victory"
+                  && won["battle"]["xp"].get<int>() > 0, "The battle is settled through resolve_encounter");
+            check(won["winner"] == 0 && won["sides"][1]["defeated"] == true && won["sides"][1]["hero_beaten"] == true
+                  && won["sides"][1]["hero"].is_null() && won["sides"][1]["towns"] == 0 && won["sides"][0]["defeated"] == false
+                  && won["sides"][0]["towns"] == 2, "The last side standing is the winner");
+            check(won["won"] == false && won["lost"] == false, "The story's won and lost stay out of a skirmish");
+            check(!war.end_turn().at("ok"), "No turn after the war is over");
         }
         {   // Campaign flow: load, start a map, decide, end it, advance, carry, save the campaign.
             const std::string dir = (std::filesystem::temp_directory_path() / "umm_bridge_campaign").string();
@@ -524,6 +645,34 @@ int main(int argc, char** argv) {
             check(charges > 0, "Aldren charged on his own while the player held the line");
             check(rushes == 1, "Drest shouts once in the battle when Aldren rushes ahead (repeat: battle)");
             check(reply["state"]["tip"].is_null() || reply["state"]["tip"].is_object(), "tip stays the first exchange");
+            // Hotseat: a reckless stack of the enemy human's is the session's too, never that human's.
+            CombatSession hot;
+            reply = hot.start(dir.string(), Json::array({{{"id", "levy_spearman"}, {"count", 30}}}),
+                              {{"guards", {{{"id", "woad_runner"}, {"count", 5}}, {{"id", "aldren"}, {"level", 1}, {"companion", true}}}},
+                               {"seed", 4}, {"control", {{"player", "human"}, {"enemy", "human"}}}});
+            check(reply.at("ok"), "Hotseat reckless battle starts");
+            for (const auto& u : reply["state"]["units"]) if (u["id"] == "aldren") aldren = u["key"];
+            check(aldren[0] == 'e', "Aldren stands with the enemy side");
+            hot.acknowledge(reply["ticket"]);
+            reply = hot.command("deploy_done");
+            hot.acknowledge(reply["ticket"]);
+            reply = hot.command("deploy_done");
+            charges = 0;
+            for (int turn = 0; turn < 300; ++turn) {
+                check(reply.at("ok"), "Every order of the hotseat reckless battle is accepted");
+                const Json& state = reply["state"];
+                for (const auto& e : reply["events"])
+                    if (e["unit"] == aldren && (e["type"] == "move"
+                        || (e["type"] == "attack" && !e["retaliation"] && !e["reaction"] && !e["opportunity"]))) {
+                        check(e["auto"] == true, "The enemy human's reckless stack moves and strikes on its own");
+                        ++charges;
+                    }
+                if (state["result"] != "ongoing") break;
+                check(!(state["active"] == aldren && state["human_turn"] == true), "A reckless stack never waits for its human");
+                hot.acknowledge(reply["ticket"]);
+                reply = hot.command("defend", 0, 0, 0, 0, state["active_side"].get<std::string>());
+            }
+            check(charges > 0, "The enemy side's reckless stack charged while both humans held");
         }
         if (argc == 3) {   // demo_bot's campaign mode plays a fixture campaign from its story data alone
             const std::string dir = (std::filesystem::temp_directory_path() / "umm_bot_campaign").string();
@@ -630,6 +779,24 @@ int main(int argc, char** argv) {
             const auto chose = fought.find("CHOSE Fight"), battle = fought.find("BATTLE Northern Warrior -> victory");
             check(chose != std::string::npos && battle != std::string::npos && chose < battle,
                   "With 'fight' chosen the bot answers, then fights");
+
+            // One seed, one run: two processes play the production campaign and print
+            // the same log, battle for battle (whatever its result; that is balance).
+            auto realCampaign = [&](const std::string& args, std::string& out) {
+                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + data + "/campaign.json\" " + args + " 2>/dev/null";
+                FILE* pipe = popen(cmd.c_str(), "r");
+                check(pipe, "demo_bot runs");
+                char buf[512];
+                while (fgets(buf, sizeof buf, pipe)) out += buf;
+                pclose(pipe);
+            };
+            for (const char* style : {"hasty 1", "thorough 1"}) {
+                std::string first, again;
+                realCampaign(style, first);
+                realCampaign(style, again);
+                check(has(first, "RESULT ") && has(first, "CAMPAIGN result="), "The production campaign run fights and reports");
+                check(first == again, "The same seed gives the same campaign log in two processes");
+            }
         }
         check(adventure.resolve_encounter(false, Json::parse(R"([{"id":"grey_wolf","count":3.0}])")).at("ok"),
               "Godot integral JSON floats are accepted for enemy survivors");
@@ -641,7 +808,8 @@ int main(int argc, char** argv) {
         const Json army = {{{"id", "desert_archer"}, {"count", 10}}, {{"id", "mummy"}, {"count", 3}}};
         // The Godot bridge must pass the seed before rolling initial initiative.
         bool runnerFirst = false, wolfFirst = false;
-        for (unsigned seed = 0; seed < 32; ++seed) {
+        int tiesSeen = 0, tiesToPlayer = 0;
+        for (unsigned seed = 0; seed < 96; ++seed) {
             CombatSession rolled, replay;
             Json troops = {{{"id", "woad_runner"}, {"count", 10}}};
             Json foes = {{"guards", {{{"id", "grey_wolf"}, {"count", 10}}}}, {"seed", seed}};
@@ -658,8 +826,13 @@ int main(int argc, char** argv) {
                 check(unit["initiative_score"].get<int>() == unit["speed"].get<int>() + roll,
                       "Displayed initiative equals speed plus roll");
             }
-            check(state["next_round"][0] == state["active"], "Round preview uses the same battle rolls");
+            // The same rolls order the next round; a tie between the sides changes hands (the tie coin).
+            const bool tied = state["units"][0]["initiative_score"] == state["units"][1]["initiative_score"];
+            check((state["next_round"][0] == state["active"]) != tied, "Round preview uses the same battle rolls");
+            tiesSeen += tied;
+            tiesToPlayer += tied && state["active"] == "p0";
         }
+        check(tiesSeen > 0 && tiesToPlayer > 0 && tiesToPlayer < tiesSeen, "Initiative ties go to either side by the seed, never always one");
         check(runnerFirst && wolfFirst, "Wolves do not always start ahead of runners");
         CombatSession steady, shaken;
         Json withCompanion = army;
@@ -920,6 +1093,547 @@ int main(int argc, char** argv) {
                 ambush.acknowledge(reply["ticket"]);
             }
             check(broke, "A player stack could break a tree in the ambush");
+        }
+
+        {   // Special-character classes and their abilities, for both sides (schema: src/combat/Ability.h).
+            // The data dir is the game's own plus the test fixture's abilities, classes and 13 x 7 layout.
+            namespace fs = std::filesystem;
+            const fs::path fixtures = fs::path(data) / ".." / "tests" / "fixtures";
+            const fs::path dir = fs::temp_directory_path() / "umm_bridge_classes";
+            fs::remove_all(dir);
+            fs::create_directories(dir);
+            for (const auto& entry : fs::directory_iterator(data))
+                if (entry.is_regular_file()) fs::copy_file(entry.path(), dir / entry.path().filename());
+            fs::copy_file(fixtures / "abilities.json", dir / "abilities.json", fs::copy_options::overwrite_existing);
+            fs::copy_file(fixtures / "sc_classes.json", dir / "sc_classes.json", fs::copy_options::overwrite_existing);
+            fs::copy_file(fixtures / "skirmish_layouts.json", dir / "combat_layouts.json", fs::copy_options::overwrite_existing);
+            const std::string classData = dir.string();
+            const Json mine = {{{"id", "woad_runner"}, {"count", 20}}, {{"id", "cruth_slinger"}, {"count", 10}},
+                               {{"class", "fx_defender"}, {"level", 2}, {"branches", {"rallier"}}},
+                               {{"class", "fx_displacer"}, {"level", 1}}};
+            const Json theirs = {{{"id", "levy_spearman"}, {"count", 20}}, {{"id", "armoured_warrior"}, {"count", 6}},
+                                 {{"class", "fx_booster"}, {"level", 2}, {"branches", {"inciter"}}},
+                                 {{"class", "fx_changer"}, {"level", 1}}};
+            bool rallied = false, enemyUsed = false;
+            for (int seed = 1; seed <= 8 && !(rallied && enemyUsed); ++seed) {
+                CombatSession fight;
+                auto reply = fight.start(classData, mine, {{"guards", theirs}, {"seed", seed}, {"layout", "skirmish_13x7"}});
+                check(reply.at("ok"), "A battle with class characters on both sides starts");
+                fight.acknowledge(reply["ticket"]);
+                const auto opening = fight.snapshot();
+                check(opening["width"] == 13 && opening["height"] == 7 && opening["deploy_zone"].size() == 14,
+                      "The snapshot carries the 13 x 7 layout");
+                int classUnits = 0;
+                for (const auto& unit : opening["units"]) {
+                    const int col = unit["cell"][0].get<int>();
+                    check(col >= 0 && col < 13, "Every stack starts on the wide field");
+                    if (unit["sc_class"] == "") { check(unit["style"] == "", "A troop stack has no style"); continue; }
+                    ++classUnits;
+                    check(unit["companion"] == true && unit["count"] == 1, "A class character fights as one figure");
+                    check(!unit["ability_list"].empty() && unit["statuses"].is_array(), "A class character lists its abilities");
+                    if (unit["sc_class"] == "fx_booster") {
+                        check(unit["player"] == false && unit["style"] == "booster" && unit["level"] == 2, "The enemy's War Singer is on the field");
+                        check(unit["ability_list"].size() == 2 && unit["ability_list"][0]["id"] == "war_drum"
+                              && unit["ability_list"][0]["kind"] == "aura" && unit["ability_list"][1]["id"] == "incite"
+                              && unit["ability_list"][1]["targeting"] == "friend" && unit["ability_list"][1]["range"] == 2
+                              && unit["ability_list"][1]["cooldown"] == 2 && unit["ability_list"][1]["cooldown_left"] == 0,
+                              "Her abilities come from her class tree and branch");
+                    }
+                }
+                check(classUnits == 4, "Two class characters a side");
+                for (int n = 0; n < 3000 && fight.snapshot()["result"] == "ongoing"; ++n) {
+                    const auto now = fight.snapshot();
+                    Json rally = nullptr;
+                    for (const auto& ability : now["active_abilities"])
+                        if (ability["id"] == "rally") rally = ability;
+                    if (now["player_turn"] == true && !rallied && rally.is_object()) {
+                        check(rally["usable"] == true && rally["reason"] == "" && rally["targets"].size() == 1
+                              && rally["ends_turn"] == false && rally["kind"] == "active" && rally["targeting"] == "none",
+                              "Rally is offered to its bearer with its targets");
+                        bool shoveListed = false;
+                        for (const auto& ability : now["active_abilities"]) shoveListed |= ability["id"] == "shove";
+                        check(!shoveListed, "Another character's abilities are not offered");
+                        check(!fight.use_ability("shove", 0, 0).at("ok"), "An ability the active stack lacks is refused");
+                        reply = fight.use_ability("rally", rally["targets"][0][0], rally["targets"][0][1]);
+                        check(reply.at("ok"), "use_ability accepted");
+                        bool used = false, landed = false;
+                        for (const auto& event : reply["events"]) {
+                            used |= event["type"] == "ability" && event["ability"] == "rally" && event["ability_name"] == "Rally"
+                                    && event["unit"] == now["active"] && event["success"] == true;
+                            landed |= event["type"] == "status" && event["ability"] == "rally" && event["turns"] == 1;
+                        }
+                        check(used && landed, "The reply carries the ability and its status events");
+                        check(reply["state"]["active"] == now["active"] && reply["state"]["player_turn"] == true,
+                              "An ability that does not end the turn leaves the stack active");
+                        bool hurried = false, cooling = false;
+                        for (const auto& unit : reply["state"]["units"])
+                            if (unit["key"] == now["active"])
+                                hurried = unit["statuses"].size() == 1 && unit["statuses"][0]["id"] == "rally"
+                                          && unit["statuses"][0]["speed"] == 1 && unit["statuses"][0]["name"] == "Rally";
+                        for (const auto& ability : reply["state"]["active_abilities"])
+                            if (ability["id"] == "rally")
+                                cooling = ability["usable"] == false && ability["cooldown_left"].get<int>() > 0
+                                          && ability["reason"].get<std::string>().find("ready again") != std::string::npos;
+                        check(hurried && cooling, "The snapshot shows the status and the cooldown");
+                        fight.acknowledge(reply["ticket"]);
+                        check(!fight.use_ability("rally", 0, 0).at("ok"), "An ability on cooldown is refused");
+                        rallied = true;
+                        continue;
+                    }
+                    if (now["player_turn"] == false && now["mad_turn"] == false)
+                        check(!fight.use_ability("rally", 0, 0).at("ok"), "No orders on the enemy's turn");
+                    reply = fight.command("ai");
+                    check(reply.at("ok"), "The AI plays a battle with abilities");
+                    for (const auto& event : reply["events"])
+                        enemyUsed |= event["type"] == "ability" && event["unit"].get<std::string>()[0] == 'e';
+                    fight.acknowledge(reply["ticket"]);
+                }
+                check(fight.snapshot()["result"] != "ongoing", "The battle with abilities ends");
+            }
+            check(rallied, "The player used a class ability through the session");
+            check(enemyUsed, "The enemy's class characters used their abilities");
+
+            // The army rule (ArmyRule): seven slots, two of them for a character or a stack.
+            auto fits = [&](int stacks, int specials) {
+                Json army = Json::array();
+                for (int i = 0; i < stacks; ++i) army.push_back({{"id", "woad_runner"}, {"count", 5}});
+                const Json who[] = {{{"class", "fx_defender"}, {"level", 1}}, {{"id", "drest"}, {"level", 1}, {"companion", true}},
+                                    {{"class", "fx_booster"}, {"level", 1}}};
+                for (int i = 0; i < specials; ++i) army.push_back(who[i]);
+                // As the player's army, and as the guards.
+                const bool asPlayer = CombatSession().start(classData, army, {{"guards", {{{"id", "grey_wolf"}, {"count", 1}}}}}).at("ok");
+                const bool asGuards = CombatSession().start(classData, {{{"id", "woad_runner"}, {"count", 5}}}, {{"guards", army}}).at("ok");
+                check(asPlayer == asGuards, "Both sides follow the same army rule");
+                return asPlayer;
+            };
+            check(fits(7, 0) && fits(6, 1) && fits(5, 2), "7+0, 6+1 and 5+2 are legal armies");
+            check(!fits(6, 2) && !fits(8, 0) && !fits(5, 3), "6+2, 8+0 and 5+3 are refused");
+            CombatSession errors;
+            auto refused = errors.start(classData, {{{"id", "woad_runner"}, {"count", 5}}, {{"class", "fx_defender"}, {"level", 2}}},
+                                        {{"guards", {{{"id", "grey_wolf"}, {"count", 1}}}}});
+            check(!refused.at("ok") && refused["error"] == "Shieldbearer at level 2 needs a path: Bulwark or Rallier.",
+                  "A class character without its branch is refused, and the error says which, in names");
+            refused = errors.start(argv[1], {{{"id", "woad_runner"}, {"count", 5}}, {{"class", "no_such_class"}, {"level", 1}}},
+                                   {{"guards", {{{"id", "grey_wolf"}, {"count", 1}}}}});
+            check(!refused.at("ok") && refused["error"].get<std::string>().find("Unknown special character class") != std::string::npos,
+                  "An unknown class is refused");
+
+            // ── Hotseat: two humans, one machine (encounter "control") ───────────────────────────
+            auto distance = [](const Json& a, const Json& b) {
+                const int dq = a[0].get<int>() - b[0].get<int>(), dr = a[1].get<int>() - b[1].get<int>();
+                return (std::abs(dq) + std::abs(dr) + std::abs(dq + dr)) / 2;
+            };
+            auto unitByKey = [](const Json& state, const std::string& key) -> Json {
+                for (const auto& u : state["units"]) if (u["key"] == key) return u;
+                throw std::runtime_error("No unit with key " + key);
+            };
+            auto freeIn = [](const Json& state, const Json& zone, const Json& truth) -> Json {
+                // A zone hex no unit really stands on (`truth`: a snapshot that shows every unit where it is).
+                for (auto it = zone.rbegin(); it != zone.rend(); ++it) {
+                    bool taken = false;
+                    for (const auto& u : truth["units"]) taken |= u["cell"] == *it;
+                    for (const auto& u : state["units"]) taken |= u["cell"] == *it;
+                    if (!taken) return *it;
+                }
+                throw std::runtime_error("No free deployment hex");
+            };
+            const Json band = {{{"id", "woad_runner"}, {"count", 20}}, {{"id", "cruth_slinger"}, {"count", 10}},
+                               {{"class", "fx_displacer"}, {"level", 2}, {"branches", {"grappler"}}}};
+            {   // Default control: exactly the battle there always was.
+                CombatSession plain;
+                auto reply = plain.start(classData, band, {{"guards", band}, {"seed", 3}, {"layout", "skirmish_13x7"}});
+                check(reply.at("ok"), "A battle without \"control\" starts");
+                const Json first = reply["state"];
+                check(first["hotseat"] == false && first["control"] == Json({{"player", "human"}, {"enemy", "ai"}})
+                      && first["deploying_side"] == "player" && first["skirmish"].is_null(), "Default control: the enemy is the AI's");
+                for (const auto& u : first["units"]) check(u["hidden"] == false, "Nothing is hidden against the AI");
+                check(!first["reachable"].empty(), "The opening snapshot shows the first stack's reach, as before");
+                plain.acknowledge(reply["ticket"]);
+                check(plain.command("defend", 0, 0, 0, 0, "enemy")["error"] == "The enemy is commanded by the AI.",
+                      "Against the AI nobody orders the enemy side");
+                check(!plain.set_auto("enemy", true).at("ok") && plain.set_auto("player", true).at("ok"), "Only the human side has an auto-battle");
+                plain.set_auto("player", false);
+                bool refusedOnEnemyTurn = false, aiOnPlayerTurn = false;
+                for (int turn = 0; turn < 40 && plain.snapshot()["result"] == "ongoing"; ++turn) {
+                    const Json state = plain.snapshot();
+                    if (state["active_side"] == "enemy" && state["mad_turn"] == false) {
+                        check(state["player_turn"] == false && state["human_turn"] == false && state["ai_turn"] == true,
+                              "An AI side's turn is the caller's to play with \"ai\"");
+                        check(plain.command("defend")["error"] == "It is the enemy's turn.", "Orders on the enemy's turn are refused as before");
+                        refusedOnEnemyTurn = true;
+                    } else aiOnPlayerTurn = true;
+                    reply = plain.command("ai");   // accepted on anyone's turn (the client's own auto-battle), deployment included
+                    check(reply.at("ok"), "\"ai\" plays any turn against the AI, as it always did");
+                    plain.acknowledge(reply["ticket"]);
+                }
+                check(refusedOnEnemyTurn && aiOnPlayerTurn, "Both sides' turns came up in the default battle");
+            }
+            {
+                CombatSession hot;
+                const Json humans = {{"player", "human"}, {"enemy", "human"}};
+                check(!hot.start(classData, band, {{"guards", band}, {"control", {{"player", "ai"}}}}).at("ok")
+                      && !hot.start(classData, band, {{"guards", band}, {"control", {{"enemy", "robot"}}}}).at("ok"),
+                      "Control is human for the player side, human or ai for the enemy side");
+                auto reply = hot.start(classData, band, {{"guards", band}, {"seed", 3}, {"layout", "skirmish_13x7"}, {"control", humans}});
+                check(reply.at("ok"), "A hotseat battle starts");
+                const Json opening = reply["state"];   // nobody has deployed: every unit is where it starts
+                check(opening["hotseat"] == true && opening["control"] == humans && opening["deploying"] == true
+                      && opening["deploying_side"] == "player", "Hotseat: the player side deploys first");
+                for (const auto& u : opening["units"])
+                    check(u["hidden"] == (u["side"] == "enemy"), "While the player side deploys, the enemy side is veiled");
+                check(opening["reachable"].empty() && opening["attackable"].empty() && opening["previews"].empty()
+                      && opening["active_abilities"].empty(), "A veiled deployment shows no reach, targets or forecasts");
+                hot.acknowledge(reply["ticket"]);
+                check(!hot.command("defend").at("ok") && !hot.command("ai").at("ok") && !hot.use_ability("shove", 0, 0).at("ok")
+                      && !hot.command_route("move", Json::array({{1, 1}})).at("ok") && hot.snapshot()["deploying"] == true,
+                      "No battle order before both sides have deployed");
+                const Json e0 = unitByKey(opening, "e0")["cell"], p0 = unitByKey(opening, "p0")["cell"];
+                const Json enemyZone = [&] {   // the enemy zone is the player zone's mirror image (13 wide)
+                    Json zone = Json::array();
+                    for (const auto& cell : opening["deploy_zone"]) {
+                        const int q = cell[0].get<int>(), row = cell[1].get<int>() + (q - (q & 1)) / 2, col = 12 - q;
+                        zone.push_back({col, row - (col - (col & 1)) / 2});
+                    }
+                    return zone;
+                }();
+                const Json enemySpot = freeIn(opening, enemyZone, opening);
+                check(hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1], "enemy")["error"] == "It is the player's deployment.",
+                      "The enemy side cannot deploy during the player's deployment");
+                check(!hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1]).at("ok"),
+                      "The deploying side cannot move the other side's stacks");
+                const Json playerSpot = freeIn(opening, opening["deploy_zone"], opening);
+                reply = hot.command("place_unit", playerSpot[0], playerSpot[1], p0[0], p0[1], "player");
+                check(reply.at("ok") && unitByKey(reply["state"], "p0")["cell"] == playerSpot, "The player side places a stack in its zone");
+                hot.acknowledge(reply["ticket"]);
+                reply = hot.command("deploy_done", 0, 0, 0, 0, "player");
+                check(reply.at("ok") && reply["state"]["deploying"] == true && reply["state"]["deploying_side"] == "enemy"
+                      && reply["state"]["deploy_zone"] != opening["deploy_zone"], "Then the enemy side deploys, in its own zone");
+                for (const auto& cell : reply["state"]["deploy_zone"])
+                    check(std::find(enemyZone.begin(), enemyZone.end(), cell) != enemyZone.end(), "The enemy's deploy zone is the enemy zone");
+                const Json veiled = unitByKey(reply["state"], "p0");
+                check(veiled["hidden"] == true && veiled["cell"] == p0 && veiled["cell"] != playerSpot,
+                      "The enemy's deployment does not show where the player side put its stacks");
+                check(unitByKey(reply["state"], "e0")["hidden"] == false && reply["state"]["reachable"].empty()
+                      && reply["state"]["previews"].empty(), "The deploying side sees its own stacks, and still no forecasts");
+                hot.acknowledge(reply["ticket"]);
+                check(hot.command("place_unit", p0[0], p0[1], playerSpot[0], playerSpot[1], "player")["error"] == "It is the enemy's deployment.",
+                      "The player side cannot deploy during the enemy's deployment");
+                check(hot.command("place_barricade", 3, 0)["error"] == "Only the player side builds fieldworks.",
+                      "Fieldworks are the player side's");
+                check(!hot.command("place_unit", playerSpot[0], playerSpot[1], e0[0], e0[1], "enemy").at("ok"),
+                      "The enemy side deploys only in its own zone");
+                reply = hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1], "enemy");
+                check(reply.at("ok") && unitByKey(reply["state"], "e0")["cell"] == enemySpot, "The enemy side places a stack in its zone");
+                hot.acknowledge(reply["ticket"]);
+                reply = hot.command("deploy_done", 0, 0, 0, 0, "enemy");
+                check(reply.at("ok") && reply["state"]["deploying"] == false && reply["state"]["deploying_side"] == "", "Both deployed: the battle begins");
+                for (const auto& u : reply["state"]["units"]) check(u["hidden"] == false, "Nothing is hidden once the battle begins");
+                check(unitByKey(reply["state"], "p0")["cell"] == playerSpot && unitByKey(reply["state"], "e0")["cell"] == enemySpot,
+                      "Both deployments stand");
+                hot.acknowledge(reply["ticket"]);
+                check(!hot.command("place_unit", p0[0], p0[1], playerSpot[0], playerSpot[1]).at("ok"), "No placement once the battle has begun");
+
+                // Each side orders its own stacks on its own turns; the script walks at the
+                // nearest foe, strikes what it can, and uses an ability when one is usable.
+                int orders[2] = {0, 0}, abilities[2] = {0, 0}, refusals[2] = {0, 0};
+                bool autoOn = false;
+                for (int turn = 0; turn < 600; ++turn) {
+                    const Json state = hot.snapshot();
+                    if (state["result"] != "ongoing") break;
+                    const std::string side = state["active_side"], other = side == "player" ? "enemy" : "player";
+                    const int who = side == "player" ? 0 : 1;
+                    check(state["actions_side"] == side && state["active"].get<std::string>()[0] == side[0],
+                          "The snapshot says whose turn and whose actions");
+                    check(state["player_turn"] == (side == "player" && state["human_turn"] == true), "player_turn keeps its meaning");
+                    if (autoOn && side == "enemy") {
+                        check(state["ai_turn"] == true, "A side on auto-battle is played with \"ai\"");
+                        reply = hot.command("ai");
+                        check(reply.at("ok"), "\"ai\" plays the side that asked for auto-battle");
+                        hot.acknowledge(reply["ticket"]);
+                        continue;
+                    }
+                    check(state["human_turn"] == true && state["ai_turn"] == false, "A human side's turn waits for its human");
+                    check(hot.command("defend", 0, 0, 0, 0, other)["error"] == "It is the " + side + "'s turn.",
+                          "An order from the side whose turn it is not is refused");
+                    check(!hot.use_ability("shove", 0, 0, other).at("ok") && !hot.command_route("move", Json::array({{0, 0}}), 0, 0, other).at("ok"),
+                          "So are its abilities and routes");
+                    check(hot.command("ai")["error"] == "It is the " + side + "'s turn, and auto-battle is off for that side.",
+                          "\"ai\" does not play a human's turn unasked");
+                    ++refusals[who];
+                    Json usable = nullptr;
+                    for (const auto& a : state["active_abilities"]) {
+                        check(a["side"] == side, "Every listed ability is the active side's");
+                        if (a["usable"] == true && abilities[who] < 2) usable = a;
+                    }
+                    for (const auto& p : state["previews"]) check(p["side"] == side, "Every forecast is the active side's");
+                    if (!usable.is_null()) {
+                        reply = hot.use_ability(usable["id"], usable["targets"][0][0], usable["targets"][0][1], side);
+                        abilities[who] += reply.at("ok").get<bool>();
+                    } else if (!state["attackable"].empty()) {
+                        reply = hot.command("attack", state["attackable"][0][0], state["attackable"][0][1], 0, 0, side);
+                    } else if (!state["reachable"].empty()) {
+                        Json best = state["reachable"][0];
+                        int bestDistance = 1000;
+                        for (const auto& cell : state["reachable"])
+                            for (const auto& u : state["units"])
+                                if (u["side"] == other && u["count"].get<int>() > 0 && distance(cell, u["cell"]) < bestDistance) {
+                                    bestDistance = distance(cell, u["cell"]);
+                                    best = cell;
+                                }
+                        reply = hot.command("move", best[0], best[1], 0, 0, side);
+                    } else reply = hot.command("defend", 0, 0, 0, 0, side);
+                    check(reply.at("ok"), "A side's own order on its own turn is accepted");
+                    ++orders[who];
+                    hot.acknowledge(reply["ticket"]);
+                    if (!autoOn && orders[0] >= 6 && orders[1] >= 6 && abilities[0] > 0 && abilities[1] > 0) {
+                        // The enemy's human asks for auto-battle: only that side's turns become the AI's.
+                        const Json asked = hot.set_auto("enemy", true);
+                        check(asked.at("ok") && asked["state"]["auto"] == Json({{"player", false}, {"enemy", true}}), "Auto-battle is asked for per side");
+                        autoOn = true;
+                    }
+                }
+                const Json done = hot.snapshot();
+                check(done["result"] == "victory" || done["result"] == "defeat", "The scripted hotseat battle is fought to a result");
+                check(orders[0] >= 6 && orders[1] >= 6 && refusals[0] > 0 && refusals[1] > 0, "Both humans gave orders on their own turns");
+                check(abilities[0] > 0 && abilities[1] > 0, "Both sides used an ability through use_ability");
+                check(autoOn, "The enemy side went to auto-battle part way");
+                // The result screen's numbers, per side.
+                const std::string winner = done["result"] == "victory" ? "player" : "enemy", loser = winner == "player" ? "enemy" : "player";
+                const Json& sides = done["battle"]["sides"];
+                check(done["battle"]["winner"] == winner, "The battle names its winner");
+                for (const char* name : {"player", "enemy"})
+                    check(sides[name]["stacks"] == 2 && sides[name]["characters"] == 1 && sides[name]["troops"] == 30, "Each side brought two stacks and a character");
+                check(sides[loser]["stacks_lost"] == 2 && sides[loser]["characters_fallen"] == 1 && sides[loser]["troops_lost"] == 30
+                      && sides[loser]["fallen"].size() == 1, "The loser lost everything");
+                check(sides[winner]["stacks_lost"].get<int>() + sides[winner]["characters_fallen"].get<int>() < 3, "The winner kept something");
+                int dead = 0;
+                for (const auto& u : done["units"]) dead += u["side"] == winner && u["count"].get<int>() <= 0;
+                check(dead == sides[winner]["stacks_lost"].get<int>() + sides[winner]["characters_fallen"].get<int>(),
+                      "Stacks lost and characters fallen count the dead");
+
+                // Giving up: the player side retreats; the enemy side concedes.
+                CombatSession quit;
+                reply = quit.start(classData, band, {{"guards", band}, {"seed", 3}, {"control", humans}});
+                quit.acknowledge(reply["ticket"]);
+                reply = quit.command("retreat", 0, 0, 0, 0, "enemy");
+                check(reply.at("ok") && reply["state"]["result"] == "victory" && reply["state"]["conceded"] == "enemy"
+                      && reply["state"]["battle"]["winner"] == "player", "The enemy human concedes: the player side wins");
+            }
+
+            // ── Battle skirmish: catalogue, army check, start ────────────────────────────────────
+            {
+                CombatSession setup;
+                const Json cat = setup.skirmish_catalog(classData);
+                // Prices are the data's, read from the files and never written here: units.json is the game's own.
+                const Json unitFile = Json::parse(std::ifstream(classData + "/units.json"));
+                auto unitGold = [&unitFile](const std::string& id) -> int {
+                    for (const auto& unit : unitFile["units"]) if (unit["id"] == id) return unit["cost"]["Gold"].get<int>();
+                    throw std::runtime_error("No unit " + id + " in units.json");
+                };
+                check(cat.at("ok") && cat["rule"]["slots"] == 7 && cat["rule"]["max_specials"] == 2, "The catalogue carries the army rule");
+                bool cruths = false, symmachy = false, wide = false, field = false;
+                for (const auto& faction : cat["factions"]) {
+                    check(faction["id"] != "companion" && faction["id"] != "" && !faction["units"].empty(), "Only factions with troops are offered");
+                    if (faction["id"] == "cruths") {
+                        cruths = true;
+                        bool defender = false;
+                        for (const auto& cls : faction["classes"])
+                            defender |= cls["id"] == "fx_defender" && cls["cost_gold_by_level"] == Json({600, 900, 1200, 1500, 1800})
+                                        && cls["tree"][1]["choice"].size() == 2 && !cls["tree"][0]["abilities"][0]["name"].get<std::string>().empty();
+                        check(defender, "A class lists its price per level and what its tree gives");
+                        check(faction["units"][0]["id"] == "woad_runner" && faction["units"][0]["cost_gold"] == unitGold("woad_runner"), "Troops come with their gold price");
+                    }
+                    symmachy |= faction["id"] == "symmachy";
+                }
+                for (const auto& layout : cat["layouts"]) {
+                    wide |= layout["id"] == "skirmish_13x7" && layout["width"] == 13 && layout["height"] == 7 && layout["symmetric"] == true;
+                    field |= layout["id"] == "field" && layout["symmetric"] == true;
+                }
+                check(cruths && symmachy && wide && field && !cat["budgets"].empty(), "Cruths and Symmachy, the layouts and the budgets are listed");
+                check(!setup.skirmish_catalog(classData + "/nowhere").at("ok"), "A missing data dir is an error, not a crash");
+
+                // What scripts/run_godot.sh stages for Godot (godot/content/data) is enough for the catalogue,
+                // and the game's own abilities, classes and layouts load from there.
+                const fs::path content = fs::temp_directory_path() / "umm_bridge_content";
+                fs::remove_all(content);
+                fs::create_directories(content);
+                for (const char* name : {"units", "spells", "buildings", "items", "hero_tree", "campaign", "combat_tips",
+                                         "combat_layouts", "world", "abilities", "sc_classes"})
+                    if (fs::exists(fs::path(data) / (std::string(name) + ".json")))
+                        fs::copy_file(fs::path(data) / (std::string(name) + ".json"), content / (std::string(name) + ".json"));
+                const Json shipped = setup.skirmish_catalog(content.string());
+                if (!shipped.at("ok")) throw std::runtime_error("The shipped data does not load for the skirmish catalogue: " + shipped.value("error", std::string{}));
+                size_t shippedClasses = 0;
+                for (const auto& faction : shipped["factions"]) shippedClasses += faction["classes"].size();
+                check(!fs::exists(content / "sc_classes.json") || shippedClasses > 0, "The game's classes reach the catalogue from the Godot content dir");
+                fs::remove_all(content);
+
+                const Json first = {{{"id", "woad_runner"}, {"count", 20}}, {{"id", "cruth_slinger"}, {"count", 10}},
+                                    {{"class", "fx_defender"}, {"level", 2}, {"branches", {"bulwark"}}}};
+                const Json second = {{{"id", "levy_spearman"}, {"count", 20}}, {{"id", "desert_archer"}, {"count", 10}}};
+                const int cost = 20 * unitGold("woad_runner") + 10 * unitGold("cruth_slinger") + 900;   // 900: the fixture's defender at level 2
+                const int costSecond = 20 * unitGold("levy_spearman") + 10 * unitGold("desert_archer");
+                const int purse = std::max(cost, costSecond) + 100;   // pays for either army, whatever the troops cost
+                Json verdict = setup.skirmish_check(classData, first, purse);
+                check(verdict == Json({{"ok", true}, {"cost", cost}, {"left", purse - cost}, {"error", ""}, {"detail", ""}}), "skirmish_check prices an army");
+                Json open = first;
+                open[2].erase("branches");
+                verdict = setup.skirmish_check(classData, open, purse);
+                check(verdict["ok"] == false && verdict["error"] == "Shieldbearer at level 2 needs a path: Bulwark or Rallier."
+                      && verdict["detail"] == "class 'fx_defender': level 2 needs a branch: bulwark or rallier",
+                      "A refusal reads in names for the player and keeps the ids in \"detail\"");
+
+                // skirmish_suggest: the computer's army comes from the engine, passes the check, and varies with the seed.
+                std::set<std::string> suggested;
+                for (int seed = 1; seed <= 12; ++seed) {
+                    const Json made = setup.skirmish_suggest(classData, "symmachy", 3500, static_cast<uint32_t>(seed));
+                    check(made.at("ok") && made["error"] == "" && !made["army"].empty(), "A suggested army is offered");
+                    const Json judged = setup.skirmish_check(classData, made["army"], 3500);
+                    int cheapest = 0;
+                    for (const auto& entry : made["army"])
+                        if (!entry.contains("class")) {
+                            const int gold = unitGold(entry["id"].get<std::string>());
+                            cheapest = cheapest ? std::min(cheapest, gold) : gold;
+                        }
+                    check(judged.at("ok") && judged["cost"] == made["cost"] && judged["left"] == made["left"] && made["left"].get<int>() >= 0
+                          && made["left"].get<int>() < cheapest, "The suggested army passes skirmish_check and spends the gold");
+                    int characters = 0;
+                    for (const auto& entry : made["army"]) {
+                        if (entry.contains("class")) { ++characters; check(entry["level"] == 1 && entry["branches"].empty(), "Suggested characters are level 1"); }
+                        else check(entry["count"].get<int>() >= 1 && !entry["id"].get<std::string>().empty(), "Suggested stacks are {id, count}");
+                    }
+                    check(characters <= 2 && made["army"].size() <= 7, "The suggested army keeps the army rule");
+                    check(made == setup.skirmish_suggest(classData, "symmachy", 3500, static_cast<uint32_t>(seed)), "The same seed gives the same army");
+                    suggested.insert(made["army"].dump());
+                }
+                check(suggested.size() >= 6, "Another seed, another army");
+                const Json nobody = setup.skirmish_suggest(classData, "no_such_faction", 3500, 1);
+                check(nobody["ok"] == false && nobody["army"].empty() && !nobody["error"].get<std::string>().empty(), "An unknown faction gets no army, and a reason");
+                check(!setup.skirmish_suggest(classData + "/nowhere", "cruths", 3500, 1).at("ok"), "A missing data dir is an error for skirmish_suggest too");
+                {   // A suggested army fights: the AI's opponent can be started as it is.
+                    CombatSession made;
+                    const Json a = setup.skirmish_suggest(classData, "cruths", 3500, 3)["army"], b = setup.skirmish_suggest(classData, "symmachy", 3500, 4)["army"];
+                    check(made.skirmish_start(classData, a, b, {{"layout", "skirmish_13x7"}, {"seed", 2}, {"budget", 3500}}).at("ok"), "Two suggested armies start a skirmish");
+                }
+                verdict = setup.skirmish_check(classData, first, cost - 100);
+                check(verdict["ok"] == false && verdict["cost"] == cost && verdict["left"] == -100 && !verdict["error"].get<std::string>().empty(),
+                      "An army over the budget is refused, with its cost");
+                verdict = setup.skirmish_check(classData, Json::array(), purse);
+                check(verdict["ok"] == false && verdict["left"] == purse && !verdict["error"].get<std::string>().empty(), "No army is not an army");
+                Json crowd = first;
+                crowd.push_back({{"class", "fx_booster"}, {"level", 1}});
+                crowd.push_back({{"class", "fx_displacer"}, {"level", 1}});
+                check(setup.skirmish_check(classData, crowd, 99999)["error"] == "An army has at most 2 special characters.", "The army rule speaks through the check");
+                check(setup.skirmish_check(classData, Json::array({{{"id", "woad_runner"}, {"count", 5}}, {{"id", "ushari"}, {"level", 1}, {"companion", true}}}), 99999)
+                          ["error"].get<std::string>().find("not for hire") != std::string::npos, "Campaign companions are not for hire");
+
+                CombatSession battle;
+                // One gold short of the dearer army: the other one still fits, so the refusal names the right army.
+                const Json& dear = cost >= costSecond ? first : second;
+                const Json& cheap = cost >= costSecond ? second : first;
+                const int short1 = std::max(cost, costSecond) - 1;
+                auto reply = battle.skirmish_start(classData, dear, cheap, {{"layout", "skirmish_13x7"}, {"seed", 5}, {"budget", short1}});
+                check(!reply.at("ok") && reply["error"].get<std::string>().rfind("First army: ", 0) == 0, "A skirmish refuses an army over its budget");
+                reply = battle.skirmish_start(classData, cheap, dear, {{"budget", short1}});
+                check(!reply.at("ok") && reply["error"].get<std::string>().rfind("Second army: ", 0) == 0, "…and says which army");
+                check(!battle.skirmish_start(classData, first, second, {{"layout", "nowhere"}}).at("ok"), "An unknown layout is refused");
+                reply = battle.skirmish_start(classData, first, second, {{"layout", "skirmish_13x7"}, {"seed", 5}, {"budget", purse}});
+                check(reply.at("ok") && reply["state"]["layout"] == "skirmish_13x7" && reply["state"]["hotseat"] == false, "A skirmish against the AI starts");
+                check(reply["state"]["skirmish"] == Json({{"swap_sides", false}, {"first_army", "player"}, {"second_army", "enemy"}, {"budget", purse},
+                                                          {"cost", {{"first", cost}, {"second", costSecond}}}}),
+                      "The snapshot says how the skirmish was set up");
+                check(unitByKey(reply["state"], "p0")["id"] == "woad_runner" && unitByKey(reply["state"], "e0")["id"] == "levy_spearman",
+                      "The first army starts in the player zone");
+                {   // An aura in a unit's ability list says what it gives and whom.
+                    Json guard = Json::object();
+                    const Json bearer = unitByKey(reply["state"], "p2");
+                    for (const auto& ability : bearer["ability_list"]) {
+                        if (ability["id"] == "guard_aura") guard = ability;
+                        else check(ability["kind"] == "aura" || !ability.contains("aura"), "Only auras carry aura details");
+                    }
+                    check(guard.value("kind", "") == "aura" && guard["aura"] == Json({{"attack", 0}, {"defense", 2}, {"speed", 0}, {"damage_pct", 0},
+                                                                                     {"radius", 1}, {"affects", "friends"}}),
+                          "An aura's entry carries {attack, defense, speed, damage_pct, radius, affects}");
+                }
+                // Ties between the armies: the snapshot says whose they are this round and next, and they change hands.
+                Json ties = reply["state"]["ties"];
+                check((ties["this_round"] == "player" || ties["this_round"] == "enemy") && ties["next_round"] != ties["this_round"]
+                      && (ties["next_round"] == "player" || ties["next_round"] == "enemy"), "The snapshot says which side holds ties this round and next");
+                bool handed = false;
+                for (int turn = 0; turn < 600 && reply["state"]["result"] == "ongoing"; ++turn) {
+                    battle.acknowledge(reply["ticket"]);
+                    const int round = reply["state"]["round"].get<int>();
+                    reply = battle.command("ai");
+                    check(reply.at("ok"), "The skirmish plays");
+                    if (reply["state"]["round"].get<int>() == round + 1) {
+                        check(reply["state"]["ties"]["this_round"] == ties["next_round"] && reply["state"]["ties"]["next_round"] == ties["this_round"],
+                              "Ties change hands every round, as the snapshot said they would");
+                        handed = true;
+                    }
+                    ties = reply["state"]["ties"];
+                }
+                check(handed, "The skirmish lasted into a second round");
+                const Json& ended = reply["state"];
+                check(ended["result"] == "victory" || ended["result"] == "defeat", "The skirmish ends");
+                const std::string lost = ended["result"] == "victory" ? "enemy" : "player";
+                const Json& tally = ended["battle"]["sides"];
+                check(tally["player"]["stacks"] == 2 && tally["player"]["characters"] == 1 && tally["enemy"]["stacks"] == 2 && tally["enemy"]["characters"] == 0
+                      && tally[lost]["stacks_lost"] == tally[lost]["stacks"] && tally[lost]["characters_fallen"] == tally[lost]["characters"],
+                      "The result reports stacks lost and characters fallen per side");
+                battle.acknowledge(reply["ticket"]);
+                // swap_sides: the first army in the enemy zone; control passes through.
+                reply = battle.skirmish_start(classData, first, second, {{"layout", "skirmish_13x7"}, {"seed", 5}, {"swap_sides", true},
+                                                                         {"control", {{"player", "human"}, {"enemy", "human"}}}});
+                check(reply.at("ok") && reply["state"]["skirmish"]["first_army"] == "enemy" && reply["state"]["skirmish"]["second_army"] == "player"
+                      && unitByKey(reply["state"], "e0")["id"] == "woad_runner" && unitByKey(reply["state"], "p0")["id"] == "levy_spearman"
+                      && unitByKey(reply["state"], "e2")["sc_class"] == "fx_defender", "swap_sides puts the first army in the enemy zone");
+                check(reply["state"]["hotseat"] == true && reply["state"]["deploying_side"] == "player", "A hotseat skirmish opens with the player side's deployment");
+            }
+            {   // The game's own classes through the bridge, the AI ordering both sides: the army the Godot
+                // skirmish smoke fields (a Tarian on the Far Shield path, a Coedwr) uses its active abilities.
+                // Nothing here is a price: the purse is the smallest of the catalogue's budgets that leaves
+                // at least 40% of itself for troops beside the two characters, and the troops are what it buys.
+                CombatSession setup;
+                const Json shippedCat = setup.skirmish_catalog(data);
+                if (!shippedCat.at("ok")) throw std::runtime_error("The shipped catalogue does not load: " + shippedCat.value("error", std::string{}));
+                auto shippedPrice = [&shippedCat](const std::string& id, int level) -> int {   // level 0: a troop
+                    for (const auto& faction : shippedCat["factions"]) {
+                        for (const auto& unit : faction["units"]) if (level == 0 && unit["id"] == id) return unit["cost_gold"].get<int>();
+                        for (const auto& cls : faction["classes"]) if (level > 0 && cls["id"] == id) return cls["cost_gold_by_level"].at(level - 1).get<int>();
+                    }
+                    throw std::runtime_error("The shipped catalogue has no price for " + id);
+                };
+                const int characters = shippedPrice("cruth_defender", 2) + shippedPrice("cruth_changer", 1);
+                int purse = 0;
+                for (const auto& gold : shippedCat["budgets"])
+                    if (characters * 10 <= gold.get<int>() * 6 && (purse == 0 || gold.get<int>() < purse)) purse = gold.get<int>();
+                if (purse == 0) throw std::runtime_error("No catalogue budget pays for a Tarian at level 2, a Coedwr and troops (" + std::to_string(characters) + " gold of characters)");
+                const int runners = (purse - characters) * 6 / 10 / shippedPrice("woad_runner", 0);
+                const int slingers = (purse - characters - runners * shippedPrice("woad_runner", 0)) / shippedPrice("cruth_slinger", 0);
+                check(runners >= 1 && slingers >= 1, "The purse buys both kinds of troops beside the characters");
+                const Json mineShipped = {{{"id", "woad_runner"}, {"count", runners}}, {{"id", "cruth_slinger"}, {"count", slingers}},
+                                          {{"class", "cruth_defender"}, {"level", 2}, {"branches", {"far_shield"}}},
+                                          {{"class", "cruth_changer"}, {"level", 1}}};
+                const Json priced = setup.skirmish_check(data, mineShipped, purse);
+                if (!priced.at("ok")) throw std::runtime_error("The shipped army is refused: " + priced.value("detail", std::string{}));
+                int shields = 0, battles = 0;
+                for (int seed = 1; seed <= 4; ++seed) {
+                    const Json foe = setup.skirmish_suggest(data, "cruths", purse, static_cast<uint32_t>(seed));
+                    check(foe.at("ok"), "The shipped data suggests an army");
+                    CombatSession fight;
+                    auto reply = fight.skirmish_start(data, mineShipped, foe["army"], {{"layout", "skirmish_13x7"}, {"seed", seed}, {"budget", purse}});
+                    if (!reply.at("ok")) throw std::runtime_error("A skirmish with the game's own classes does not start: " + reply.value("error", std::string{}));
+                    for (int turn = 0; turn < 600 && reply["state"]["result"] == "ongoing"; ++turn) {
+                        fight.acknowledge(reply["ticket"]);
+                        reply = fight.command("ai");
+                        for (const auto& event : reply["events"])
+                            shields += event["type"] == "ability" && event.value("ability", std::string{}) == "far_shield";
+                    }
+                    ++battles;
+                }
+                check(shields >= battles, "Through the bridge, the AI uses Far Shield in skirmish battles (about once a battle or more)");
+            }
+            fs::remove_all(dir);
         }
 
         CombatSession invalid;

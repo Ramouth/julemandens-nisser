@@ -1,10 +1,10 @@
-// Scripted, omniscient route verification using production movement, economy and
+// Omniscient campaign verification using production movement, economy and
 // CombatEngine. No granted resources, forced victories or save-file teleports.
-// Usage: demo_bot <repo_root> [conquest|bypass|slow|escort] [seed] [--transcript]
-//        demo_bot <repo_root> campaign <campaign.json> <thorough|hasty> <seed> [--transcript]
+// Usage: demo_bot <repo_root> campaign <campaign.json> <thorough|hasty> <seed> [--transcript]
 //                 [--choose <choiceId>=<optionId> ...]
-// The campaign mode plays every map of a campaign in order with objectives read
-// from the story data (StoryObjectives), not a hand-written route; see playMap().
+// It plays every map of a campaign in order with objectives read from the story
+// data (StoryObjectives), not a hand-written route; see Run::play(). One seed
+// gives one run: the same arguments print the same log.
 // --transcript: stdout carries only what a player is shown (dialogue, quests, lore,
 // choices, visits, battles), as plain lines; debug output moves to stderr.
 #include "adventure/AdventureSession.h"
@@ -125,10 +125,6 @@ struct Transcript {
     }
 };
 static Transcript tx;
-static HexCoord cellOf(const AdventureSession& s, const std::string& name) {
-    for (const auto& o : s.map().objects()) if (o.name == name) return o.pos;
-    throw std::runtime_error("Missing destination: " + name);
-}
 static std::vector<Stack> guards(const AdventureSession& s, HexCoord at) {
     std::vector<Stack> out;
     if (auto e = s.encounterAt(at))
@@ -143,13 +139,6 @@ static void recruit(AdventureSession& s) {
     std::sort(order.begin(),order.end());
     for (const auto& [tier,id] : order)
         for (int n=t->recruitPool.at(id); n>0; --n) if (!s.recruit(s.heroPos(),id,n)) break;
-}
-static void build(AdventureSession& s) {
-    for (const auto& o : s.map().objects()) {
-        if (o.type!=ObjType::Town || s.owner(o.pos)!=1 || s.treasury()[Resource::Gold]<3000) continue;
-        for (const char* id : {"town_hall","armoury","citadel","horse_lines","drill_yard","castle","knights_hall"})
-            if (s.buildBlocker(o.pos,id).empty()) { s.build(o.pos,id); break; }
-    }
 }
 static void fight(AdventureSession& s) {
     auto at=*s.pendingEncounter();
@@ -591,122 +580,9 @@ static int campaignMain(const std::string& root,int argc,char** argv) {
 using campaign::campaignMain;
 int main(int argc,char** argv) {
     const std::string root=argc>1?argv[1]:".";
-    const std::string mode=argc>2?argv[2]:"bypass";
+    const std::string mode=argc>2?argv[2]:"";
     if(!openTranscript(argc,argv)) return 1;
     if(mode=="campaign") return campaignMain(root,argc,argv);
-    const int seed=argc>3?std::stoi(argv[3]):1;
-    AdventureSession s;
-    if(auto e=s.start(root+"/data/maps/old_passage.json",root+"/data",root+"/data/maps/old_passage.encounters.json",seed,root+"/data/maps/old_passage.triggers.json")) {std::cerr<<*e;return 1;}
-    s.setArmy({{"woad_runner",24},{"cruth_slinger",10},{"painted_blade",3}});
-    tx.sync(s);
-    auto endDay=[&] { tx.sync(s); auto ev=s.endDay(); if(!ev.empty()) tx.line("NOTE "+ev); tx.sync(s); };
-    auto claim=[&] { auto found=s.claimChest(true); if(!found.empty()) tx.line("NOTE "+found); tx.sync(s); };
-    std::string lastSite;
-    auto arrived=[&] {
-        auto obj=s.map().objectAt(s.heroPos());
-        std::string here=obj?obj->name:"";
-        if(!here.empty() && here!=lastSite) tx.line("VISIT "+here);
-        lastSite=here;
-        tx.sync(s);
-    };
-    if(mode=="slow") for(int n=0;n<14;++n) endDay();
-    std::vector<std::string> plan={"Varenhold Wall Rune Stone","Hill Wolves","Den Wolves","Hermit's Wolves",
-        "Varen Gold Mine","Log Pile","Pinewood Sawmill","Vale Quarry","Bridge Wardens","Coldwater Bridge Rune Stone","Hallowmere",
-        "Hallow Quarry","Mere Sawmill","Assembly Rune Stone"};
-    if(mode=="conquest") {
-        plan.push_back("Greyfang Watch");
-        plan.push_back("Aldren's Camp");
-        plan.push_back("Lord Edric Rook");
-        plan.push_back("Rookwatch");
-    }
-    else if(mode=="escort") plan.push_back("Greyfang Watch");
-    else plan.push_back("Troll Gate");
-    plan.push_back("Aldren's Camp"); plan.push_back("Old Mine of Kaldur");
-    size_t objective=0;
-    double wanted=0;
-    bool restock=false;
-    int stalls=0;
-    for(int tick=0;tick<3000 && s.day()<140 && !s.won() && !s.lost() && !s.army().empty();++tick) {
-        if(s.pendingEncounter()) { fight(s); continue; }
-        if(s.pendingChest()) claim();
-        if(s.needsPath()) {
-            s.choosePath("marshal");
-            for(const auto& p:s.heroPaths()) if(p.id==s.heroPath()) tx.line("PATH "+p.name);
-            tx.sync(s);
-        }
-        if(s.scenario().awaitingChoice()) {
-            const auto id=s.scenario().choice().value("id","");
-            std::string pick;
-            if(id=="ushari_at_night") pick="stand_by_aldren";
-            else if(id=="rook_passage") pick=mode=="escort"?"ask_rook_passage":"decline_rook_passage";
-            else if(id=="at_the_passage") pick=mode=="slow"?"return_to_father":"follow_ushari";
-            else if(id=="passage_gate" && s.heroPos()==*s.passageMine()) pick="esh_varen_tal_eren_orun_ishara";
-            std::optional<std::string> e;
-            if(!pick.empty()) { e=s.scenario().choose(s,pick); tx.chose(s,pick,e); }
-            if(e) {std::cerr<<"CHOICE ERROR "<<*e<<"\n";break;}
-            if(id!="passage_gate") continue;
-        }
-        recruit(s);
-        if(s.heroPos()==cellOf(s,"Hallowmere")) {
-            for(const char* id:{"rookwatch_supplies","hire_hale"}) {
-                auto o=s.scenario().offer(id);
-                if(!o) continue;
-                const bool open=!o->taken;
-                const std::string label=o->label;
-                auto err=s.acceptOffer(id);
-                if(open && !err) tx.line("ACCEPT "+label);   // the bot retries; only a success is shown
-                tx.sync(s);
-            }
-        }
-        if(restock && s.power(s.army())>=wanted) restock=false;
-        if(objective>=plan.size()) break;
-        bool hunting = plan[objective]=="Lord Edric Rook";
-        const AdventureSession::Rival* lord=nullptr;
-        for(const auto& r:s.rivals()) if(r.name=="Lord Edric Rook" && r.alive) lord=&r;
-        if(hunting && !lord) {++objective; restock=false; continue;}
-        HexCoord objectiveCell=hunting?lord->pos:cellOf(s,plan[objective]);
-        HexCoord goal=objectiveCell;
-        if(!restock && s.heroPos()==goal && !s.isEncounter(goal)) {
-            std::cout<<"VISIT day="<<s.day()<<" "<<plan[objective]<<"\n";
-            ++objective; stalls=0;
-            if(plan[objective-1]=="Hermit's Wolves" && s.specials().empty()) endDay();
-            continue;
-        }
-        if(restock) {
-            double best=1e9;
-            for(const auto& o:s.map().objects()) if(o.type==ObjType::Town && s.owner(o.pos)==1) {
-                auto p=s.route(o.pos);
-                if(o.pos!=s.heroPos() && p.empty()) continue;
-                double cost=s.routeCost(p);
-                if(cost<best) {best=cost;goal=o.pos;}
-            }
-        }
-        auto target=nextStop(s,goal);
-        auto path=s.route(target);
-        if(!restock) for(auto at:path) {
-            auto enemy=s.isEncounter(at)?std::optional<HexCoord>(at):s.guardZoneAt(at);
-            if(!enemy) continue;
-            wanted=s.power(guards(s,*enemy))*1.5;
-            if(s.power(s.army())<wanted) {
-                restock=true;
-                std::cout<<"RESUPPLY day="<<s.day()<<" power="<<int(s.power(s.army()))<<" need="<<int(wanted)<<" for="<<plan[objective]<<" blocker="<<(s.map().objectAt(*enemy)?s.map().objectAt(*enemy)->name:"field army")<<"\n";
-            }
-            break;
-        }
-        if(restock && goal==objectiveCell) continue;
-        auto before=s.heroPos();
-        s.travel(target);
-        arrived();
-        if(s.pendingEncounter()) { fight(s); arrived(); }
-        if(s.pendingChest()) claim();
-        if(s.heroPos()==before || s.moves()<1) {
-            build(s); endDay(); ++stalls;
-            if(stalls%7==0) std::cout<<"WAIT day="<<s.day()<<" at="<<s.heroPos().q<<","<<s.heroPos().r<<" goal="<<plan[objective]<<" power="<<int(s.power(s.army()))<<" gold="<<s.treasury()[Resource::Gold]<<"\n";
-        } else stalls=0;
-        tx.sync(s);
-    }
-    tx.sync(s);
-    std::cout<<"RUN mode="<<mode<<" seed="<<seed<<" result="<<(s.won()?"WON":s.army().empty()?"ARMY LOST":"INCOMPLETE")<<" day="<<s.day()<<" power="<<int(s.power(s.army()))<<" approach="<<s.departureRoute()<<" objective="<<objective<<"/"<<plan.size()<<"\n";
-    if(s.won()) std::cout<<"OUTCOME "<<s.scenario().outcome().dump()<<"\n";
-    return s.won()?0:1;
+    std::cerr<<"usage: demo_bot <repo_root> campaign <campaign.json> <thorough|hasty> <seed> [--transcript] [--choose <choiceId>=<optionId> ...]\n";
+    return 2;
 }

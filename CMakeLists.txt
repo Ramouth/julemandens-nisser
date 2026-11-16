@@ -47,6 +47,10 @@ set(SOURCES
     src/castle/CastleState.cpp
     src/combat/CombatAI.cpp
     src/combat/CombatEngine.cpp
+    src/combat/Ability.cpp
+    src/combat/ArmySpec.cpp
+    src/combat/Skirmish.cpp
+    src/combat/BattleLab.cpp
     src/combat/CombatLayout.cpp
     src/combat/CombatRenderer.cpp
     src/combat/CombatState.cpp
@@ -114,11 +118,13 @@ add_executable(raids_tests
     tests/test_session.cpp
     tests/test_worldbuilder.cpp
     tests/test_adventure_session.cpp
+    tests/test_sides.cpp
+    tests/test_rosters.cpp
+    tests/test_versus.cpp
     tests/test_adventure_sites.cpp
     tests/test_campaign.cpp
     tests/test_story_objectives.cpp
     tests/test_chapter_rules.cpp
-    tests/test_level_one.cpp
     tests/test_tactics.cpp
     tests/test_town_buildings.cpp
     tests/test_hero_equipment.cpp
@@ -127,6 +133,9 @@ add_executable(raids_tests
     tests/test_party_limits.cpp
     tests/test_combat_tips.cpp
     tests/test_regalia.cpp
+    tests/test_determinism.cpp
+    tests/test_abilities.cpp
+    tests/test_skirmish.cpp
     src/adventure/AdventureSession.cpp
     src/adventure/Scenario.cpp
     src/adventure/Condition.cpp
@@ -142,6 +151,10 @@ add_executable(raids_tests
     src/render/RenderOffsets.cpp
     src/combat/CombatAI.cpp
     src/combat/CombatEngine.cpp
+    src/combat/Ability.cpp
+    src/combat/ArmySpec.cpp
+    src/combat/Skirmish.cpp
+    src/combat/BattleLab.cpp
     src/combat/CombatLayout.cpp
     src/combat/CombatTips.cpp
     src/core/ResourceManager.cpp

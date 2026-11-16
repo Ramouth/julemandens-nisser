@@ -16,12 +16,16 @@
  * buildings   : built buildingIds (data/buildings.json) — dwellings gate
  *               recruiting, halls pay income, forts raise growth.
  * builtOnDay  : the day this town last built (one building per day).
+ * roster      : the faction whose town this became when a side first held it on
+ *               a map of several sides; "" = the map's or its owner's
+ *               (AdventureSession::townRoster()).
  */
 struct TownState {
     std::unordered_map<std::string, int> recruitPool;  // unitId → count
     std::set<std::string>                buildings;    // buildingIds
     int                                  builtOnDay = 0;
     std::string                          lastBuilt;    // what went up on builtOnDay
+    std::string                          roster;       // settled by its first side, "" = not settled
 };
 
 using TownStateMap = std::unordered_map<HexCoord, TownState>;

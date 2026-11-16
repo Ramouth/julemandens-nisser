@@ -70,7 +70,7 @@ struct MapObjectDef {
     ObjType     type      = ObjType::Town;
     std::string name;
     int         factionId = 0;  // starting owner (0=neutral, 1=player, 2+=AI)
-    std::string kind;           // subtype: pile resource, mill kind, dwelling unit id
+    std::string kind;           // subtype: pile resource, mill kind, dwelling unit id, town roster
 
     // Convenience
     std::string_view typeName() const noexcept { return objTypeName(type); }

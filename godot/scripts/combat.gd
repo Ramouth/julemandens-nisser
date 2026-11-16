@@ -27,12 +27,42 @@ var initiative: HBoxContainer
 var status: RichTextLabel
 ## Red line at the top of the board: which companions the enemy can reach.
 var warning: RichTextLabel
+var _warning_back: ColorRect
+## The status line's height: one line at its usual size, two when the text is long.
+const STATUS_ROOM := 38.0
+## The warning's height: one line, or two small ones over the top of the field.
+const WARNING_LINE := 24.0
+const WARNING_ROOM := 40.0
 var inspection: RichTextLabel
 var log_view: RichTextLabel
 var defend: Button
-var curse_button: Button
-var _curse_mode := false
+const DEFEND_TEXT := "Defend · D   (+25% defence until its next turn)"
+## One button per active ability of the stack whose turn it is (state.active_abilities).
+var _ability_box: HBoxContainer
+## The ability being aimed ("" when none): its legal hexes are lit and a click on one uses it.
+var _ability_id := ""
+## Pointer over an ability button: the status line explains it (and why it cannot be used).
+var _ability_hover := ""
+## What each side is called in the turn line, the inspector and the result.
+## A skirmish names them ("Player 1", "Player 2", "The AI").
+var side_names := {"player": "Your army", "enemy": "The enemy"}
+## The button that closes the battle once it is over.
+var return_text := "Return to the desert"
+## Hotseat: covers the field while the screen passes between the two players' deployments.
+var handover: Control
+var _handover_label: Label
+var _handover_shown_for := ""
+## Hotseat: an auto-battle tick made mid-animation, applied when it ends (-1 none, 0 off, 1 on).
+var _auto_wish := -1
 var retreat: Button
+## The key to the board's colours and marks, under the buttons: only the lines
+## that apply to what is on the board now.
+var legend: RichTextLabel
+## After the battle the turn-order band says what each side lost.
+var _band_note: Label
+var _handover_shade: ColorRect
+## A skirmish swaps the deployment help in the log for the battle help when the fight starts.
+var _battle_help_due := false
 var auto_button: CheckButton
 var return_button: Button
 var confirm_retreat: ConfirmationDialog
@@ -107,8 +137,11 @@ func _ready() -> void:
     turn_label = _label(Vector2(600, 18), Vector2(640, 30), 18)
     turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     order_caption = _label(Vector2(40, 54), Vector2(1200, 20), 12)
-    order_caption.text = "TURN ORDER · Speed + d6, highest total first · Your army wins ties · Same-side ties keep army order"
+    order_caption.text = "TURN ORDER · Speed + d6, highest total first · Ties between the armies go by coin and change hands each round · Same-side ties keep army order"
     order_caption.add_theme_color_override("font_color", DIM)
+    _band_note = _label(Vector2(40, 82), Vector2(1200, 60), 17)
+    _band_note.name = "BandNote"
+    _band_note.hide()
     initiative = HBoxContainer.new()
     initiative.position = Vector2(40, 74)
     initiative.size = Vector2(1200, 74)
@@ -122,15 +155,29 @@ func _ready() -> void:
     board.cell_right_clicked.connect(_cell_right_clicked)
     board.cell_hovered.connect(_cell_hovered)
     board.pointer_moved.connect(_pointer_moved)
-    status = _rich(Vector2(36, 630), Vector2(730, 28), 15)
+    status = _rich(Vector2(36, 623), Vector2(730, STATUS_ROOM), 15)
+    status.name = "Status"
     status.scroll_active = false
+    # Behind a warning of two lines, so it reads over the top row of the field.
+    _warning_back = ColorRect.new()
+    _warning_back.color = Color(0.098, 0.086, 0.063, 0.88)
+    _warning_back.position = Vector2(28, 162)
+    _warning_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _warning_back.hide()
+    add_child(_warning_back)
     warning = _rich(Vector2(36, 164), Vector2(730, 24), 14)
+    warning.name = "Warning"
     warning.scroll_active = false
-    inspection = _rich(Vector2(826, 170), Vector2(415, 262), 16)
+    inspection = _rich(Vector2(826, 168), Vector2(418, 284), 16)
     inspection.scroll_active = false
-    curse_button = _button("Binding Thread · C", Vector2(830, 392), _toggle_curse)
-    curse_button.hide()
-    defend = _button("Defend · D   (+25% defence until its next turn)", Vector2(830, 440), _defend)
+    _ability_box = HBoxContainer.new()
+    _ability_box.name = "Abilities"
+    _ability_box.position = Vector2(830, 458)   # one row with Defend, which narrows to make room
+    _ability_box.size = Vector2(266, 46)
+    _ability_box.add_theme_constant_override("separation", 6)
+    add_child(_ability_box)
+    _ability_box.hide()
+    defend = _button(DEFEND_TEXT, Vector2(830, 458), _defend)
     defend.mouse_entered.connect(func():
         _defend_hover = true
         _update_status())
@@ -164,20 +211,23 @@ func _ready() -> void:
     skip_orders_button = _button("Skip skill · Use the dice order", Vector2(830, 392), _skip_orders)
     skip_orders_button.size.y = 36
     skip_orders_button.hide()
-    begin_button = _button("Begin the battle · Enter", Vector2(830, 440), give_orders)
+    begin_button = _button("Begin the battle · Enter", Vector2(830, 458), give_orders)
     begin_button.hide()
-    retreat = _button("Retreat…", Vector2(830, 494), func(): confirm_retreat.popup_centered())
+    retreat = _button("Retreat…", Vector2(830, 510), func(): confirm_retreat.popup_centered())
+    retreat.size = Vector2(190, 36)
     auto_button = CheckButton.new()
-    auto_button.text = "Auto-battle (AI commands your stacks)"
-    auto_button.position = Vector2(830, 548)
-    auto_button.size = Vector2(400, 40)
+    auto_button.text = "Auto-battle"
+    auto_button.position = Vector2(1030, 510)
+    auto_button.size = Vector2(200, 36)
+    auto_button.clip_text = true
+    auto_button.add_theme_font_size_override("font_size", 14)
     auto_button.add_theme_color_override("font_color", TEXT)
-    auto_button.toggled.connect(func(enabled: bool):
-        auto_battle = enabled
-        _refresh()
-        _schedule_ai())
+    auto_button.toggled.connect(_auto_toggled)
     add_child(auto_button)
-    return_button = _button("Return to the desert", Vector2(830, 598), _return)
+    legend = _rich(Vector2(826, 550), Vector2(420, 110), 12)
+    legend.name = "Legend"
+    legend.scroll_active = false
+    return_button = _button(return_text, Vector2(830, 458), _return)
     return_button.hide()
     log_view = _rich(Vector2(40, 676), Vector2(1200, 108), 15)
     log_view.scroll_following = true
@@ -211,6 +261,7 @@ func _ready() -> void:
     skip_orders_button.size = Vector2(380, 48)
     _marshal_panel.hide()
     _build_tip_panel()
+    _build_handover()
     get_viewport().size_changed.connect(_resize)
     _resize()
 
@@ -222,11 +273,15 @@ func _fit_board() -> void:
     board.size = natural
     board.scale = Vector2.ONE * fit
     board.position = Vector2(28, 162) + (Vector2(750, 450) - natural * fit) / 2.0
+    board.set_mark_scale(clampf(1.0 / fit, 1.0, 1.25))   # chips stay readable on a field scaled down to fit
 
 func _resize() -> void:
     var viewport_size := get_viewport_rect().size
     scale = Vector2.ONE * minf(viewport_size.x / 1280.0, viewport_size.y / 800.0)
     position = (viewport_size - size * scale) / 2.0
+    if _handover_shade != null:   # the cover hides the whole window, not only the 1280 x 800 page
+        _handover_shade.position = -position / scale
+        _handover_shade.size = viewport_size / scale
 
 func _label(at: Vector2, dimensions: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -256,6 +311,12 @@ func _button(text: String, at: Vector2, action: Callable) -> Button:
     button.text = text
     button.position = at
     button.size = Vector2(400, 46)
+    _style_button(button)
+    button.pressed.connect(action)
+    add_child(button)
+    return button
+
+func _style_button(button: Button) -> void:
     var style := StyleBoxFlat.new()
     style.bg_color = Color("392b1c")
     style.border_color = Color("806037")
@@ -265,9 +326,6 @@ func _button(text: String, at: Vector2, action: Callable) -> Button:
     hover.bg_color = Color("51402b")
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_color_override("font_color", TEXT)
-    button.pressed.connect(action)
-    add_child(button)
-    return button
 
 func _panel(rect: Rect2) -> void:
     var panel := Panel.new()
@@ -294,15 +352,85 @@ func begin(army: Array, encounter: Dictionary, title: String) -> bool:
     _set_state(reply.state)
     board.sync(state)
     _fit_board()
-    _log("Each stack rolls d6 once per battle. Speed + roll sets initiative; your army wins total ties. Same-side ties keep army order. Marshal opening orders apply only in round one.", GOLD)
+    _log("Each stack rolls d6 once per battle. Speed + roll sets initiative. %s. Same-side ties keep army order. Marshal opening orders apply only in round one." % _ties_text(), GOLD)
     _log("Click an enemy to walk up and strike it in one turn — where your cursor sits around the target picks the side you attack from (strike opposite an ally to PIN: +50%, no retaliation). Clicking a green hex only moves. Archers shoot anyone, with no retaliation, but a stack in the line of fire halves the shot, and an archer with an enemy next to it cannot shoot: it must fight hand to hand, at half damage. Companions (gold ring) hit hard and fall fast: their aura shields nearby troops, and a stack beside them takes half of every melee blow.", DIM)
     _consume(reply)
     return true
 
+## A battle skirmish (UmmCombat.skirmish_start): two bought armies on a symmetric
+## field, against the AI or a second player on this screen. `options` is the
+## bridge's {layout, seed?, control, swap_sides, budget}; the engine checks both
+## armies against the budget and its refusal comes back as last_error.
+var last_error := ""
+func begin_skirmish(first: Array, second: Array, options: Dictionary, title: String) -> bool:
+    heading.text = title.to_upper()
+    if not ClassDB.class_exists("UmmCombat"):
+        last_error = "Native combat is missing. Run scripts/build_godot_combat.sh and restart Godot."
+        _log(last_error)
+        return false
+    bridge = ClassDB.instantiate("UmmCombat")
+    var reply := _decode_reply(bridge.skirmish_start(ProjectSettings.globalize_path(data_dir), JSON.stringify(first), JSON.stringify(second), JSON.stringify(options)))
+    if not reply.get("ok", false):
+        last_error = str(reply.get("error", "Could not start the skirmish."))
+        _log(last_error, FOE)
+        return false
+    _set_state(reply.state)
+    board.sync(state)
+    _fit_board()
+    retreat.text = "Concede the battle…"
+    confirm_retreat.title = "Concede the battle?"
+    confirm_retreat.dialog_text = "The side whose turn it is gives up the field, and the other side wins."
+    _log("Before the battle each side places its stacks in its own deployment zone, the hexes inside the gold border: click a stack, then a hex of the zone. Finish placement (Enter) when done.", GOLD)
+    _battle_help_due = true
+    _consume(reply)
+    return true
+
+## The fight has started: the deployment help leaves the log and the battle help takes its place.
+func _log_battle_help() -> void:
+    _battle_help_due = false
+    log_view.clear()
+    _log("The battle begins. Click an enemy to walk up and strike it, a green hex to move, D to defend. A special character's abilities are the buttons on the right (keys 1, 2, 3): press one, then click a lit hex. Point at a button to read what it does and why it may be unavailable.", DIM)
+    if _hotseat(): _log("Two players share this screen. The turn line (top right) names whose stack acts; orders go to that side only.", DIM)
+
+## Who acts first when a stack of each army has the same initiative, from the engine's state.ties.
+func _ties_text() -> String:
+    var ties: Dictionary = state.get("ties", {}) if state.get("ties") is Dictionary else {}
+    if not ties.has("this_round"): return "Ties between the armies go by coin and change hands each round"
+    return "Ties between the armies: %s acts first this round, %s next round" % [_mid(_side_name(str(ties.this_round))), _mid(_side_name(str(ties.get("next_round", ""))))]
+
+## A side's name inside a sentence: "the enemy", "your army", "Player 1".
+func _mid(text: String) -> String:
+    return text.substr(0, 1).to_lower() + text.substr(1) if text.begins_with("The ") or text.begins_with("Your ") else text
+
+func _hotseat() -> bool:
+    return bool(state.get("hotseat", false))
+
+## The side that gives orders now: "player" against the AI; in a hotseat battle
+## whoever deploys, or whoever's stack acts.
+func _side() -> String:
+    if not _hotseat(): return "player"
+    if _deploying(): return str(state.get("deploying_side", "player"))
+    return str(state.get("actions_side", "player"))
+
+## What every order carries as its `side` ("" against the AI: the engine's default).
+func _order_side() -> String:
+    return _side() if _hotseat() else ""
+
+## The stack belongs to the side giving orders now.
+func _mine(unit: Dictionary) -> bool:
+    return str(unit.get("side", "player" if unit.get("player", false) else "enemy")) == _side()
+
+## A human orders the active stack now (against the AI: the player's turn).
+func _human_turn() -> bool:
+    return bool(state.get("human_turn", false)) if _hotseat() else bool(state.get("player_turn", false))
+
+func _side_name(side: String) -> String:
+    return str(side_names.get(side, side))
+
 func issue(action: String, cell := Vector2i.ZERO, from := Vector2i.ZERO) -> bool:
     if busy or state.is_empty() or state.result != "ongoing": return false
-    if _reckless_turn() and action in ["move", "attack", "strike", "defend", "curse"]: return _refuse_reckless()
-    var raw: String = bridge.strike(cell.x, cell.y, from.x, from.y) if action == "strike" else bridge.act(action, cell.x, cell.y)
+    if _reckless_turn() and action in ["move", "attack", "strike", "defend"]: return _refuse_reckless()
+    var raw: String = bridge.strike(cell.x, cell.y, from.x, from.y, _order_side()) if action == "strike" else bridge.act(action, cell.x, cell.y, _order_side())
     var reply := _decode_reply(raw)
     if not reply.get("ok", false):
         _log(str(reply.get("error", "Action rejected.")), FOE)
@@ -315,7 +443,7 @@ func issue(action: String, cell := Vector2i.ZERO, from := Vector2i.ZERO) -> bool
 func issue_route(action: String, route: Array, cell := Vector2i.ZERO) -> bool:
     if busy or state.is_empty() or state.result != "ongoing": return false
     if _reckless_turn(): return _refuse_reckless()
-    var reply := _decode_reply(bridge.route(action, JSON.stringify(route), cell.x, cell.y))
+    var reply := _decode_reply(bridge.route(action, JSON.stringify(route), cell.x, cell.y, _order_side()))
     if not reply.get("ok", false):
         _log(str(reply.get("error", "Route rejected.")), FOE)
         return false
@@ -328,7 +456,7 @@ func _decode_reply(raw: String) -> Dictionary:
     if reply.get("ok", false):
         # Godot's JSON parser makes every number a float. Array equality is
         # type-sensitive, so normalize hex coordinates at this boundary.
-        var cells: Array = reply.state.reachable + reply.state.attackable + reply.state.get("curse_targets", []) + reply.state.get("curse_range", []) \
+        var cells: Array = reply.state.reachable + reply.state.attackable \
             + reply.state.get("deploy_zone", []) + reply.state.get("fieldwork_zone", []) + reply.state.get("attackable_obstacles", [])
         for obstacle in reply.state.get("obstacles", []): cells.append(obstacle.cell)
         for preview in reply.state.get("obstacle_previews", []):
@@ -339,6 +467,7 @@ func _decode_reply(raw: String) -> Dictionary:
                 cells.append_array(option.path)
         for event in reply.get("events", []):
             if event.has("cell"): cells.append(event.cell)
+        for ability in reply.state.get("active_abilities", []): cells.append_array(ability.get("targets", []))
         for entry in reply.state.get("reaction_fire", []): cells.append(entry.cell)
         for unit in reply.state.units: cells.append(unit.cell)
         for work in reply.state.get("fieldworks", []): cells.append(work.cell)
@@ -360,11 +489,12 @@ func _set_state(next: Dictionary) -> void:
 
 func _consume(reply: Dictionary) -> void:
     busy = true
-    _curse_mode = false
-    board.curse_mode = false
+    _ability_id = ""
+    board.ability_mode = false
     board.set_hover("", "")
     _refresh()
     var strike := {}   # the attack event whose damage comes next
+    var cast := {}     # the ability event whose shoves, statuses and obstacles come next
     _mad_key = str(state.get("active", "")) if state.get("mad_turn", false) else ""
     var exchanges := _due_exchanges(reply)
     var said := 0           # exchanges played so far
@@ -388,10 +518,24 @@ func _consume(reply: Dictionary) -> void:
                 _mad_key = event.unit
                 var side := "Your" if units.has(event.unit) and units[event.unit].player else "The enemy's"
                 _log("%s %s HAS GONE MAD from a rabid bite: it takes no orders this turn and attacks the nearest stack, friend or foe." % [side, _unit_label(event.unit)], MAD)
+            "ability":
+                cast = event
+                _log_ability(event)
+            "status": _log("%s is under %s for %d turn%s." % [_unit_label(event.unit), str(event.get("ability_name", "an effect")), int(event.get("turns", 0)), "" if int(event.get("turns", 0)) == 1 else "s"], DIM, event.unit)
+            "shove": _log_shove(event, cast)
+            "obstacle_placed": _log("A %s now stands on the field: it blocks the hex until it is broken or removed." % str(event.get("kind", "obstacle")).replace("_", " "), DIM)
+            "obstacle_cleared":
+                var piece := str(event.get("kind", "obstacle")).replace("_", " ")
+                if units.has(str(cast.get("unit", ""))): _log("%s removes the %s with %s: the hex is open." % [_unit_label(cast.unit), piece, str(cast.get("ability_name", "an ability"))], TEXT, cast.unit)
+                else: _log("The %s is removed: the hex is open." % piece, DIM)
             "curse": _log("%s casts Binding Thread on %s: d6 = %d — %s." % [_unit_name(event.unit), _unit_name(event.target), int(event.roll), ("Bound and slowed" if event.get("slows", false) else "Weakened") if int(event.roll) >= 3 else "Resisted"], GOLD, event.target)
-            "attack": strike = event
+            "attack":
+                strike = event
+                cast = {}   # what follows is the blow's doing, not an earlier ability's
             "damage": _log_damage(event, strike)
-            "obstacle_attack": strike = event
+            "obstacle_attack":
+                strike = event
+                cast = {}
             "obstacle_damage": _log_obstacle_damage(event, strike)
             "move": _log("%s moves." % _unit_label(event.unit), DIM, event.unit)
             "defend": _log("%s defends: +25%% defence until its next turn (the stance carries into the next round)." % _unit_label(event.unit), DIM, event.unit)
@@ -408,9 +552,11 @@ func _consume(reply: Dictionary) -> void:
         _log("Combat synchronization failed. Orders remain locked.", FOE)
         return
     busy = false
+    if _battle_help_due and not _deploying() and state.result == "ongoing": _log_battle_help()
     if state.get("round", 1) > _last_round and state.result == "ongoing":
         _last_round = state.round
         _log("— Round %d —" % _last_round, GOLD)
+    _sync_hotseat()
     _refresh()
     if state.result != "ongoing":
         auto_battle = false
@@ -419,13 +565,46 @@ func _consume(reply: Dictionary) -> void:
     else:
         _schedule_ai()
 
+## "Tarian (level 2) uses Far Shield on Woad Runners ×10." / "... : rolls 2 — it fails."
+func _log_ability(event: Dictionary) -> void:
+    var text := "%s uses %s" % [_unit_label(event.unit), str(event.get("ability_name", event.get("ability", "an ability")))]
+    var target := str(event.get("target", ""))
+    if units.has(target) and target != event.unit: text += " on " + _unit_label(target)
+    var roll := int(event.get("roll", 0))
+    if roll > 0: text += ": rolls %d — %s" % [roll, "it takes hold" if event.get("success", true) else "it fails"]
+    elif not event.get("success", true): text += " — it fails"
+    _log(text + ".", GOLD, event.unit)
+
+## "Levy Spearman ×30 is dragged 2 hexes closer." / "… is called 2 hexes back toward Promachos (its own side)."
+func _log_shove(event: Dictionary, cast: Dictionary) -> void:
+    var hexes: int = event.get("path", []).size()
+    var far := "%d hex%s" % [hexes, "" if hexes == 1 else "es"]
+    var caster := str(cast.get("unit", ""))
+    var own: bool = units.has(caster) and units.has(event.unit) and caster != event.unit and units[caster].player == units[event.unit].player
+    var text := ""
+    if own and event.get("pull", false): text = "%s is called %s back toward %s, on its own side" % [_unit_label(event.unit), far, _unit_name(caster)]
+    elif own: text = "%s is moved %s by %s, on its own side" % [_unit_label(event.unit), far, _unit_name(caster)]
+    elif event.get("pull", false): text = "%s is dragged closer %s" % [_unit_label(event.unit), far]
+    else: text = "%s is thrown back %s" % [_unit_label(event.unit), far]
+    if hexes == 0: text = "%s does not move: the way is blocked" % _unit_label(event.unit)
+    elif event.get("stopped_short", false): text += " and stops short: the way is blocked"
+    _log(text + ".", TEXT, event.unit)
+
 func _log_damage(event: Dictionary, strike: Dictionary) -> void:
     var victim: String = event.unit
     var kills := int(event.get("kills", 0))
     var left := int(event.get("remaining", 0))
     var outcome := "%d damage" % event.damage
-    if kills > 0: outcome += ", %d slain" % kills
-    outcome += " — stack destroyed" if left == 0 else " (%d left)" % left
+    if units.has(victim) and units[victim].get("companion", false):
+        # One figure with a health number: it is hurt or it falls, it is not "1 slain (1 left)".
+        # The health is the one on its badge on the field, which the board counts down blow by blow.
+        var health: int = board.shown_hp(victim) - int(event.damage)
+        if left == 0: outcome += " — %s falls" % units[victim].name
+        elif health > 0: outcome += " — %s is down to %d health" % [units[victim].name, health]
+        else: outcome += " — %s still stands" % units[victim].name
+    else:
+        if kills > 0: outcome += ", %d slain" % kills
+        outcome += " — stack destroyed" if left == 0 else " (%d left)" % left
     if event.get("bodyguard", false) and not strike.is_empty():
         _log("   » %s steps in front of %s and takes %s." % [_unit_label(victim), _unit_name(strike.target), outcome], TEXT, victim)
     elif strike.is_empty() or strike.target != victim:
@@ -477,19 +656,30 @@ func _unit_label(key: String) -> String:
     if units[key].get("companion", false): return "%s (level %d)" % [units[key].name, int(units[key].level)]
     return "%s ×%d" % [units[key].name, units[key].count]
 
-## "Ushari can be reached by Brigands ×12, Grey Wolves ×8" for every exposed companion.
-func _companion_warnings() -> String:
-    var lines: Array[String] = []
+## The warning for every exposed companion, longest wording first:
+## "Ushari is exposed to Brigands ×12, Grey Wolves ×8", then "Ushari is exposed
+## to 2 enemy stacks", then the names alone. [] when nobody is exposed.
+func _companion_warnings() -> Array:
+    var full: Array[String] = []
+    var counted: Array[String] = []
+    var exposed: Array[String] = []
     for unit in state.get("units", []):
-        if not unit.player or not unit.get("companion", false) or int(unit.count) <= 0: continue
+        if not _mine(unit) or not unit.get("companion", false) or int(unit.count) <= 0 or unit.get("hidden", false): continue
         var threats: Array = unit.get("threats", [])
         if threats.is_empty(): continue
         var names: Array[String] = []
         for key in threats: names.append(_unit_label(key))
         var guard := "" if str(unit.get("bodyguard", "")).is_empty() else " (a bodyguard takes half of melee blows)"
-        lines.append("%s is exposed to %s%s" % [unit.name, ", ".join(names), guard])
-    if lines.is_empty(): return ""
-    return "[color=#%s]⚠ %s.[/color]" % [Board.DANGER_COLOR.to_html(false), "; ".join(lines)]
+        full.append("%s is exposed to %s%s" % [unit.name, ", ".join(names), guard])
+        counted.append("%s is exposed to %d enemy stack%s%s" % [unit.name, threats.size(), "" if threats.size() == 1 else "s", " (has a bodyguard)" if not guard.is_empty() else ""])
+        exposed.append(str(unit.name))
+    if full.is_empty(): return []
+    var out: Array = []
+    var red := Board.DANGER_COLOR.to_html(false)
+    for wording in ["; ".join(full), "; ".join(counted), "Exposed to enemy stacks: %s" % ", ".join(exposed),
+            "%d of your characters are exposed to enemy stacks" % exposed.size()]:
+        out.append("[color=#%s]⚠ %s.[/color]" % [red, wording])
+    return out
 
 func _refresh() -> void:
     # No move range while orders are given, nor on a reckless stack's own turn.
@@ -499,8 +689,16 @@ func _refresh() -> void:
     if ongoing:
         var player_turn: bool = state.get("player_turn", false)
         var whose := "YOUR TURN" if player_turn and not auto_battle else ("AUTO-BATTLE" if player_turn else "ENEMY TURN")
+        if _hotseat():
+            # Two humans: name the side whose stack acts, so the right player takes the mouse.
+            player_turn = str(state.get("active_side", "player")) == "player"
+            whose = "%s'S TURN%s" % [_side_name(str(state.get("active_side", "player"))).to_upper(), " (AUTO-BATTLE)" if auto_battle else ""]
+        elif state.get("skirmish") != null and not player_turn: whose = "%s'S TURN" % _side_name("enemy").to_upper()
         if busy: whose = "resolving…"
-        if _deploying():
+        if _deploying() and _hotseat():
+            turn_label.text = "BEFORE BATTLE  ·  %s DEPLOYS" % _side_name(_side()).to_upper()
+            turn_label.add_theme_color_override("font_color", FRIEND if _side() == "player" else FOE)
+        elif _deploying():
             turn_label.text = "BEFORE BATTLE  ·  DEPLOY" + ("  ·  AMBUSH: ENEMY MOVES FIRST" if state.get("enemy_first", false) else "")
             turn_label.add_theme_color_override("font_color", FOE if state.get("enemy_first", false) else GOLD)
         elif _opening() > 0:
@@ -515,25 +713,19 @@ func _refresh() -> void:
         else:
             turn_label.text = "ROUND %d   ·   %s   ·   %s" % [state.get("round", 1), _unit_label(state.get("active", "")), whose]
             turn_label.add_theme_color_override("font_color", FRIEND if player_turn else FOE)
-    var caster: Dictionary = units.get(state.get("active", ""), {})
-    curse_button.visible = ongoing and "binding_thread" in caster.get("abilities", []) and _opening() == 0 and not _deploying()
-    curse_button.disabled = busy or auto_battle or not state.get("player_turn", false) or _reckless_turn() or caster.get("engaged", false) or state.get("curse_targets", []).is_empty()
-    curse_button.text = "Cancel Binding Thread · Esc" if _curse_mode else "Binding Thread · C"
-    curse_button.tooltip_text = "Range: 4 hexes. Roll d6, succeeds on 3+. Weakens attacks for two turns. At level 3 it also slows. Replaces your attack; adjacent enemies prevent casting."
-    inspection.size.y = 212 if curse_button.visible else 262
-    inspection.scroll_active = true
-    if curse_button.disabled: _curse_mode = false
-    board.curse_mode = _curse_mode
+    _build_abilities()
     _build_initiative()
-    defend.disabled = busy or auto_battle or not state.get("player_turn", false) or not ongoing or _reckless_turn()
+    defend.disabled = busy or auto_battle or not _human_turn() or not ongoing or _reckless_turn()
     begin_button.visible = (_opening() > 0 or _deploying()) and ongoing
     var choosing := _opening() > 0 and not _deploying() and ongoing
     _marshal_panel.visible = choosing
     var button_parent: Node = _marshal_panel if choosing else self
     if begin_button.get_parent() != button_parent: begin_button.reparent(button_parent)
-    begin_button.position = Vector2(660, 684) if choosing else Vector2(830, 440)
+    begin_button.position = Vector2(660, 684) if choosing else Vector2(830, 458)
     begin_button.size = Vector2(380, 48) if choosing else Vector2(400, 46)
-    begin_button.text = "Finish placement · start the battle · Enter" if _deploying() else ("Pick your starter above" if _orders.is_empty() else "Begin with %s · Enter" % _unit_name(_orders[0]))
+    var placed := "Finish placement · start the battle · Enter"
+    if _hotseat() and _side() == "player": placed = "Finish placement · hand over to %s · Enter" % _side_name("enemy")
+    begin_button.text = placed if _deploying() else ("Pick your starter above" if _orders.is_empty() else "Begin with %s · Enter" % _unit_name(_orders[0]))
     _marshal_help.text = "1. Click a troop below to choose who acts first.\n2. Press Begin to enter the battlefield and move on green hexes.\nYour Marshal skill beats every enemy's initiative roll. Choose up to %d." % _opening()
     var chosen_names: Array[String] = []
     for key in _orders: chosen_names.append(_unit_name(key))
@@ -554,13 +746,57 @@ func _refresh() -> void:
         button.text = ("› " if kind == _fieldwork_kind else "") + kind.capitalize() + "  ·  %d / %d placed" % [used, stock]
         button.disabled = busy or stock == 0
         button.tooltip_text = "Blocks movement and all arrows." if kind == "barricade" else "Blocks movement; arrows pass over it."
-    defend.visible = not begin_button.visible
+    # Once the battle is over only the way out is left: no greyed orders above it.
+    defend.visible = not begin_button.visible and ongoing
+    retreat.visible = ongoing
+    auto_button.visible = ongoing
     begin_button.disabled = busy or (_opening() > 0 and not _deploying() and _orders.is_empty())
     retreat.disabled = busy or not ongoing
-    auto_button.disabled = not ongoing or _opening() > 0
-    auto_button.tooltip_text = "Choose or explicitly skip Marshal orders before enabling auto-battle." if _opening() > 0 else "The AI takes control of your stacks."
+    auto_button.disabled = not ongoing or _opening() > 0 or (_hotseat() and _deploying())
+    auto_button.tooltip_text = "Choose or explicitly skip Marshal orders before enabling auto-battle." if _opening() > 0 else "Auto-battle: the AI commands your stacks until you untick it."
+    if _hotseat():
+        auto_button.text = "Auto · %s" % _side_name(_side())
+        auto_button.tooltip_text = "Each player places their own stacks first." if _deploying() else "Auto-battle: the AI commands this side's stacks. Applies to the side whose turn it is now; the other side keeps its own setting."
     _update_inspection()
+    _update_legend()
     _update_status()
+
+## The key under the buttons: what the colours and marks now on the board mean.
+func _update_legend() -> void:
+    var ongoing: bool = state.get("result", "") == "ongoing"
+    legend.visible = ongoing and not (_opening() > 0 and not _deploying())
+    if not legend.visible: return
+    var lines: Array[String] = []
+    var gold := GOLD.to_html(false)
+    if _deploying():
+        lines.append("[color=#%s]Gold border, a dot on each hex[/color] = your deployment zone: your stacks may stand only there." % gold)
+        if _fieldwork_total() > 0: lines.append("[color=#b9b27c]Ochre hexes[/color] = where barricades and stakes may be built.")
+        if _hotseat(): lines.append("The other army is not shown until both sides have placed theirs.")
+        elif state.get("skirmish") != null: lines.append("%s's army already stands where it will start." % _side_name("enemy"))
+        legend.text = "\n".join(lines)
+        return
+    if not _ability_id.is_empty():
+        lines.append("[color=#d79be6]Pink hexes[/color] = where %s may be used." % str(_active_ability(_ability_id).get("name", "the ability")))
+    else:
+        lines.append("[color=#8fd6a0]Green[/color] = the acting stack can walk there · [color=#e0735a]red[/color] = can attack")
+    var kinds := {}
+    var guarded := false
+    var chipped := false
+    for unit in state.get("units", []):
+        if int(unit.count) <= 0 or unit.get("hidden", false): continue
+        for area in Board.aura_areas(unit): kinds[area.kind] = true
+        guarded = guarded or not str(unit.get("bodyguard", "")).is_empty()
+        chipped = chipped or not Board.effect_chips(unit).is_empty()
+    if not kinds.is_empty():
+        var words: Array[String] = []
+        for kind in ["defence", "attack", "speed", "hinder"]:
+            if kinds.has(kind): words.append("[color=#%s]%s[/color]" % [Board.AURA_COLORS[kind].to_html(false), Board.AURA_WORDS[kind]])
+        lines.append("Outlined area = an aura's reach: %s" % " · ".join(words))
+    if guarded:
+        lines.append("[color=#%s]Gold shield[/color] = bodyguard: takes half the melee blows aimed at the character beside it" % gold)
+    if chipped:
+        lines.append("Chips: D defence · A attack · S speed · M moves · %% damage, [color=#%s]+ raised[/color] [color=#%s]− lowered[/color] (point at a stack for numbers)" % [Board.BONUS_COLOR.to_html(false), Board.PENALTY_COLOR.to_html(false)])
+    legend.text = "\n".join(lines)
 
 # ── Turn order bar ────────────────────────────────────────────────────────────
 
@@ -568,16 +804,30 @@ func _build_initiative() -> void:
     for child in initiative.get_children():
         initiative.remove_child(child)
         child.queue_free()
-    if state.get("result", "") != "ongoing": return
+    _band_note.visible = state.get("result", "") != "ongoing" and not state.is_empty()
+    if _band_note.visible:
+        # No turns left to show: the band says what the battle cost each side.
+        order_caption.text = "THE BATTLE IS OVER · what it cost"
+        var costs: Array[String] = []
+        for side in ["player", "enemy"]:
+            var record: Dictionary = state.get("battle", {}).get("sides", {}).get(side, {})
+            if record.is_empty(): continue
+            var cost := "%s: %d of %d troops lost" % [_side_name(side), int(record.get("troops_lost", 0)), int(record.get("troops", 0))]
+            if int(record.get("characters", 0)) > 0: cost += ", %d of %d special character%s fallen" % [int(record.get("characters_fallen", 0)), int(record.characters), "" if int(record.characters) == 1 else "s"]
+            costs.append(cost)
+        _band_note.text = "\n".join(costs)
+        return
     var slots := 0
     var order: Array = []
     if _opening() > 0: order.append_array(_orders)
     for slot in state.get("initiative", []):
+        if units.get(slot.key, {}).get("hidden", false): continue   # hotseat deployment: the other side's army stays unseen
         if not slot.acted and units.has(slot.key) and slot.key not in order: order.append(slot.key)
     for key in order:
         initiative.add_child(_portrait(key, slots == 0, false, slots + 1))
         slots += 1
-    order_caption.text = ("ROUND 1 PREVIEW · Marshal choices first, then speed + d6" if _opening() > 0 else "TURN ORDER · Speed + d6, highest total first") + " · Your army wins ties · Same-side ties keep army order"
+    order_caption.text = ("ROUND 1 PREVIEW · Marshal choices first, then speed + d6" if _opening() > 0 else "TURN ORDER · Speed + d6, highest total first") \
+        + " · %s · Same-side ties keep army order" % _ties_text()
     var next: Array = state.get("next_round", [])
     if not next.is_empty() and slots < 16:
         var divider := Label.new()
@@ -591,6 +841,7 @@ func _build_initiative() -> void:
         var next_place := 0
         for key in next:
             if slots >= 16: break
+            if units.get(key, {}).get("hidden", false): continue
             next_place += 1
             initiative.add_child(_portrait(key, false, true, next_place))
             slots += 1
@@ -600,7 +851,8 @@ func _portrait(key: String, active: bool, upcoming := false, place := 1) -> Cont
     var frame := Panel.new()
     frame.name = ("Next_" if upcoming else "Turn_") + key
     frame.custom_minimum_size = Vector2(62, 70)
-    frame.tooltip_text = "%s ×%d · %s · Speed %d + d6 %d = initiative %d" % [unit.name, unit.count, "yours" if unit.player else "enemy", unit.speed, int(unit.get("initiative_roll", 0)), int(unit.get("initiative_score", unit.speed))]
+    var who := _unit_label(key) + ((" · " + str(unit.get("style", ""))) if Board.uses_token(unit) else "")
+    frame.tooltip_text = "%s · %s · Speed %d + d6 %d = initiative %d (highest acts first)" % [who, _owner_text(unit) if state.get("skirmish") != null else ("yours" if unit.player else "enemy"), unit.speed, int(unit.get("initiative_roll", 0)), int(unit.get("initiative_score", unit.speed))]
     if unit.get("bitten", false): frame.tooltip_text += "\nBITTEN (rabies): " + BITE_RULE + "."
     if unit.get("reckless", false): frame.tooltip_text += "\nRECKLESS: " + RECKLESS_RULE
     var style := StyleBoxFlat.new()
@@ -609,16 +861,23 @@ func _portrait(key: String, active: bool, upcoming := false, place := 1) -> Cont
     style.set_border_width_all(3 if active else 1)
     frame.add_theme_stylebox_override("panel", style)
     frame.modulate = Color(1, 1, 1, 0.62) if upcoming else Color.WHITE
-    var picture := TextureRect.new()
-    picture.texture = Board.unit_texture(unit.id)
-    picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    picture.position = Vector2(4, 2)
-    picture.size = Vector2(54, 48)
-    picture.flip_h = not unit.player
-    picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    frame.add_child(picture)
+    if Board.uses_token(unit):
+        # A class character: the same token as on the board (side colour, name letters, style mark).
+        var token := Board.make_token(unit)
+        token.position = Vector2(31, 27)
+        token.scale = Vector2.ONE * 0.84
+        frame.add_child(token)
+    else:
+        var picture := TextureRect.new()
+        picture.texture = Board.unit_texture(unit.id)
+        picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+        picture.position = Vector2(4, 2)
+        picture.size = Vector2(54, 48)
+        picture.flip_h = not unit.player
+        picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        frame.add_child(picture)
     var count := Label.new()
     count.text = "%d+%d=%d" % [int(unit.speed), int(unit.get("initiative_roll", 0)), int(unit.get("initiative_score", unit.speed))]
     count.position = Vector2(0, 48)
@@ -663,23 +922,78 @@ func _portrait(key: String, active: bool, upcoming := false, place := 1) -> Cont
 
 # ── Stack inspection ──────────────────────────────────────────────────────────
 
-func _update_inspection() -> void:
-    if _opening() > 0 and not _deploying():
-        inspection.text = "[color=#f7d580][b]MARSHAL · OPENING ORDERS[/b][/color]\nChoose up to %d friendly stacks below, on the board, or in the turn bar. They act first in your chosen order.\nThis selects who acts; move on green hexes after starting. Round 2 uses the dice order." % _opening()
-        for font in ["normal_font_size", "bold_font_size"]: inspection.add_theme_font_size_override(font, 14)
-        inspection.size.y = 110
+## How tall the unit panel may be: down to the row of ability buttons and Defend.
+func _inspection_room() -> float:
+    return 284.0
+
+## Shows `text` in the unit panel at the largest size (from `largest` down to 12)
+## at which all of it fits; only when even 12 is too much does the panel scroll.
+## Shows in `label` the first of `texts` that fits `room` pixels of height at one
+## of the font `sizes` (largest first; a text is tried at every size before the
+## next, shorter, text). Returns which text it was, or -1 when none fits (the
+## last one then stands at the smallest size).
+func _fit_text(label: RichTextLabel, texts: Array, sizes: Array, room: float) -> int:
+    for index in texts.size():
+        label.text = str(texts[index])
+        for font_size in sizes:
+            for font in ["normal_font_size", "bold_font_size"]: label.add_theme_font_size_override(font, font_size)
+            if label.get_content_height() <= room: return index
+    return -1
+
+## The status line: `text` whole if it fits its two lines, else `brief` (when
+## given), else `text` without its last " · " parts, an ellipsis in their place:
+## it never ends in the middle of a sentence.
+func _show_status(text: String, brief := "") -> void:
+    var texts: Array = [text]
+    if not brief.is_empty(): texts.append(brief)
+    var parts := (brief if not brief.is_empty() else text).split(" · ")
+    for keep in range(parts.size() - 1, 0, -1): texts.append(" · ".join(parts.slice(0, keep)) + " · …")
+    _fit_text(status, texts, [15, 14, 13, 12], STATUS_ROOM)
+    # One line sits in the middle of the strip, two fill it.
+    status.position.y = 623.0 + maxf(0.0, (STATUS_ROOM - status.get_content_height()) / 2.0)
+    status.size.y = STATUS_ROOM
+
+## The warning over the field: every exposed character with the stacks that can
+## reach it, on one line if it fits, on two small ones if not; when even that is
+## too much, how many stacks instead of their names.
+func _show_warning(texts: Array) -> void:
+    warning.size.y = WARNING_LINE
+    _warning_back.hide()
+    if texts.is_empty() or str(texts[0]).is_empty():
+        warning.text = ""
         return
-    for font in ["normal_font_size", "bold_font_size"]: inspection.add_theme_font_size_override(font, 16)
-    inspection.size.y = 262
+    if _fit_text(warning, [texts[0]], [14, 13, 12], WARNING_LINE) == 0: return
+    warning.size.y = WARNING_ROOM
+    _fit_text(warning, texts, [13, 12], WARNING_ROOM)
+    _warning_back.size = Vector2(742, minf(WARNING_ROOM, warning.get_content_height()) + 6.0)
+    _warning_back.show()
+
+func _show_inspection(text: String, largest := 16) -> void:
+    inspection.text = text
+    inspection.scroll_active = false
+    for font_size in range(largest, 11, -1):
+        for font in ["normal_font_size", "bold_font_size"]: inspection.add_theme_font_size_override(font, font_size)
+        if inspection.get_content_height() <= inspection.size.y: return
+    inspection.scroll_active = true
+
+func _update_inspection() -> void:
+    inspection.size.y = _inspection_room()
+    if _opening() > 0 and not _deploying():
+        inspection.size.y = 110
+        _show_inspection("[color=#f7d580][b]MARSHAL · OPENING ORDERS[/b][/color]\nChoose up to %d friendly stacks below, on the board, or in the turn bar. They act first in your chosen order.\nThis selects who acts; move on green hexes after starting. Round 2 uses the dice order." % _opening(), 14)
+        return
     if _deploying():
         var unit: Dictionary = units.get(_hover_key, {})
         if not unit.is_empty() and int(unit.count) > 0:
+            if _fieldwork_total() > 0: inspection.size.y = 168
             _inspect(unit)
             return
-        for font in ["normal_font_size", "bold_font_size"]: inspection.add_theme_font_size_override(font, 14)
         var lines: Array[String] = ["[color=#f7d580][b]DEPLOYMENT[/b][/color]",
-            "Click one of your stacks, then a green hex to stand it there (click another of your stacks to swap them). Right-click or Esc puts it down.",
+            "Your deployment zone is the part of the field inside the gold border. Click one of your stacks, then a hex of the zone to stand it there (click another of your stacks to swap them). Right-click or Esc puts it down.",
             "Finish placement (Enter) starts the battle."]
+        if _hotseat():
+            lines[0] = "[color=#f7d580][b]DEPLOYMENT · %s[/b][/color]" % _side_name(_side()).to_upper()
+            lines[2] = "The other army stays hidden until both sides have placed theirs. " + ("Finish placement (Enter) hands the screen to %s." % _side_name("enemy") if _side() == "player" else "Finish placement (Enter) starts the battle.")
         if state.get("enemy_first", false):
             lines.append("[color=#%s][b]AMBUSH[/b]: the enemy acts first in round one. Keep companions behind your troops.[/color]" % FOE.to_html(false))
         if state.get("obstacles", []).any(func(piece): return not piece.get("fieldwork", false)):
@@ -687,7 +1001,7 @@ func _update_inspection() -> void:
         if _fieldwork_total() > 0:
             lines.append("[color=#f7d580]FIELDWORKS[/color]: choose one below, then click an ochre hex with no stack picked up. Barricades block arrows, stakes only movement. Right-click a piece to recover it.")
             inspection.size.y = 168
-        inspection.text = "\n".join(lines)
+        _show_inspection("\n".join(lines), 14)
         return
     if state.get("result", "") != "ongoing" and not state.is_empty(): return
     for key in [_hover_key, _pinned_key, state.get("active", "")]:
@@ -701,39 +1015,50 @@ func _inspect(unit: Dictionary) -> void:
     var acting := "FIRST TO ACT, unless your orders say otherwise" if _opening() > 0 else ("FIRST TO ACT once the battle starts" if _deploying() else "ACTING NOW")
     var tag := acting if unit.key == state.get("active", "") else ("kept on screen · right-click empty ground to release" if unit.key == _pinned_key else "")
     var companion: bool = unit.get("companion", false)
+    var class_character := not str(unit.get("sc_class", "")).is_empty()
     if companion:
-        lines.append("[font_size=21][b][color=#%s]%s[/color][/b][/font_size]" % [GOLD.to_html(false), unit.name])
-        lines.append("[color=#%s]Companion · level %d%s[/color]" % [DIM.to_html(false), int(unit.level), ("  ·  " + tag) if not tag.is_empty() else ""])
+        # A class character wears its side's colour everywhere; a campaign companion keeps its gold.
+        lines.append("[font_size=21][b][color=#%s]%s[/color][/b][/font_size]" % [(colour if class_character else GOLD).to_html(false), unit.name])
+        var role := "Companion"
+        if class_character:
+            var style := str(unit.get("style", ""))
+            role = "%s · %s" % [_owner_text(unit), style.capitalize() if not style.is_empty() else "Special character"]
+            if Board.STYLE_HELP.has(style): role += " (%s)" % Board.STYLE_HELP[style]
+        lines.append("[color=#%s]%s · level %d%s[/color]" % [DIM.to_html(false), role, int(unit.level), ("  ·  " + tag) if not tag.is_empty() else ""])
         lines.append("Health  %d / %d  ·  one figure: when it falls, it is out of the fight" % [unit.hp, unit.unit_hp])
     else:
         lines.append("[font_size=21][b][color=#%s]%s ×%d[/color][/b][/font_size]" % [colour.to_html(false), unit.name, unit.count])
-        lines.append("[color=#%s]%s%s[/color]" % [DIM.to_html(false), "Your expedition" if unit.player else "Enemy", ("  ·  " + tag) if not tag.is_empty() else ""])
+        lines.append("[color=#%s]%s%s[/color]" % [DIM.to_html(false), _owner_text(unit), ("  ·  " + tag) if not tag.is_empty() else ""])
         lines.append("Health  %d / %d on the top creature  ·  %d total" % [unit.get("hp_left", unit.unit_hp), unit.unit_hp, unit.hp])
     lines.append("Attack %d  ·  Defence %d  ·  Damage %d–%d each" % [unit.attack, unit.defense, unit.get("min_damage", 0), unit.get("max_damage", 0)])
-    lines.append("Speed %d  ·  Moves %d hexes" % [unit.speed, unit.get("move", 0)])
+    lines.append("Speed %d (turn order: higher acts sooner)  ·  Moves %d hexes a turn" % [unit.speed, unit.get("move", 0)])
     if "witch_knife" in unit.get("abilities", []):
         lines.append("Knife: 4–7 physical damage (+1 per level); adjacent targets only.")
-        lines.append("Engaged: cannot cast; use the knife or move away." if unit.get("engaged", false) else "Binding Thread: range 4 · d6 succeeds on 3+ · weakens attacks for two turns.")
     elif unit.ranged and unit.get("engaged", false):
         lines.append("[color=#%s]ENGAGED: an enemy is next to it — it cannot shoot, only fight hand to hand (half damage)[/color]" % FOE.to_html(false))
     elif unit.ranged: lines.append("Ranged  ·  %d / %d shots  ·  no retaliation when shooting  ·  half damage hand to hand" % [unit.shots, unit.get("shots_max", unit.shots)])
     if unit.get("readied_shot", false) and int(unit.get("shots", 0)) > 0:
         lines.append("[color=#%s]Readied shot: fires once a round at an enemy moving closer[/color]" % GOLD.to_html(false))
     elif not unit.ranged: lines.append("Melee  ·  attacks adjacent stacks only")
+    # What the chips on the stack stand for, in numbers.
+    var raised := Board.BONUS_COLOR.to_html(false)
+    if unit.get("defending", false):
+        lines.append("[color=#%s][b]D+[/b] DEFENDING: +25%% defence until its next turn[/color]" % raised)
+    var from_auras := _aura_text(unit)
+    if not from_auras.is_empty():
+        var lowered: bool = "−" in from_auras and not "+" in from_auras
+        lines.append("[color=#%s]From auras nearby: %s[/color]" % [Board.PENALTY_COLOR.to_html(false) if lowered else raised, from_auras])
+    for entry in unit.get("statuses", []):
+        var turns := int(entry.get("turns", 0))
+        lines.append("[color=#%s]%s: %s · %d more turn%s[/color]" % [Board.OTHER_COLOR.to_html(false), str(entry.get("name", entry.get("id", ""))), _modifier_text(entry), turns, "" if turns == 1 else "s"])
     if int(unit.get("aura_radius", 0)) > 0:
-        lines.append("[color=#%s]Aura: stacks within %d hex get +%d defence while %s stands[/color]" % [GOLD.to_html(false), int(unit.aura_radius), int(unit.aura_defense), unit.name])
-    if int(unit.get("aura_bonus", 0)) > 0:
-        lines.append("[color=#%s]+%d defence from a companion's aura[/color]" % [GOLD.to_html(false), int(unit.aura_bonus)])
+        lines.append("[color=#%s]Aura (blue outline): stacks within %d hex get +%d defence while %s stands[/color]" % [GOLD.to_html(false), int(unit.aura_radius), int(unit.aura_defense), unit.name])
+    for ability in unit.get("ability_list", []):
+        lines.append(_ability_line(ability))
     if companion:
         var guard: String = unit.get("bodyguard", "")
-        lines.append("Bodyguard: %s" % (_unit_label(guard) + " takes half of each melee blow" if not guard.is_empty() else "none — keep a stack beside %s" % unit.name))
+        lines.append("Bodyguard (gold shield): %s" % (_unit_label(guard) + " takes half of each melee blow aimed at %s" % unit.name if not guard.is_empty() else "none — keep a stack beside %s" % unit.name))
     var notes: Array[String] = []
-    if int(unit.get("weakened_turns", 0)) > 0:
-        notes.append("WEAKENED: attacks deal less damage for %d more turn(s)" % int(unit.weakened_turns))
-    if int(unit.get("bound_turns", 0)) > 0:
-        notes.append("BOUND: moves and initiative reduced for %d more turn(s)" % int(unit.bound_turns))
-    if "binding_thread" in unit.get("abilities", []) and int(unit.get("level", 1)) < 3:
-        lines.append("At level 3, Binding Thread also slows its target.")
     if unit.get("mad", false):
         lines.append("[color=#%s][b]MAD[/b] this turn: takes no orders and attacks the nearest stack, friend or foe[/color]" % MAD.to_html(false))
     if unit.get("bitten", false):
@@ -742,19 +1067,234 @@ func _inspect(unit: Dictionary) -> void:
         lines.append("[color=#%s][b]Reckless[/b] · %s[/color]" % [CHARGE.to_html(false), RECKLESS_RULE])
     if "rabid" in unit.get("abilities", []):
         lines.append("[color=#%s]Rabid: 1 bite in 10 that lands infects the stack it hits[/color]" % MAD.to_html(false))
-    if unit.defending: notes.append("DEFENDING: +25% defence until its next turn")
     notes.append("retaliation used this round" if unit.get("retaliated", false) else "will retaliate once this round")
     var acted := false
     for slot in state.get("initiative", []):
         if slot.key == unit.key: acted = slot.acted
     if acted: notes.append("has acted")
     lines.append("[color=#%s]%s[/color]" % [DIM.to_html(false), " · ".join(notes)])
-    var abilities: Array = unit.get("abilities", [])
-    if not abilities.is_empty():
-        var names: Array[String] = []
-        for ability in abilities: names.append(str(ability).replace("_", " "))
-        lines.append("[color=#%s]Traits: %s[/color]" % [DIM.to_html(false), ", ".join(names)])
-    inspection.text = "\n".join(lines)
+    var names: Array[String] = []
+    for ability in unit.get("abilities", []):
+        if str(ability) != "companion": names.append(str(ability).replace("_", " "))   # said in the lines above
+    if not names.is_empty(): lines.append("[color=#%s]Traits: %s[/color]" % [DIM.to_html(false), ", ".join(names)])
+    _show_inspection("\n".join(lines))
+
+## Whose a stack is, as the inspector says it.
+func _owner_text(unit: Dictionary) -> String:
+    if state.get("skirmish") != null: return _side_name(str(unit.get("side", "player" if unit.player else "enemy")))
+    return "Your expedition" if unit.player else "Enemy"
+
+## "+2 defence, +20% damage" from a status entry or (aura_* keys) a unit.
+func _modifier_text(entry: Dictionary) -> String:
+    var text := Board.modifier_text(entry)
+    return text if not text.is_empty() else "in effect"
+
+func _aura_text(unit: Dictionary) -> String:
+    return Board.modifier_text({"attack": unit.get("aura_attack", 0), "defense": unit.get("aura_bonus", 0),
+        "speed": unit.get("aura_speed", 0), "damage_pct": unit.get("aura_damage_pct", 0)})
+
+## One inspector line for an ability of the stack:
+## "Aura · Kindred Ward (friends within 2 hexes: +2 defence): Friends within ..."
+func _ability_line(ability: Dictionary) -> String:
+    var kind := str(ability.get("kind", "passive"))
+    var tag := kind.capitalize()
+    var title := str(ability.get("name", ability.get("id", "")))
+    var colour := GOLD if kind != "active" else Board.OTHER_COLOR
+    var numbers := ""
+    if kind == "aura":
+        # The engine's numbers at this level, in the colour its reach is outlined in.
+        var aura: Dictionary = ability.get("aura", {}).duplicate()
+        if int(aura.get("radius", 0)) <= 0: aura["radius"] = int(ability.get("radius", 0))
+        if int(aura.radius) > 0:
+            numbers = " (%s)" % Board.aura_gives(aura)
+            colour = Board.AURA_COLORS.get(Board.aura_kind(aura), GOLD)
+    if kind == "active":
+        tag = "Ability"
+        if int(ability.get("cooldown_left", 0)) > 0: tag += " (ready in %d)" % int(ability.cooldown_left)
+    return "[color=#%s]%s · [b]%s[/b]%s: %s[/color]" % [colour.to_html(false), tag, title, numbers, str(ability.get("description", ""))]
+
+## The auras whose reach covers `cell`, for the status line: " · Inside Tarian's Kindred Ward (friends within 2 hexes: +2 defence)".
+func _auras_at(cell: Array) -> String:
+    if cell.is_empty(): return ""
+    var parts: Array[String] = []
+    for unit in state.get("units", []):
+        if int(unit.count) <= 0 or unit.get("hidden", false): continue
+        for area in Board.aura_areas(unit):
+            if _hex_distance(unit.cell, cell) <= int(area.radius): parts.append("%s's %s (%s)" % [unit.name, area.name, area.gives])
+    return (" · Inside " + ", ".join(parts)) if not parts.is_empty() else ""
+
+# ── Abilities ─────────────────────────────────────────────────────────────────
+
+## The active stack's ability `id` as the engine reports it now, or {}.
+func _active_ability(id: String) -> Dictionary:
+    for ability in state.get("active_abilities", []):
+        if str(ability.get("id", "")) == id: return ability
+    return {}
+
+## The buttons now on screen, in key order (1, 2, 3).
+func ability_buttons() -> Array:
+    return _ability_box.get_children()
+
+## One button per active ability of the stack whose turn it is; passive and aura
+## abilities are in the inspector. Nothing here knows any ability by its id.
+func _build_abilities() -> void:
+    for child in _ability_box.get_children():
+        _ability_box.remove_child(child)
+        child.queue_free()
+    var ongoing: bool = state.get("result", "") == "ongoing"
+    var list: Array = []
+    if ongoing and _opening() == 0 and not _deploying():
+        for ability in state.get("active_abilities", []):
+            if str(ability.get("kind", "")) == "active": list.append(ability)
+    _ability_box.visible = not list.is_empty()
+    var locked: bool = busy or auto_battle or not _human_turn() or _reckless_turn()
+    if locked or not _active_ability(_ability_id).get("usable", false): _ability_id = ""
+    for index in list.size():
+        var ability: Dictionary = list[index]
+        var id := str(ability.id)
+        var button := Board.WrapTipButton.new()   # its tooltip holds the whole description, wrapped
+        button.name = "Ability_" + id
+        button.set_meta("ability", id)
+        button.custom_minimum_size = Vector2(0, 46)
+        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.clip_text = true
+        button.add_theme_font_size_override("font_size", 13)
+        _style_button(button)
+        var wait := int(ability.get("cooldown_left", 0))
+        var second := "key %d" % (index + 1)
+        if wait > 0: second = "ready in %d turn%s" % [wait, "" if wait == 1 else "s"]
+        elif not ability.get("usable", false): second = "not now"
+        button.text = "Cancel · Esc" if id == _ability_id else "%s\n%s" % [str(ability.name), second]
+        button.disabled = locked or not ability.get("usable", false)
+        button.tooltip_text = _ability_help(ability, true)
+        button.pressed.connect(press_ability.bind(id))
+        button.mouse_entered.connect(func():
+            _ability_hover = id
+            _update_status())
+        button.mouse_exited.connect(func():
+            if _ability_hover == id: _ability_hover = ""
+            _update_status())
+        _ability_box.add_child(button)
+    board.ability_mode = not _ability_id.is_empty()
+    board.ability_targets = _active_ability(_ability_id).get("targets", []) if board.ability_mode else []
+    # Ability buttons share their row with Defend: it narrows beside them, and has the row to itself otherwise.
+    defend.clip_text = true
+    defend.text = "Defend\nkey D" if _ability_box.visible else DEFEND_TEXT
+    defend.add_theme_font_size_override("font_size", 13 if _ability_box.visible else 16)
+    defend.position = Vector2(1100, 458) if _ability_box.visible else Vector2(830, 458)
+    defend.size = Vector2(130, 46) if _ability_box.visible else Vector2(400, 46)
+    defend.tooltip_text = "Defend: +25% defence until this stack's next turn. Ends its turn."
+
+## "range 6, usable again after 2 turns, ends the turn"
+func _ability_facts(ability: Dictionary) -> String:
+    var facts: Array[String] = []
+    if int(ability.get("range", 0)) > 0: facts.append("range %d" % int(ability.range))
+    if int(ability.get("cooldown", 0)) > 0: facts.append("usable again after %d turn%s" % [int(ability.cooldown), "" if int(ability.cooldown) == 1 else "s"])
+    facts.append("ends the turn" if ability.get("ends_turn", true) else "does not end the turn")
+    return ", ".join(facts)
+
+## What an ability does, how far, how often, and (when it cannot be used) why.
+func _ability_help(ability: Dictionary, lines := false) -> String:
+    var parts: Array[String] = [str(ability.get("description", ""))]
+    parts.append(_ability_facts(ability).capitalize() + ".")
+    if not ability.get("usable", false):
+        var reason := str(ability.get("reason", ""))
+        parts.append("Cannot be used now: %s" % (reason if not reason.is_empty() else "it is not this stack's turn."))
+    return ("\n" if lines else " ").join(parts)
+
+## An ability button (or its number key): abilities that need no target fire at
+## once; the others light their legal hexes and wait for a click on one.
+func press_ability(id: String) -> bool:
+    var ability := _active_ability(id)
+    if ability.is_empty() or busy or auto_battle or not _human_turn() or _reckless_turn(): return false
+    if not ability.get("usable", false):
+        _log("%s cannot be used now: %s" % [str(ability.get("name", id)), str(ability.get("reason", ""))], FOE)
+        return false
+    if str(ability.get("targeting", "")) in ["self", "none"]:
+        var targets: Array = ability.get("targets", [])
+        return use_ability(id, Vector2i(targets[0][0], targets[0][1]) if not targets.is_empty() else Vector2i.ZERO)
+    _ability_id = "" if _ability_id == id else id
+    _clear_route()
+    _stand = {}
+    _refresh()
+    return true
+
+## The active stack uses ability `id` on `cell` (the engine decides whether it may).
+func use_ability(id: String, cell := Vector2i.ZERO) -> bool:
+    if busy or state.is_empty() or state.result != "ongoing": return false
+    if _reckless_turn(): return _refuse_reckless()
+    var reply := _decode_reply(bridge.use_ability(id, cell.x, cell.y, _order_side()))
+    if not reply.get("ok", false):
+        _log(str(reply.get("error", "That ability cannot be used there.")), FOE)
+        return false
+    _clear_route()
+    _consume(reply)
+    return true
+
+# ── Hotseat ───────────────────────────────────────────────────────────────────
+
+func _build_handover() -> void:
+    handover = Control.new()
+    handover.name = "Handover"
+    handover.size = size
+    handover.mouse_filter = Control.MOUSE_FILTER_STOP
+    handover.z_index = 60
+    add_child(handover)
+    _handover_shade = ColorRect.new()
+    _handover_shade.name = "Shade"
+    _handover_shade.size = size
+    _handover_shade.color = Color("14110c")
+    handover.add_child(_handover_shade)
+    _handover_label = _label(Vector2(190, 250), Vector2(900, 180), 26)
+    _handover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    _handover_label.reparent(handover)
+    var ready := _button("Show my deployment · Enter", Vector2(440, 470), close_handover)
+    ready.name = "Ready"
+    ready.reparent(handover)
+    handover.hide()
+
+## Each deployment of a hotseat battle opens behind a cover, so the player who is
+## not placing can look away first. (The engine also hides the other army.)
+func _sync_hotseat() -> void:
+    if not _hotseat(): return
+    if state.get("result", "") == "ongoing":
+        auto_battle = bool(state.get("auto", {}).get(_side(), false))
+        auto_button.set_pressed_no_signal(auto_battle)
+    if _deploying() and state.get("result", "") == "ongoing" and _handover_shown_for != _side():
+        _handover_shown_for = _side()
+        var other := "enemy" if _side() == "player" else "player"
+        _handover_label.text = "%s places their army now.\n\n%s: look away until %s.\nNeither side sees the other's placement." % [
+            _side_name(_side()).to_upper(), _side_name(other), "it is your turn to place" if _side() == "player" else "the battle starts"]
+        handover.show()
+    elif not _deploying(): handover.hide()
+
+func close_handover() -> void:
+    handover.hide()
+
+func _auto_toggled(enabled: bool) -> void:
+    if not _hotseat():
+        auto_battle = enabled
+        _refresh()
+        _schedule_ai()
+        return
+    _auto_wish = 1 if enabled else 0
+    if not busy: _apply_auto()
+
+## Hotseat: auto-battle is the engine's flag for one side (set_auto), here the side whose turn it is.
+func _apply_auto() -> void:
+    if _auto_wish < 0 or state.get("result", "") != "ongoing": return
+    var enabled := _auto_wish == 1
+    _auto_wish = -1
+    var reply := _decode_reply(bridge.set_auto(_side(), enabled))
+    if not reply.get("ok", false):
+        _log(str(reply.get("error", "Auto-battle could not be changed.")), FOE)
+        return
+    _set_state(reply.state)
+    board.sync(state)
+    _log("Auto-battle %s for %s." % ["on" if enabled else "off", _side_name(_side())], DIM)
+    _sync_hotseat()
+    _refresh()
+    _schedule_ai()
 
 # ── Hover forecast ────────────────────────────────────────────────────────────
 
@@ -939,7 +1479,7 @@ func _pick_stand() -> Dictionary:
 func _unit_at(cell: Array) -> Dictionary:
     if cell.is_empty(): return {}
     for unit in state.get("units", []):
-        if unit.cell == cell and int(unit.count) > 0: return unit
+        if unit.cell == cell and int(unit.count) > 0 and not unit.get("hidden", false): return unit
     return {}
 
 func _range_text(low: int, high: int) -> String:
@@ -947,10 +1487,11 @@ func _range_text(low: int, high: int) -> String:
 
 func _update_status() -> void:
     var text := ""
+    var brief := ""   # a shorter wording for the status line, when `text` is too long for it
     var kind := ""
     var label := ""
     var ongoing: bool = state.get("result", "") == "ongoing"
-    var my_turn: bool = ongoing and not busy and not auto_battle and state.get("player_turn", false) and not _deploying() and _opening() == 0 and not _reckless_turn()
+    var my_turn: bool = ongoing and not busy and not auto_battle and _human_turn() and not _deploying() and _opening() == 0 and not _reckless_turn()
     var deploy_ui: bool = ongoing and not busy and not auto_battle and _deploying()
     var unit := _unit_at(_hover_cell)
     var active: Dictionary = units.get(state.get("active", ""), {})
@@ -971,18 +1512,23 @@ func _update_status() -> void:
         elif auto_battle: text = "Auto-battle: the AI commands your stacks. Untick Auto-battle to take over."
         elif busy: text = "Resolving…"
         else: text = "Enemy turn — %s is deciding." % _unit_label(state.get("active", ""))
-        if not unit.is_empty(): text = "%s (%s) — right-click to keep its details on screen." % [_unit_label(unit.key), "yours" if unit.player else "enemy"]
-    elif _curse_mode:
-        text = "[b]BINDING THREAD[/b] · choose an enemy within 4 hexes · d6: 3+ · Esc cancels"
-        kind = "attack" if _hover_cell in state.get("curse_targets", []) else "blocked"
-        label = "Binding Thread · 3+ on d6" if kind == "attack" else ""
+        if not unit.is_empty(): text = "%s (%s) — right-click to keep its details on screen." % [_unit_label(unit.key), "yours" if _mine(unit) else "enemy"]
+    elif not _ability_id.is_empty():
+        var aimed := _active_ability(_ability_id)
+        kind = "attack" if _hover_cell in aimed.get("targets", []) else "blocked"
+        label = str(aimed.get("name", "")) if kind == "attack" else ""
+        var aim := "[b]%s[/b] · click a lit hex to use it · Esc cancels" % str(aimed.get("name", "")).to_upper()
+        text = "%s · %s" % [aim, str(aimed.get("description", ""))]
+        # A long description stays whole in the button's tooltip and in the acting stack's panel.
+        brief = "%s · %s · what it does: point at its button" % [aim, _ability_facts(aimed)]
     elif _hover_cell.is_empty():
         var how := "shoot" if active.get("ranged", false) and int(active.get("shots", 0)) > 0 and not active.get("engaged", false) else "strike"
         text = "%s: click enemy = %s · green hex = move · [b]Ctrl+click green = waypoint[/b] · D = defend" % [_unit_name(state.active), how]
+        if _hotseat(): text = "%s · %s: enemy = %s · green hex = move · [b]Ctrl+click = waypoint[/b] · D = defend" % [_side_name(_side()).to_upper(), _unit_name(state.active), how]
         if not waypoints.is_empty():
             text = "Route: %d waypoint%s · click green hex or enemy to go · Esc clears" % [waypoints.size(), "" if waypoints.size() == 1 else "s"]
 
-    elif not unit.is_empty() and not unit.player:
+    elif not unit.is_empty() and not _mine(unit):
         var preview := {}
         for candidate in state.get("previews", []):
             if candidate.key == unit.key: preview = candidate
@@ -1000,6 +1546,11 @@ func _update_status() -> void:
             var verb := "Shoot" if preview.ranged else ("Walk up and attack" if not preview.get("path", []).is_empty() else "Attack")
             text = "[b]%s %s[/b]: %s damage, kills %s of %d" % [verb, _unit_label(unit.key), damage, kills, unit.count]
             label = "%s dmg · %s slain" % [damage, kills]
+            if unit.get("companion", false):
+                # One figure: the blow against its health, and whether it can fall to it.
+                var fate := "it falls" if int(preview.kills_min) >= 1 else ("it may fall" if int(preview.kills_max) >= 1 else "")
+                text = "[b]%s %s[/b]: %s damage of its %d health%s" % [verb, _unit_label(unit.key), damage, int(unit.hp), (" — " + fate) if not fate.is_empty() else ""]
+                label = "%s dmg · %s" % [damage, fate if not fate.is_empty() else "of %d health" % int(unit.hp)]
             var incoming: Array = preview.get("reactions", [])
             if not incoming.is_empty():
                 text = _reaction_text(incoming).trim_prefix(" · ") + " · " + text
@@ -1020,8 +1571,10 @@ func _update_status() -> void:
                 label += " · blocked ½"
             elif preview.ranged: text += " · clear line of sight: full damage, no retaliation"
             elif preview.retaliation:
-                text += " · [color=#%s]they strike back for %s (kills %s)[/color]" % [FOE.to_html(false), _range_text(int(preview.retaliation_min), int(preview.retaliation_max)), _range_text(int(preview.retaliation_kills_min), int(preview.retaliation_kills_max))]
-            elif int(preview.kills_min) >= int(unit.count): text += " · wipes out the stack"
+                var toll := "kills %s" % _range_text(int(preview.retaliation_kills_min), int(preview.retaliation_kills_max))
+                if active.get("companion", false): toll = "of %s's %d health" % [active.name, int(active.hp)]
+                text += " · [color=#%s]they strike back for %s (%s)[/color]" % [FOE.to_html(false), _range_text(int(preview.retaliation_min), int(preview.retaliation_max)), toll]
+            elif int(preview.kills_min) >= int(unit.count): text += "" if unit.get("companion", false) else " · wipes out the stack"
             elif unit.get("retaliated", false): text += " · no retaliation: already used this round"
             else: text += " · no retaliation"
     elif not _obstacle_at(_hover_cell).is_empty():
@@ -1056,17 +1609,28 @@ func _update_status() -> void:
         if not volley.is_empty(): text = _reaction_text(volley).trim_prefix(" · ") + " · " + text
         var near: Array[String] = []
         for other in state.get("units", []):
-            if not other.player and int(other.count) > 0 and not (other.ranged and int(other.shots) > 0) \
+            if not _mine(other) and int(other.count) > 0 and not (other.ranged and int(other.shots) > 0) \
                     and _hex_distance(other.cell, _hover_cell) - 1 <= int(other.move):
                 near.append(_unit_label(other.key))
         if not near.is_empty():
             text += " [color=#%s]In reach of %s: they can walk up and strike first.[/color]" % [FOE.to_html(false), ", ".join(near)]
+        text += _auras_at(_hover_cell)
     else:
         kind = "blocked"
-        text = "Out of reach — %s moves up to %d hexes, and cannot pass through stacks." % [_unit_name(state.active), active.get("move", 0)]
+        text = "Out of reach — %s moves up to %d hexes, and cannot pass through stacks.%s" % [_unit_name(state.active), active.get("move", 0), _auras_at(_hover_cell)]
     if _defend_hover and my_turn: text = _defend_explanation(active)
-    status.text = text
-    warning.text = _companion_warnings() if ongoing else ""
+    if not _ability_hover.is_empty() and ongoing and not _active_ability(_ability_hover).is_empty():
+        var pointed := _active_ability(_ability_hover)
+        text = "[b]%s[/b]: %s" % [str(pointed.get("name", "")), _ability_help(pointed)]
+        brief = "[b]%s[/b] · %s · what it does: this button's tooltip" % [str(pointed.get("name", "")), _ability_facts(pointed)]
+        if not pointed.get("usable", false):
+            # A shut button: why comes first; the description follows only if there is room for all of it.
+            var reason := str(pointed.get("reason", ""))
+            brief = "[b]%s[/b] [color=#%s]cannot be used now: %s[/color]" % [str(pointed.get("name", "")), FOE.to_html(false),
+                reason if not reason.is_empty() else "it is not this stack's turn."]
+            text = "%s · %s" % [brief, str(pointed.get("description", ""))]
+    _show_status(text, brief)
+    _show_warning(_companion_warnings() if ongoing else [])
     var walking: bool = my_turn and kind == "attack" and not _stand.is_empty() and _stand_matches_cell()
     board.stand_cell = _stand.from if walking and not _stand.path.is_empty() else []
     board.walk_path = _stand.path if walking else []
@@ -1084,14 +1648,14 @@ func _update_status() -> void:
         # The ally on the far side: the hex mirrored through the target.
         var mirror := [2 * int(_hover_cell[0]) - int(_stand.from[0]), 2 * int(_hover_cell[1]) - int(_stand.from[1])]
         var ally := _unit_at(mirror)
-        if not ally.is_empty() and ally.player:
+        if not ally.is_empty() and _mine(ally):
             board.pin_stand = _stand.from
             board.pin_ally = mirror
     board.shot_line = []
     if my_turn and kind == "attack" and not _stand.is_empty() and _stand.get("ranged", false):
         board.shot_line = [active.cell, _hover_cell]
         board.shot_blocked = _stand.get("blocked", false)
-    if _curse_mode:
+    if not _ability_id.is_empty():
         board.pin_spots = []
         board.pin_stand = []
         board.pin_ally = []
@@ -1171,7 +1735,7 @@ func _defend_explanation(unit: Dictionary) -> String:
     var braced := defence + defence / 4
     var worst := {}
     for other in state.get("units", []):
-        if not other.player and int(other.count) > 0 and (worst.is_empty() or int(other.attack) > int(worst.attack)): worst = other
+        if not _mine(other) and int(other.count) > 0 and (worst.is_empty() or int(other.attack) > int(worst.attack)): worst = other
     var less := ""
     if not worst.is_empty():
         var before := _damage_multiplier(int(worst.attack), defence)
@@ -1265,10 +1829,11 @@ func _cell_clicked(cell: Vector2i) -> void:
     if not busy and not auto_battle and _reckless_turn():
         _refuse_reckless()
         return
-    if busy or auto_battle or not state.get("player_turn", false): return
-    if _curse_mode:
-        if coordinates in state.get("curse_targets", []): issue("curse", cell)
-        else: _log("Choose an enemy within four hexes.", DIM)
+    if busy or auto_battle or not _human_turn(): return
+    if not _ability_id.is_empty():
+        var aimed := _active_ability(_ability_id)
+        if coordinates in aimed.get("targets", []): use_ability(_ability_id, cell)
+        else: _log("%s cannot be used there: click one of the lit hexes, or press Esc to cancel." % str(aimed.get("name", "That ability")), DIM)
         return
     if board.modified_click or Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL):
         _toggle_waypoint(coordinates)
@@ -1312,25 +1877,25 @@ func _set_place_key(key: String) -> void:
     _update_inspection()
     _update_status()
 
-## A click before the battle: pick up one of your stacks, put it on a green hex
+## A click before the battle: pick up one of your stacks, put it on a hex of your zone
 ## (or swap it with another of yours), or build a fieldwork.
 func _deploy_click(cell: Array) -> void:
     var unit := _unit_at(cell)
     var placing: bool = state.get("unit_placement", true)
-    if placing and not unit.is_empty() and unit.player:
+    if placing and not unit.is_empty() and _mine(unit):
         if _place_key.is_empty(): _set_place_key(unit.key)
         elif _place_key == unit.key: _set_place_key("")
         else: place_unit(_place_key, cell)
         return
     if placing and not _place_key.is_empty():
         if cell in state.get("deploy_zone", []) and unit.is_empty() and _obstacle_at(cell).is_empty(): place_unit(_place_key, cell)
-        else: _log("%s can only stand on a free green hex of your deployment zone." % _unit_label(_place_key), FOE)
+        else: _log("%s can only stand on a free hex of your deployment zone (inside the gold border)." % _unit_label(_place_key), FOE)
         return
     if _fieldwork_total() > 0 and unit.is_empty():
         issue("place_" + _fieldwork_kind, Vector2i(cell[0], cell[1]))
         return
     if not unit.is_empty(): _log("The enemy takes its own positions. Click one of your stacks to move it.", DIM)
-    else: _log("Click one of your stacks first, then a green hex to stand it there.", DIM)
+    else: _log("Click one of your stacks first, then a hex of your deployment zone (inside the gold border) to stand it there.", DIM)
 
 ## Moves your stack `key` to `cell` in the deployment zone (onto another of yours: they swap).
 func place_unit(key: String, cell: Array) -> bool:
@@ -1339,7 +1904,7 @@ func place_unit(key: String, cell: Array) -> bool:
         _log("This build cannot place stacks yet (UmmCombat.place_unit is missing). Finish placement to fight from the starting line.", FOE)
         return false
     var from: Array = units[key].cell
-    var reply := _decode_reply(bridge.place_unit(int(cell[0]), int(cell[1]), int(from[0]), int(from[1])))
+    var reply := _decode_reply(bridge.place_unit(int(cell[0]), int(cell[1]), int(from[0]), int(from[1]), _order_side()))
     if not reply.get("ok", false):
         _log(str(reply.get("error", "That stack cannot stand there.")), FOE)
         return false
@@ -1352,45 +1917,49 @@ func _deploy_hover(unit: Dictionary) -> Array:
     var placing: bool = state.get("unit_placement", true)
     var picked := _unit_label(_place_key) if not _place_key.is_empty() else ""
     if _hover_cell.is_empty():
-        if not picked.is_empty(): return ["[b]DEPLOYMENT[/b]: click a green hex for %s · Esc puts it down" % picked, ""]
+        if not picked.is_empty(): return ["[b]DEPLOYMENT[/b]: click a hex inside the gold border for %s · Esc puts it down" % picked, ""]
         var tail := " (fieldworks: ochre hexes)" if _fieldwork_total() > 0 else ""
-        return ["[b]DEPLOYMENT[/b]: click your stack, then a green hex%s · Enter starts the battle" % tail, ""]
-    if placing and not unit.is_empty() and unit.player:
-        if picked.is_empty(): return ["Pick up %s, then click a green hex to stand it there." % _unit_label(unit.key), "move"]
+        var after := "hands over to %s" % _side_name("enemy") if _hotseat() and _side() == "player" else "starts the battle"
+        return ["[b]DEPLOYMENT[/b]: click your stack, then a hex inside the gold border%s · Enter %s" % [tail, after], ""]
+    if placing and not unit.is_empty() and _mine(unit):
+        if picked.is_empty(): return ["Pick up %s, then click a hex inside the gold border to stand it there." % _unit_label(unit.key), "move"]
         if unit.key == _place_key: return ["Put %s down where it stands." % picked, "move"]
         return ["Swap %s with %s." % [picked, _unit_label(unit.key)], "move"]
     if not unit.is_empty(): return ["%s (enemy) — it takes its own position." % _unit_label(unit.key), "blocked"]
     var free: bool = _obstacle_at(_hover_cell).is_empty()
     if placing and not picked.is_empty():
         if free and _hover_cell in state.get("deploy_zone", []): return ["Stand %s here." % picked, "move"]
-        return ["%s can only stand on a free green hex of your deployment zone." % picked, "blocked"]
+        return ["Outside your deployment zone: %s can only stand on a free hex inside the gold border." % picked, "blocked"]
     if _fieldwork_total() > 0 and free and _hover_cell in state.get("fieldwork_zone", []):
         return ["Build a %s here · right-click a piece to recover it." % _fieldwork_kind, "move"]
-    return ["Click one of your stacks first, then a green hex to stand it there.", "blocked"]
+    return ["Click one of your stacks first, then a hex inside the gold border to stand it there.", "blocked"]
 
-func _toggle_curse() -> void:
-    if curse_button.disabled or not curse_button.visible: return
-    _curse_mode = not _curse_mode
-    _clear_route()
-    _stand = {}
-    _refresh()
+## Number key `index` (0 = key 1) presses that ability button, if it is there and enabled.
+func _ability_key(index: int) -> void:
+    var buttons := ability_buttons()
+    if index < buttons.size() and not buttons[index].disabled: press_ability(str(buttons[index].get_meta("ability")))
 
 func _defend() -> void:
     if not defend.disabled: issue("defend")
 
 func _unhandled_key_input(event: InputEvent) -> void:
+    if handover.visible:
+        if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+            close_handover()
+            get_viewport().set_input_as_handled()
+        return
     if event is InputEventKey and event.pressed and not event.echo and (_opening() > 0 or _deploying()) \
             and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
         give_orders()
         get_viewport().set_input_as_handled()
-    elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
-        _toggle_curse()
+    elif event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_C or (event.keycode >= KEY_1 and event.keycode <= KEY_9)):
+        _ability_key(0 if event.keycode == KEY_C else event.keycode - KEY_1)   # C: the first ability, as Binding Thread always was
         get_viewport().set_input_as_handled()
     elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and _deploying() and not _place_key.is_empty():
         _set_place_key("")
         get_viewport().set_input_as_handled()
-    elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and _curse_mode:
-        _curse_mode = false
+    elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and not _ability_id.is_empty():
+        _ability_id = ""
         _refresh()
         get_viewport().set_input_as_handled()
     elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_D:
@@ -1404,20 +1973,34 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _schedule_ai() -> void:
     if _ai_scheduled or busy or state.is_empty() or state.result != "ongoing": return
+    if _hotseat() and _auto_wish >= 0:
+        _apply_auto()   # a tick made mid-animation
+        return
     if _deploying():
-        if auto_battle: issue("deploy_done")
+        if auto_battle and not _hotseat(): issue("deploy_done")
         return
     if _opening() > 0: return      # only an explicit use/skip decision starts the battle
-    if state.player_turn and not auto_battle: return
+    if not _ai_plays(): return
     _ai_scheduled = true
     await get_tree().create_timer(0.35 * animation_speed).timeout
     _ai_scheduled = false
     if confirm_retreat.visible: return
-    if not busy and state.result == "ongoing" and (auto_battle or not state.player_turn): issue("ai")
+    if not busy and state.result == "ongoing" and not _deploying() and _ai_plays(): issue("ai")
+
+## The engine's AI plays the active stack: the enemy's (or a mad stack's) against
+## the AI, or the player's own on auto-battle; with two humans, what the engine
+## says (a side on auto-battle, a mad stack).
+func _ai_plays() -> bool:
+    if _hotseat(): return bool(state.get("ai_turn", false))
+    return auto_battle or not state.player_turn
 
 func _show_result() -> void:
     turn_label.text = {"victory": "VICTORY — the field is yours", "defeat": "DEFEAT — the expedition has fallen", "retreat": "RETREAT — the survivors escape"}.get(state.result, state.result)
     turn_label.add_theme_color_override("font_color", GOLD)
+    handover.hide()
+    if state.get("skirmish") != null:
+        _show_skirmish_result()
+        return
     _log(turn_label.text, GOLD)
     var survivors: Array[String] = []
     var bitten := false
@@ -1436,9 +2019,27 @@ func _show_result() -> void:
     text += "[b]LOOT[/b]\n"
     if state.rewards.is_empty(): text += "None"
     for item in state.rewards: text += item.name + "\n"
-    inspection.text = text
-    status.text = "The battle is over."
+    inspection.size.y = 284
+    _show_inspection(text)
+    _show_status("The battle is over.")
     board.set_hover("", "")
+    return_button.show()
+    return_button.grab_focus()
+
+## A skirmish has no survivors to carry home and no loot: say who holds the field
+## and send the player on to the result screen (losses for both sides).
+func _show_skirmish_result() -> void:
+    var winner := str(state.get("battle", {}).get("winner", ""))
+    var conceded := str(state.get("conceded", ""))
+    turn_label.text = ("%s HOLDS THE FIELD" % _side_name(winner).to_upper()) if not winner.is_empty() else "THE BATTLE IS OVER"
+    if not conceded.is_empty(): turn_label.text += " — %s CONCEDED" % _side_name(conceded).to_upper()
+    _log(turn_label.text, GOLD)
+    # The verdict is in the turn line and what it cost is in the band above: here, only what comes next.
+    inspection.size.y = 284
+    _show_inspection("[color=#%s][b]WHAT NOW[/b][/color]\nThe button below lists what every stack lost on both sides, and offers a rematch, a swap or a new setup." % GOLD.to_html(false))
+    _show_status("The battle is over.")
+    board.set_hover("", "")
+    return_button.text = return_text
     return_button.show()
     return_button.grab_focus()
 
@@ -1685,7 +2286,7 @@ func _announce_charge(event: Dictionary) -> String:
     await get_tree().create_timer(0.45 * animation_speed).timeout
     turn_label.text = "ROUND %d   ·   %s CHARGES ON HIS OWN   ·   he takes no orders" % [state.get("round", 1), _unit_name(key).to_upper()]
     turn_label.add_theme_color_override("font_color", CHARGE)
-    status.text = "[color=#%s]%s charges on his own: he picks his own fight and takes no orders.[/color]" % [CHARGE.to_html(false), _unit_name(key)]
+    _show_status("[color=#%s]%s charges on his own: he picks his own fight and takes no orders.[/color]" % [CHARGE.to_html(false), _unit_name(key)])
     _log("%s charges on his own — he takes no orders." % _unit_label(key), CHARGE)
     board.highlight_key = key
     board.queue_redraw()

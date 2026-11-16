@@ -3,8 +3,9 @@
 # Agents propose; this script concludes. See docs/agents.md.
 #
 # Usage: scripts/verify.sh [stage...]
-#   stages: engine  native  godot  routes  drift  campaign  captures  quick  all (default: all)
-#   quick = engine + native;  all = engine native godot routes drift campaign (captures need a display)
+#   stages: engine  native  godot  drift  campaign  captures  quick  all (default: all)
+#   quick = engine + native;  all = engine native godot drift campaign (captures need a display)
+#   (the old_passage `routes` stage was retired on 2026-11-15 with its test suite)
 # Each step writes build/verify/<step>.log; the summary is build/verify/last.json.
 # Exit status is 0 only if every step that ran passed.
 set -uo pipefail
@@ -53,7 +54,7 @@ godot() {
     godot_prepare
     local t
     for t in art_smoke smoke campaign_smoke combat_smoke demo_smoke expanded_demo_smoke fieldworks_smoke \
-             north_theme_smoke rabies_smoke rookwatch_smoke story_effects_smoke tactics_smoke battle_report_smoke combat_tips_smoke engage_choice_smoke world_screen_smoke; do
+             north_theme_smoke rabies_smoke rookwatch_smoke story_effects_smoke tactics_smoke battle_report_smoke combat_tips_smoke engage_choice_smoke world_screen_smoke skirmish_smoke town_roster_smoke; do
         step "godot_$t" timeout 600 "$godot_bin" --headless --audio-driver Dummy --path godot --script "res://tests/$t.gd"
     done
 }
@@ -62,14 +63,6 @@ bot_build() {  # incremental, once per run: a stage run alone must not use a sta
     [[ -n "${_bot_built:-}" ]] && return 0
     step native_build ./scripts/build_godot_combat.sh
     _bot_built=1
-}
-
-routes() {
-    bot_build
-    local m
-    for m in conquest bypass slow escort; do
-        step "route_$m" timeout 300 ./godot/native/build/demo_bot . "$m" 1
-    done
 }
 
 drift() {  # generated story and maps must match their generators exactly
@@ -96,7 +89,7 @@ captures() {  # screenshots for the playtester; needs a display, never a pass/fa
     local dir="$root/godot/artifacts/verify"
     mkdir -p "$dir"
     local t
-    for t in intro_capture level_one_capture north_capture tactics_capture town_capture; do
+    for t in intro_capture level_one_capture north_capture tactics_capture town_capture skirmish_capture; do
         step "capture_$t" timeout 300 "$godot_bin" --audio-driver Dummy --position 4000,4000 --path godot --script "res://tests/$t.gd" -- "$dir"
     done
     echo "Screenshots: ${dir#$root/}/"
@@ -109,13 +102,12 @@ for s in "${stages[@]}"; do
         engine) engine ;;
         native) native ;;
         godot) godot ;;
-        routes) routes ;;
         drift) drift ;;
         campaign) campaign ;;
         captures) captures ;;
         quick) engine; native ;;
-        all) engine; native; godot; routes; drift; campaign ;;
-        *) echo "Unknown stage: $s (engine native godot routes drift campaign captures quick all)" >&2; exit 2 ;;
+        all) engine; native; godot; drift; campaign ;;
+        *) echo "Unknown stage: $s (engine native godot drift campaign captures quick all)" >&2; exit 2 ;;
     esac
 done
 

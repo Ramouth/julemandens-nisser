@@ -7,9 +7,11 @@
 #include "world/CombatTip.h"
 #include "world/WorldDef.h"
 #include "world/Resources.h"
+#include "combat/Ability.h"
 #include "combat/CombatLayout.h"
 #include <string>
 #include <vector>
+#include <map>
 #include <unordered_map>
 #include <optional>
 
@@ -49,6 +51,10 @@ public:
     // Returns daily income for a capturable mine type (empty pool if unknown).
     ResourcePool mineIncome(ObjType type) const;
 
+    // What a faction is called (units.json "factions": [{"id", "name"}], optional),
+    // or nullptr when the data does not say.
+    const std::string* factionName(const std::string& id) const;
+
     // Ordered views for UI (palette, spellbook).
     // unitsByTier() is sorted ascending by tier, then alphabetically by name.
     const std::vector<const UnitType*>&     unitsByTier() const { return m_unitsByTier; }
@@ -62,6 +68,17 @@ public:
     // without it every battle is the default CombatLayout::field()).
     const CombatLayouts& combatLayouts() const { return m_combatLayouts; }
 
+    // Abilities (abilities.json, optional) on top of AbilityBook::builtin(), and
+    // special-character classes (sc_classes.json, optional). Schema: Ability.h.
+    // A class's unit (SCClassDef::unit) lives here like any UnitType.
+    const AbilityBook& abilities() const { return m_abilities; }
+    const SCClassDef* scClass(const std::string& id) const;
+    const std::map<std::string, SCClassDef>& scClasses() const { return m_scClasses; }
+    // Read one more file of either kind (after load(); a balance run or a test
+    // with its own set). Abilities redefine by id; a class id may not repeat.
+    std::optional<std::string> loadAbilitiesFile(const std::string& path);
+    std::optional<std::string> loadScClassesFile(const std::string& path);
+
     // The world's realms, the King's regalia and its history (world.json,
     // optional: without it there are no realms and no regalia ledger).
     const WorldDef& world() const { return m_world; }
@@ -71,8 +88,11 @@ public:
 private:
     std::vector<CombatTip>                        m_combatTips;
     CombatLayouts                                 m_combatLayouts;
+    AbilityBook                                   m_abilities = AbilityBook::builtin();
+    std::map<std::string, SCClassDef>             m_scClasses;
     WorldDef                                      m_world;
     std::unordered_map<std::string, UnitType>     m_units;
+    std::map<std::string, std::string>            m_factionNames;
     std::unordered_map<std::string, SpellDef>     m_spells;
     std::unordered_map<std::string, WondrousItem> m_items;
     std::vector<BuildingDef>                      m_buildings;

@@ -1,0 +1,126 @@
+{
+  "_comment": "Special-character classes for skirmish (schema: src/combat/Ability.h). Eight classes: one per style (defender, changer, booster, displacer) for the Cruths and for the Symmachy. A style says how a class plays; the class is the faction's own. Every class: its signature ability at level 1, one two-way choice at level 2, the chosen branch paid off at levels 3 to 5 (stat nodes here at 3 and 5; the branch ability itself grows at level 4, see min_level in abilities.json). Prices: the level-1 worth battle_sim measured on skirmish_13x7 (AI on both sides) beside three base armies of the class's own faction (low-tier 3,500 gold; one week of growth; three weeks), the middle of the three values, rounded to 50 gold (table: docs/proposals/skirmish_classes.md). Descriptions are what a player reads: a class description starts with what the class is for; a branch description says what the branch gives, with the numbers of the abilities it grants. Names, numbers and prices are placeholders for the user to review.",
+  "classes": [
+    {"id": "cruth_defender", "faction": "cruths", "style": "defender", "name": "Tarian", "title": "Shield of the Kindred",
+     "description": "Protects the friends near him: every friend within 2 hexes has +2 defence. He runs with the warband, so fighters who stay apart are still covered.",
+     "stats": {"attack": 8, "defense": 8, "minDamage": 9, "maxDamage": 13, "hitPoints": 60, "speed": 7, "moveRange": 5},
+     "growth": {"hitPoints": 6, "attack": 1, "defense": 1, "damage": 1},
+     "cost": {"Gold": 1150}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["kindred_ward"]},
+       {"level": 2, "choice": [
+         {"id": "far_shield", "name": "Far Shield", "description": "You pick one friend within 4 hexes: it has +3 defence for 2 turns. For the fighter who ran ahead.", "abilities": ["far_shield"]},
+         {"id": "baleful", "name": "Baleful Paint", "description": "Every enemy within 2 hexes of him has -2 attack, always.", "abilities": ["baleful_paint"]}]},
+       {"level": 3, "requires": "far_shield", "stats": {"speed": 1}},
+       {"level": 3, "requires": "baleful", "stats": {"hitPoints": 10}},
+       {"level": 5, "requires": "far_shield", "stats": {"defense": 2}},
+       {"level": 5, "requires": "baleful", "stats": {"hitPoints": 10, "defense": 1}}
+     ]},
+    {"id": "cruth_booster", "faction": "cruths", "style": "booster", "name": "Carnyx", "title": "Horn of the Warband",
+     "description": "Makes the friends near him hit harder: every friend within 2 hexes deals +20% damage. He blows the boar-headed war horn.",
+     "stats": {"attack": 7, "defense": 4, "minDamage": 7, "maxDamage": 10, "hitPoints": 42, "speed": 8, "moveRange": 5},
+     "growth": {"hitPoints": 5, "attack": 1, "defense": 0, "damage": 1},
+     "cost": {"Gold": 1100}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["carnyx_call"]},
+       {"level": 2, "choice": [
+         {"id": "blood_call", "name": "Blood Call", "description": "You pick one friend within 4 hexes: it has +4 attack for 2 turns.", "abilities": ["blood_call"]},
+         {"id": "fleet_call", "name": "Fleet Call", "description": "Every friend within 2 hexes of him has +2 speed and walks 1 hex further for 1 turn, and he can still act that turn.", "abilities": ["fleet_call"]}]},
+       {"level": 3, "requires": "blood_call", "stats": {"attack": 1}},
+       {"level": 3, "requires": "fleet_call", "stats": {"speed": 1}},
+       {"level": 5, "requires": "blood_call", "stats": {"hitPoints": 8}},
+       {"level": 5, "requires": "fleet_call", "stats": {"hitPoints": 8}}
+     ]},
+    {"id": "cruth_changer", "faction": "cruths", "style": "changer", "name": "Coedwr", "title": "Caller of the Thicket",
+     "description": "Changes the field: he grows 2 trees up to 4 hexes away that block the way and block shots. The wood grows where the enemy wants to stand, or shoot.",
+     "stats": {"attack": 6, "defense": 4, "minDamage": 6, "maxDamage": 10, "hitPoints": 40, "speed": 7, "moveRange": 4},
+     "growth": {"hitPoints": 5, "attack": 1, "defense": 0, "damage": 1},
+     "cost": {"Gold": 900}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["call_thicket"]},
+       {"level": 2, "choice": [
+         {"id": "grove", "name": "Grove", "description": "Grows 3 trees in a row at once, up to 4 hexes away.", "abilities": ["call_grove"]},
+         {"id": "pathbreaker", "name": "Pathbreaker", "description": "Removes one tree, barricade or stakes within 3 hexes. Every enemy standing next to him has -2 defence, and he has +2 attack.", "abilities": ["break_path", "breach"], "stats": {"attack": 2}}]},
+       {"level": 3, "requires": "grove", "stats": {"hitPoints": 8}},
+       {"level": 3, "requires": "pathbreaker", "stats": {"damage": 2}},
+       {"level": 5, "requires": "grove", "stats": {"hitPoints": 8}},
+       {"level": 5, "requires": "pathbreaker", "stats": {"attack": 2, "speed": 1}}
+     ]},
+    {"id": "cruth_displacer", "faction": "cruths", "style": "displacer", "name": "Bachwr", "title": "Hook of the Warband",
+     "description": "Moves enemies out of their place: he pulls one enemy up to 6 hexes away 2 hexes toward him and leaves it with -3 defence for 2 turns. The warband is waiting where it lands.",
+     "stats": {"attack": 11, "defense": 6, "minDamage": 11, "maxDamage": 16, "hitPoints": 55, "speed": 8, "moveRange": 5},
+     "growth": {"hitPoints": 6, "attack": 1, "defense": 0, "damage": 2},
+     "cost": {"Gold": 1450}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["drag_out"]},
+       {"level": 2, "choice": [
+         {"id": "hamstringer", "name": "Hamstringer", "description": "You pick one enemy within 3 hexes: it has -2 speed and walks 2 hexes less for 2 turns. The one he drags out cannot walk back.", "abilities": ["hamstring"]},
+         {"id": "flinger", "name": "Flinger", "description": "Throws one enemy standing next to him 2 hexes straight back.", "abilities": ["fling"]}]},
+       {"level": 3, "requires": "hamstringer", "stats": {"attack": 1}},
+       {"level": 3, "requires": "flinger", "stats": {"hitPoints": 8}},
+       {"level": 5, "requires": "hamstringer", "stats": {"damage": 2}},
+       {"level": 5, "requires": "flinger", "stats": {"defense": 2}}
+     ]},
+
+    {"id": "symmachy_defender", "faction": "symmachy", "style": "defender", "name": "Hypaspist", "title": "Shield-Bearer of the Line",
+     "description": "Protects the friends standing next to him: each has +3 defence. He stands in the phalanx, and the men at his shoulders do not break.",
+     "stats": {"attack": 7, "defense": 12, "minDamage": 8, "maxDamage": 12, "hitPoints": 85, "speed": 4, "moveRange": 3},
+     "growth": {"hitPoints": 8, "attack": 0, "defense": 1, "damage": 1},
+     "cost": {"Gold": 200}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["locked_shields"]},
+       {"level": 2, "choice": [
+         {"id": "wall", "name": "Wall", "description": "Every friend standing next to him has another +2 defence for 2 turns, on top of Locked Shields.", "abilities": ["brace_the_line"]},
+         {"id": "sentinel", "name": "Sentinel", "description": "Once per round he strikes an enemy that walks away from the hex next to him, and it does not strike back. He has +2 attack.", "abilities": ["opportunity_strike"], "stats": {"attack": 2}}]},
+       {"level": 3, "requires": "wall", "stats": {"hitPoints": 10}},
+       {"level": 3, "requires": "sentinel", "stats": {"damage": 2}},
+       {"level": 5, "requires": "wall", "stats": {"defense": 2}},
+       {"level": 5, "requires": "sentinel", "stats": {"attack": 2, "damage": 2}}
+     ]},
+    {"id": "symmachy_booster", "faction": "symmachy", "style": "booster", "name": "Auletes", "title": "Piper of the Phalanx",
+     "description": "Makes the friends standing next to him hit harder: each has +3 attack. He pipes the line into step.",
+     "stats": {"attack": 6, "defense": 6, "minDamage": 6, "maxDamage": 9, "hitPoints": 50, "speed": 5, "moveRange": 3},
+     "growth": {"hitPoints": 6, "attack": 0, "defense": 1, "damage": 1},
+     "cost": {"Gold": 150}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["war_pipes"]},
+       {"level": 2, "choice": [
+         {"id": "paean", "name": "Paean", "description": "Every friend standing next to him deals +15% damage for 2 turns, and he can still act that turn.", "abilities": ["paean"]},
+         {"id": "cadence", "name": "Cadence", "description": "Every friend standing next to him has +2 speed, always: the slow line acts sooner.", "abilities": ["cadence"]}]},
+       {"level": 3, "requires": "paean", "stats": {"hitPoints": 8}},
+       {"level": 3, "requires": "cadence", "stats": {"speed": 1}},
+       {"level": 5, "requires": "paean", "stats": {"defense": 2}},
+       {"level": 5, "requires": "cadence", "stats": {"hitPoints": 8}}
+     ]},
+    {"id": "symmachy_changer", "faction": "symmachy", "style": "changer", "name": "Tekton", "title": "Master of Works",
+     "description": "Changes the field: he builds a barricade 2 hexes long up to 2 hexes away that blocks the way and blocks shots. The camp goes up wherever the line stops.",
+     "stats": {"attack": 5, "defense": 7, "minDamage": 6, "maxDamage": 9, "hitPoints": 55, "speed": 5, "moveRange": 3},
+     "growth": {"hitPoints": 6, "attack": 0, "defense": 1, "damage": 1},
+     "cost": {"Gold": 100}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["raise_palisade"]},
+       {"level": 2, "choice": [
+         {"id": "staker", "name": "Staker", "description": "Plants stakes on one empty hex within 3 hexes: they block the way, but shots pass over them.", "abilities": ["plant_stakes"]},
+         {"id": "sapper", "name": "Sapper", "description": "Removes one tree, barricade or stakes within 2 hexes. One enemy within 2 hexes has -3 defence for 2 turns, without ending his turn. He has +2 defence.", "abilities": ["pull_down", "undermine"], "stats": {"defense": 2}}]},
+       {"level": 3, "requires": "staker", "stats": {"hitPoints": 8}},
+       {"level": 3, "requires": "sapper", "stats": {"hitPoints": 10}},
+       {"level": 5, "requires": "staker", "stats": {"defense": 2}},
+       {"level": 5, "requires": "sapper", "stats": {"attack": 2, "damage": 2}}
+     ]},
+    {"id": "symmachy_displacer", "faction": "symmachy", "style": "displacer", "name": "Promachos", "title": "Front-Fighter",
+     "description": "Moves enemies out of their place: he drives one enemy standing next to him 2 hexes straight back. He leads the shield-push.",
+     "stats": {"attack": 10, "defense": 10, "minDamage": 10, "maxDamage": 15, "hitPoints": 80, "speed": 5, "moveRange": 4},
+     "growth": {"hitPoints": 8, "attack": 1, "defense": 1, "damage": 1},
+     "cost": {"Gold": 400}, "upkeep": 100, "max_level": 5,
+     "tree": [
+       {"level": 1, "abilities": ["othismos"]},
+       {"level": 2, "choice": [
+         {"id": "long_spear", "name": "Long Spear", "description": "Drives one enemy up to 2 hexes away 2 hexes straight back, before it reaches the line.", "abilities": ["long_spear"]},
+         {"id": "close_ranks", "name": "Close Ranks", "description": "Pulls one friend within 4 hexes 2 hexes toward him and gives it +2 defence for 2 turns, without ending his turn.", "abilities": ["close_ranks"]}]},
+       {"level": 3, "requires": "long_spear", "stats": {"attack": 1}},
+       {"level": 3, "requires": "close_ranks", "stats": {"hitPoints": 10}},
+       {"level": 5, "requires": "long_spear", "stats": {"damage": 2}},
+       {"level": 5, "requires": "close_ranks", "stats": {"defense": 2}}
+     ]}
+  ]
+}

@@ -13,6 +13,10 @@ public:
     // Create neutral + player factions; seed player treasury.
     void init(int startingGold = 10000);
 
+    // One more faction (a further side of a skirmish), with the player's kind of
+    // starting treasury. Returns its id (3, 4, ...).
+    int addFaction(const std::string& name, int startingGold);
+
     // Advance one day: reset hero moves, apply mine income, tick weekly/monthly events.
     // Returns new day number.
     int nextDay(Hero& hero, const ObjectControlMap& control,
@@ -45,5 +49,5 @@ private:
 
     void applyMineIncome(const ObjectControlMap& control, const ResourceManager& rm);
     void tickWeeklyGrowth(TownStateMap& towns, const ResourceManager& rm);
-    void tickMonthly(Faction& player);
+    void tickMonthly();
 };

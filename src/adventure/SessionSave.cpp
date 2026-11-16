@@ -8,7 +8,15 @@
 // saves load without them): a stack's "bitten" (rabies) and "opened" tiles,
 // "shown_tips", "campaign_map", a departed companion's "waiting". The story
 // queue not yet shown travels inside "scenario" (older saves: only its scenes).
+// The first side's state sits at the top level, as it always has; a session
+// with more sides adds "sides" (the others, in order, in the same keys plus
+// "faction" and "treasury", and their "roster") and "active_side"; a town a
+// side settled there carries its "roster". A skirmish adds "versus": true (the
+// load replays startSkirmish(), whose sides the map names); "active_side" is
+// then the turn position within the day, and a side whose hero is off the map
+// or which is out of the war carries "hero_beaten" / "defeated" (only when true).
 #include "AdventureSession.h"
+#include <stdexcept>
 
 using Json = Scenario::Json;
 
@@ -51,9 +59,8 @@ Json AdventureSession::saveState() const {
         Json built = Json::array();
         for (const auto& id : t.buildings) built.push_back(id);
         towns.push_back({{"cell", cellJson(c)}, {"pool", pool}, {"buildings", built}, {"built_on", t.builtOnDay}, {"last_built", t.lastBuilt}});
+        if (!t.roster.empty()) towns.back()["roster"] = t.roster;   // settled by a side: only with several sides
     }
-    Json explored = Json::array();
-    for (const auto& c : m_explored) explored.push_back(cellJson(c));
     Json encounters = Json::array();
     Json encounterArmies = Json::array();
     for (const auto& [c, e] : m_encounters) {
@@ -66,16 +73,6 @@ Json AdventureSession::saveState() const {
     for (const auto& c : m_ruledOut) ruled.push_back(cellJson(c));
     Json garrisons = Json::array();
     for (const auto& [c, g] : m_garrisons) if (!g.empty()) garrisons.push_back({{"cell", cellJson(c)}, {"army", stacksJson(g)}});
-    Json specials = Json::array();
-    for (const auto& sc : m_specials)
-        specials.push_back({{"id", sc.id}, {"level", sc.level}, {"xp", sc.xp}, {"unpaid", sc.unpaidDays},
-                            {"wounded_until", sc.woundedUntil},
-                            {"stationed", sc.stationed ? cellJson(*sc.stationed) : Json(nullptr)}});
-    Json departed = Json::array();
-    for (const auto& sc : m_departedSpecials)
-        departed.push_back({{"id", sc.id}, {"name", sc.name}, {"title", sc.title},
-                           {"level", sc.level}, {"xp", sc.xp}, {"unpaid", sc.unpaidDays},
-                           {"wounded_until", sc.woundedUntil}, {"waiting", sc.waiting}});
     Json rivals = Json::array();
     for (const auto& r : m_rivals)
         rivals.push_back({{"id", r.id}, {"name", r.name}, {"pos", cellJson(r.pos)}, {"home", cellJson(r.home)},
@@ -85,37 +82,134 @@ Json AdventureSession::saveState() const {
     for (const auto& [c, p] : m_pickups) pickups.push_back(cellJson(c));
     Json siteWeeks = Json::array();
     for (const auto& [c, w] : m_siteWeek) siteWeeks.push_back({c.q, c.r, w});
-    Json visited = Json::array();
-    for (const auto& c : m_visitedOnce) visited.push_back(cellJson(c));
     Json opened = Json::array();
     for (const auto& c : m_opened) opened.push_back(cellJson(c));
-    return {
+    Json out = {
         {"version", 2},
         {"flags", m_flags},
         {"shown_tips", Json(std::vector<std::string>(m_shownTips.begin(), m_shownTips.end()))},
         {"campaign_map", m_campaignMap},
-        {"level_cap", {{"cap", m_levelCap}, {"reached_day", m_capReachedDay}, {"xp_lost", m_xpLostToCap}}},
-        {"fieldwork_stock", m_fieldworkStock},
-        {"pickups", pickups}, {"site_weeks", siteWeeks}, {"visited_once", visited},
-        {"stables_week", m_stablesWeek},
+        {"pickups", pickups}, {"site_weeks", siteWeeks},
+        {"auto_battles", m_autoBattles},
         {"opened", opened},
-        {"hero_progress", {m_heroProgress.level, m_heroProgress.xp}},
-        {"path", m_path}, {"learned", Json(m_learned)},
         {"start", {{"map", m_startArgs->map}, {"data", m_startArgs->data}, {"encounters", m_startArgs->encounters},
                    {"triggers", m_startArgs->triggers}, {"seed", m_startArgs->seed}}},
         {"day", day()},
-        {"treasury", poolJson(m_turns.faction(Faction::Player).treasury)},
         {"rival_treasury", poolJson(m_turns.faction(Faction::AI).treasury)},
-        {"hero", cellJson(m_hero.pos)}, {"moves", m_moves},
-        {"army", stacksJson(army())},
-        {"control", control}, {"towns", towns}, {"explored", explored},
+        {"control", control}, {"towns", towns},
         {"encounters", encounters}, {"encounter_armies", encounterArmies}, {"finds", finds},
         {"won", m_won}, {"lost", m_lost}, {"lost_reason", m_lostReason},
-        {"ruled_out", ruled}, {"items", Json(std::vector<std::string>(m_items.begin(), m_items.end()))},
-        {"equipped", Json(m_equipped)},
-        {"garrisons", garrisons}, {"specials", specials}, {"departed_specials", departed}, {"rivals", rivals},
+        {"ruled_out", ruled},
+        {"garrisons", garrisons}, {"rivals", rivals},
         {"scenario", m_scenario.saveState()},
     };
+    out.update(sideJson(m_sides.front()));   // the first side at the top level: the layout older saves have
+    out.erase("faction");
+    out["level_cap"]["cap"] = m_levelCap;
+    if (sideCount() > 1) {
+        Json others = Json::array();
+        for (int i = 1; i < sideCount(); ++i) {
+            others.push_back(sideJson(m_sides[i]));
+            others.back()["roster"] = m_sides[i].roster;
+        }
+        out["sides"] = others;
+        out["active_side"] = m_active;
+    }
+    if (m_versus) out["versus"] = true;
+    return out;
+}
+
+Json AdventureSession::sideJson(const Side& side) const {
+    const int index = static_cast<int>(&side - m_sides.data());
+    Json explored = Json::array();
+    for (const auto& c : side.explored) explored.push_back(cellJson(c));
+    Json specials = Json::array();
+    for (const auto& sc : side.specials)
+        specials.push_back({{"id", sc.id}, {"level", sc.level}, {"xp", sc.xp}, {"unpaid", sc.unpaidDays},
+                            {"wounded_until", sc.woundedUntil},
+                            {"stationed", sc.stationed ? cellJson(*sc.stationed) : Json(nullptr)}});
+    Json departed = Json::array();
+    for (const auto& sc : side.departedSpecials)
+        departed.push_back({{"id", sc.id}, {"name", sc.name}, {"title", sc.title},
+                           {"level", sc.level}, {"xp", sc.xp}, {"unpaid", sc.unpaidDays},
+                           {"wounded_until", sc.woundedUntil}, {"waiting", sc.waiting}});
+    Json visited = Json::array();
+    for (const auto& c : side.visitedOnce) visited.push_back(cellJson(c));
+    Json out = {
+        {"faction", side.faction},
+        {"treasury", poolJson(m_turns.faction(side.faction).treasury)},
+        {"hero", cellJson(side.hero.pos)}, {"moves", side.moves},
+        {"army", stacksJson(army(index))},
+        {"explored", explored},
+        {"items", Json(std::vector<std::string>(side.items.begin(), side.items.end()))},
+        {"equipped", Json(side.equipped)},
+        {"specials", specials}, {"departed_specials", departed},
+        {"level_cap", {{"reached_day", side.capReachedDay}, {"xp_lost", side.xpLostToCap}}},
+        {"fieldwork_stock", side.fieldworkStock},
+        {"visited_once", visited}, {"stables_week", side.stablesWeek},
+        {"hero_progress", {side.heroProgress.level, side.heroProgress.xp}},
+        {"path", side.path}, {"learned", Json(side.learned)},
+    };
+    if (side.heroBeaten) out["hero_beaten"] = true;   // a skirmish only
+    if (side.defeated)   out["defeated"] = true;
+    return out;
+}
+
+// The active side as saved (the top level of a save, or one entry of "sides").
+// Optional keys are the ones older saves lack.
+void AdventureSession::loadSide(const Json& save) {
+    coffers() = poolFrom(save.at("treasury"));
+    cur().hero.pos = cellFrom(save.at("hero"));
+    setArmy(stacksFrom(save.at("army")));
+    cur().explored.clear();
+    for (const auto& c : save.at("explored")) cur().explored.insert(cellFrom(c));
+    cur().items.clear();
+    for (const auto& id : save.at("items")) cur().items.insert(id.get<std::string>());
+    cur().equipped.clear();
+    if (save.contains("equipped"))
+        for (const auto& [slot, id] : save.at("equipped").items()) cur().equipped[slot] = id.get<std::string>();
+    cur().specials.clear();
+    for (const auto& s : save.at("specials")) {
+        Special* added = addSpecial(s.at("id").get<std::string>());   // as saved: no line, no limit
+        if (!added) continue;                                          // no longer defined
+        Special& sc = *added;
+        sc.level = s.at("level").get<int>();
+        sc.xp = s.at("xp").get<int>();
+        sc.unpaidDays = s.at("unpaid").get<int>();
+        sc.woundedUntil = s.value("wounded_until", 0);
+        if (!s.at("stationed").is_null()) sc.stationed = cellFrom(s.at("stationed"));
+    }
+    cur().departedSpecials.clear();
+    for (const auto& sc : save.value("departed_specials", Json::array())) {
+        Special departed{sc.at("id"), sc.at("name"), sc.at("title"), sc.at("level"), sc.at("xp"),
+                         std::nullopt, sc.value("unpaid", 0)};
+        departed.woundedUntil = sc.value("wounded_until", 0);
+        departed.waiting = sc.value("waiting", false);
+        cur().departedSpecials.push_back(departed);
+    }
+    if (save.contains("visited_once")) {       // older saves predate sites
+        for (const auto& c : save.at("visited_once")) cur().visitedOnce.insert(cellFrom(c));
+        cur().stablesWeek = save.value("stables_week", 0);
+    }
+    if (save.contains("hero_progress")) {
+        const Json& hp = save.at("hero_progress");
+        cur().heroProgress = {hp.at(0).get<int>(), hp.at(1).get<int>()};
+    }
+    cur().fieldworkStock = save.value("fieldwork_stock", std::map<std::string, int>{});
+    cur().path = save.value("path", std::string{});
+    cur().learned = save.value("learned", std::vector<std::string>{});
+    cur().levelUps.clear();
+    const Json cap = save.value("level_cap", Json::object());
+    cur().capReachedDay = cap.value("reached_day", -1);
+    cur().xpLostToCap = cap.value("xp_lost", 0);
+    cur().heroBeaten = save.value("hero_beaten", false);
+    cur().defeated = save.value("defeated", false);
+}
+
+void AdventureSession::loadSideMoves(const Json& save) {
+    cur().movesMax = DEFAULT_MOVES + movesBonus();
+    cur().moves = save.at("moves").get<float>();
+    recomputeVisibility();
 }
 
 std::optional<std::string> AdventureSession::loadState(const Json& save) {
@@ -132,17 +226,18 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
                 replay.lore.emplace_back(l.at(0).get<std::string>(), l.at(1).get<std::string>());
         const Json cap = save.value("level_cap", Json::object());
         replay.levelCap = cap.value("cap", MAX_HERO_LEVEL);
-        if (auto err = start(st.at("map").get<std::string>(), st.at("data").get<std::string>(),
-                             st.at("encounters").get<std::string>(), st.at("seed").get<uint32_t>(),
-                             st.at("triggers").get<std::string>(), replay))
+        const bool versus = save.value("versus", false);
+        if (auto err = versus
+                ? startSkirmish(st.at("map").get<std::string>(), st.at("data").get<std::string>(),
+                                st.at("encounters").get<std::string>(), st.at("seed").get<uint32_t>())
+                : start(st.at("map").get<std::string>(), st.at("data").get<std::string>(),
+                        st.at("encounters").get<std::string>(), st.at("seed").get<uint32_t>(),
+                        st.at("triggers").get<std::string>(), replay))
             return err;
         replayed = true;
         m_scenario.drainStory();                       // the replayed intro is not news
         m_turns.setDay(save.at("day").get<int>());
-        m_turns.faction(Faction::Player).treasury = poolFrom(save.at("treasury"));
         m_turns.faction(Faction::AI).treasury     = poolFrom(save.at("rival_treasury"));
-        m_hero.pos = cellFrom(save.at("hero"));
-        setArmy(stacksFrom(save.at("army")));
         for (const auto& c : save.at("control")) {
             HexCoord cell{c.at(0).get<int>(), c.at(1).get<int>()};
             if (auto it = m_control.find(cell); it != m_control.end()) it->second.ownerFaction = c.at(2).get<int>();
@@ -157,9 +252,8 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
             }
             town.builtOnDay = t.value("built_on", 0);
             town.lastBuilt = t.value("last_built", std::string{});
+            town.roster = t.value("roster", std::string{});
         }
-        m_explored.clear();
-        for (const auto& c : save.at("explored")) m_explored.insert(cellFrom(c));
         std::unordered_set<HexCoord> standing;
         for (const auto& c : save.at("encounters")) standing.insert(cellFrom(c));
         for (auto it = m_encounters.begin(); it != m_encounters.end();)
@@ -175,32 +269,8 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
         m_lostReason = save.at("lost_reason").get<std::string>();
         m_ruledOut.clear();
         for (const auto& c : save.at("ruled_out")) m_ruledOut.insert(cellFrom(c));
-        m_items.clear();
-        for (const auto& id : save.at("items")) m_items.insert(id.get<std::string>());
-        m_equipped.clear();
-        if (save.contains("equipped"))
-            for (const auto& [slot, id] : save.at("equipped").items()) m_equipped[slot] = id.get<std::string>();
         m_garrisons.clear();
         for (const auto& g : save.at("garrisons")) m_garrisons[cellFrom(g.at("cell"))] = stacksFrom(g.at("army"));
-        m_specials.clear();
-        for (const auto& s : save.at("specials")) {
-            Special* added = addSpecial(s.at("id").get<std::string>());   // as saved: no line, no limit
-            if (!added) continue;                                          // no longer defined
-            Special& sc = *added;
-            sc.level = s.at("level").get<int>();
-            sc.xp = s.at("xp").get<int>();
-            sc.unpaidDays = s.at("unpaid").get<int>();
-            sc.woundedUntil = s.value("wounded_until", 0);
-            if (!s.at("stationed").is_null()) sc.stationed = cellFrom(s.at("stationed"));
-        }
-        m_departedSpecials.clear();
-        for (const auto& sc : save.value("departed_specials", Json::array())) {
-            Special departed{sc.at("id"), sc.at("name"), sc.at("title"), sc.at("level"), sc.at("xp"),
-                             std::nullopt, sc.value("unpaid", 0)};
-            departed.woundedUntil = sc.value("wounded_until", 0);
-            departed.waiting = sc.value("waiting", false);
-            m_departedSpecials.push_back(departed);
-        }
         m_rivals.clear();
         for (const auto& r : save.at("rivals"))
             m_rivals.push_back({r.at("id").get<int>(), r.at("name").get<std::string>(), cellFrom(r.at("pos")),
@@ -212,34 +282,37 @@ std::optional<std::string> AdventureSession::loadState(const Json& save) {
             for (auto it = m_pickups.begin(); it != m_pickups.end();)
                 it = left.count(it->first) ? std::next(it) : m_pickups.erase(it);
             for (const auto& w : save.at("site_weeks")) m_siteWeek[{w.at(0).get<int>(), w.at(1).get<int>()}] = w.at(2).get<int>();
-            for (const auto& c : save.at("visited_once")) m_visitedOnce.insert(cellFrom(c));
-            m_stablesWeek = save.value("stables_week", 0);
         }
-        if (save.contains("hero_progress")) {
-            const Json& hp = save.at("hero_progress");
-            m_heroProgress = {hp.at(0).get<int>(), hp.at(1).get<int>()};
-        }
-        m_fieldworkStock = save.value("fieldwork_stock", std::map<std::string, int>{});
         if (save.contains("opened")) {            // older saves keep what the replayed start opened
             m_opened.clear();
             for (const auto& c : save.at("opened")) m_opened.insert(cellFrom(c));
         }
-        m_path = save.value("path", std::string{});
-        m_learned = save.value("learned", std::vector<std::string>{});
-        m_levelUps.clear();
+        loadSide(save);   // the first side: the top level
         m_flags = save.value("flags", Json::object());
         seedRegalia();   // a save from before the regalia ledger
-        m_capReachedDay = cap.value("reached_day", -1);
-        m_xpLostToCap = cap.value("xp_lost", 0);
         const auto tips = save.value("shown_tips", std::vector<std::string>{});
         m_shownTips = {tips.begin(), tips.end()};
         m_campaignMap = save.value("campaign_map", std::string{});
+        m_autoBattles = save.value("auto_battles", 0u);
         m_scenario.loadState(save.at("scenario"));   // with the story queue as it stood (not yet shown)
-        m_movesMax = DEFAULT_MOVES + movesBonus();
-        m_moves = save.at("moves").get<float>();
         m_pending.reset();
         m_pendingAmbush = false;
-        recomputeVisibility();
+        loadSideMoves(save);
+        int saved = 0;
+        for (const auto& other : save.value("sides", Json::array())) {   // further sides, in their order
+            ++saved;                                                      // a skirmish's stand already: the map names them
+            const int index = versus ? (saved < sideCount() ? saved : -1)
+                                     : addSide(cellFrom(other.at("hero")), other.value("roster", std::string(Side::DEFAULT_ROSTER)));
+            if (index < 0 || m_sides[index].faction != other.at("faction").get<int>())
+                throw std::runtime_error("a side does not fit the map");
+            m_active = index;
+            loadSide(other);
+            loadSideMoves(other);
+        }
+        if (versus && saved + 1 != sideCount()) throw std::runtime_error("the save and the map disagree on the sides");
+        const int active = save.value("active_side", 0);
+        if (active < 0 || active >= sideCount()) throw std::runtime_error("no such active side");
+        m_active = active;
         return std::nullopt;
     } catch (const std::exception& e) {
         if (replayed) m_started = false;

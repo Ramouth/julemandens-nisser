@@ -1,0 +1,22 @@
+{
+  "_comment": "A second roster for tests/test_rosters.cpp, merged into a copy of data/ (units.json, buildings.json). Not shipped content: two troops, a hall, two dwellings and a hall for champions that does nothing yet.",
+  "roster": "marsh_folk",
+  "units": [
+    {"id": "marsh_spear", "faction": "marsh_folk", "name": "Marsh Spear", "tier": 1, "attack": 4, "defense": 4,
+     "minDamage": 1, "maxDamage": 3, "hitPoints": 8, "speed": 5, "moveRange": 4, "weeklyGrowth": 9,
+     "cost": {"Gold": 55}},
+    {"id": "marsh_bow", "faction": "marsh_folk", "name": "Marsh Bow", "tier": 2, "attack": 6, "defense": 3,
+     "minDamage": 2, "maxDamage": 4, "hitPoints": 10, "speed": 6, "moveRange": 4, "shots": 12, "weeklyGrowth": 5,
+     "cost": {"Gold": 120}}
+  ],
+  "buildings": [
+    {"id": "marsh_hall", "faction": "marsh_folk", "name": "Reed Hall", "description": "The marsh folk's hall.",
+     "cost": {}, "requires": [], "income": 700, "starting": true},
+    {"id": "marsh_camp", "faction": "marsh_folk", "name": "Spear Camp", "description": "Marsh Spears muster here.",
+     "cost": {}, "requires": [], "unlocks": "marsh_spear", "starting": true},
+    {"id": "marsh_range", "faction": "marsh_folk", "name": "Bow Range", "description": "Marsh Bows muster here.",
+     "cost": {"Gold": 900, "Wood": 2}, "requires": ["marsh_camp"], "unlocks": "marsh_bow"},
+    {"id": "marsh_champions_hall", "faction": "marsh_folk", "name": "Champions' Hall", "description": "Where champions would be hired.",
+     "cost": {"Gold": 1200}, "requires": ["marsh_hall"]}
+  ]
+}

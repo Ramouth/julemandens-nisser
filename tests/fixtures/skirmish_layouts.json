@@ -1,0 +1,230 @@
+{
+  "_comment": "Test fixture: a 13 x 7 open field, the size considered for skirmish battles. Same schema as data/combat_layouts.json. \"symmetric\": true is checked on load: the enemy zone is the player zone's mirror image (column c <-> 12-c, same row), hex for hex in the same order.",
+  "obstacle_kinds": {
+    "tree": {
+      "hp": 60,
+      "opaque": true
+    },
+    "barricade": {
+      "hp": 40,
+      "opaque": true
+    },
+    "stakes": {
+      "hp": 20,
+      "opaque": false
+    }
+  },
+  "layouts": [
+    {
+      "id": "skirmish_13x7",
+      "name": "Wide field",
+      "symmetric": true,
+      "width": 13,
+      "height": 7,
+      "first_move": "normal",
+      "obstacles": [],
+      "player_zone": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          6
+        ]
+      ],
+      "enemy_zone": [
+        [
+          12,
+          3
+        ],
+        [
+          12,
+          2
+        ],
+        [
+          12,
+          4
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          11,
+          4
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          11,
+          5
+        ],
+        [
+          11,
+          0
+        ],
+        [
+          11,
+          6
+        ]
+      ],
+      "fieldwork_zone": [
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ]
+      ]
+    }
+  ]
+}

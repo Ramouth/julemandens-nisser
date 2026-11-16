@@ -15,10 +15,34 @@ const DANGER_COLOR := Color("ff5a3c")
 const PIN_COLOR := Color("ffb347")
 ## Rabies: the bite mark on a bitten stack, and the ring and tag of a mad one.
 const MAD_COLOR := Color("e46ad2")
+const INK := Color("16100a")
+## Effect chips on a stack: a raised stat, a lowered one, any other effect.
+const BONUS_COLOR := Color("8fd6a0")
+const PENALTY_COLOR := Color("ff8f78")
+const OTHER_COLOR := Color("d9b4ed")
+## The hexes an aimed ability may be used on.
+const TARGET_COLOR := Color("9464a0")
+## An aura's reach is outlined in the colour of what it gives (aura_kind).
+const AURA_COLORS := {"defence": Color("6fb7e8"), "attack": Color("f0a24a"), "speed": Color("efe58a"), "hinder": Color("c08ae0")}
+const AURA_WORDS := {"defence": "defence", "attack": "attack or damage", "speed": "speed", "hinder": "weakens enemies"}
+## What each style of special character does, in one line (the style word is the class's, from sc_classes.json).
+const STYLE_HELP := {
+    "defender": "makes the friends around it harder to hurt",
+    "booster": "makes the friends around it hit harder or act sooner",
+    "displacer": "pushes or pulls stacks out of their place",
+    "changer": "changes the field itself: raises or removes obstacles"}
+## The neighbour across each edge of hex_points (edge k runs from corner k to corner k + 1).
+const EDGE_NEIGHBOURS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
+## Where the effect chips sit: inside the stack's own hex, just above its count.
+const CHIP_ROW := Vector2(0, 5)
+const CHIP_SIZE := Vector2(20, 16)
+const MAX_CHIPS := 3
 var state: Dictionary = {}
 var actors: Dictionary = {}
 var locked := true
-var curse_mode := false
+## An ability is being aimed: only `ability_targets` (the engine's legal hexes for it) are lit.
+var ability_mode := false
+var ability_targets: Array = []
 ## True when the last left click held Shift or Ctrl (set route waypoints).
 var modified_click := false
 ## Hover feedback set by the combat screen: the hex under the pointer, what a
@@ -54,7 +78,13 @@ var pin_ally: Array = []
 ## Deployment: the stack picked up to be placed (its hex is ringed).
 var place_key := ""
 ## Obstacle hit points as they fall during an animation (cell -> hp), until the next sync.
+## Chips are drawn this much larger than the board, so they stay readable when
+## a large field is scaled down to fit its panel (set by the combat screen).
+var mark_scale := 1.0
 var _obstacle_hp: Dictionary = {}
+## Obstacles an ability raised or removed during an animation, until the next sync.
+var _raised: Array = []          # [{cell, kind}]
+var _removed: Dictionary = {}    # cell -> true
 var _forecast: Label
 ## Drawn above the unit sprites (the pincer must not hide behind them).
 var _overlay: Node2D
@@ -139,9 +169,10 @@ func set_hover(kind: String, label: String) -> void:
 ## Obstacles: trees of the layout and the player's fieldworks, each with an
 ## hp bar once it has been hit. (Older states without "obstacles" list only fieldworks.)
 func _draw_obstacles() -> void:
-    var pieces: Array = state.get("obstacles", state.get("fieldworks", []))
+    var pieces: Array = state.get("obstacles", state.get("fieldworks", [])) + _raised
     for piece in pieces:
         var cell := Vector2i(int(piece.cell[0]), int(piece.cell[1]))
+        if _removed.has(cell): continue
         var hp := int(_obstacle_hp.get(cell, piece.get("hp", 0)))
         var max_hp := int(piece.get("max_hp", 0))
         if max_hp > 0 and hp <= 0: continue   # cut down during this animation
@@ -214,23 +245,31 @@ func _draw() -> void:
         var fill := Color("38413c") if (col + row) % 2 else Color("3c4540")
         # Before battle: where your stacks may stand (green), where fieldworks may go (ochre).
         if building and cell in work_zone: fill = Color("58614c")
-        if placing and cell in deploy_zone: fill = Color("4a6a4f") if not (building and cell in work_zone) else Color("5a6e4c")
-        if not locked and state.get("player_turn", false):
-            var reach: Array = route_reach if not waypoints.is_empty() else state.get("reachable", [])
-            if cell in reach: fill = Color("405347")
+        if placing and cell in deploy_zone: fill = Color("4f6f50") if not (building and cell in work_zone) else Color("5a6e4c")
+        if not locked and _orders_open():
+            if cell in _reach(): fill = Color("4a6b53")
             if cell in state.get("attackable", []):
                 # Enemies you can strike: red; obstacles you can break: a muted brown.
                 fill = Color("5f4a35") if cell in state.get("attackable_obstacles", []) else Color("854637")
-            if curse_mode:
-                fill = Color("38413c")
-                if cell in state.get("curse_range", []): fill = Color("45425e")
-                if cell in state.get("curse_targets", []): fill = Color("9464a0")
+            if ability_mode:
+                fill = TARGET_COLOR if cell in ability_targets else Color("2f3632")
         draw_colored_polygon(points, fill)
         points.append(points[0])
-        draw_polyline(points, Color("8fb98f") if placing and cell in deploy_zone else Color("667267"), 1.0, true)
+        draw_polyline(points, Color("667267"), 1.0, true)
+    var playing: bool = not locked and _orders_open()
+    if placing:
+        # The deployment zone: one gold border round it, and a dot on every hex of it.
+        _draw_perimeter(deploy_zone, COMPANION_COLOR, 3.0, 2.0)
+        for cell in deploy_zone: draw_circle(cell_point(cell), 3.0, Color(COMPANION_COLOR, 0.8))   # under a stack's figure when the hex is taken
+    elif playing and ability_mode:
+        for cell in ability_targets:
+            var lit := hex_points(cell_point(cell))
+            lit.append(lit[0])
+            draw_polyline(lit, Color("ffd9ff"), 2.5, true)
+    elif playing:
+        _draw_perimeter(_reach(), Color("b5e6c2"), 2.0, 2.0)   # how far the active stack can walk
     _draw_obstacles()
     _draw_companions()
-    var playing: bool = not locked and state.get("player_turn", false)
     if not hover_cell.is_empty():
         var points := hex_points(cell_point(hover_cell))
         if playing and hover_kind == "move": draw_colored_polygon(points, Color(0.55, 0.85, 0.6, 0.28))
@@ -256,7 +295,7 @@ func _draw() -> void:
     if hover_kind == "attack" and shot_line.size() == 2:
         _draw_shot()
     for unit in state.get("units", []):
-        if unit.count <= 0: continue
+        if unit.count <= 0 or unit.get("hidden", false): continue
         var ring := ""
         if unit.key == state.get("active", "") and int(state.get("opening", 0)) == 0 and not state.get("deploying", false): ring = "active"
         elif unit.key == place_key and state.get("deploying", false): ring = "active"
@@ -270,32 +309,267 @@ func _draw() -> void:
     _draw_danger()
     _place_forecast()
 
+## A human may give the active stack an order now: the player's turn, or in a
+## hotseat battle the turn of whichever side is up.
+func _orders_open() -> bool:
+    if state.get("hotseat", false): return state.get("human_turn", false)
+    return state.get("player_turn", false)
+
+## How far a stack's aura reaches: its unit type's, or its widest aura ability's.
+static func aura_reach(unit: Dictionary) -> int:
+    var reach := 0
+    for area in aura_areas(unit): reach = maxi(reach, int(area.radius))
+    return reach
+
+## "+2 defence, +20% damage" for a status entry, an aura or any {attack, defense, speed, move, damage_pct}.
+static func modifier_text(entry: Dictionary) -> String:
+    var parts: Array[String] = []
+    for item in [["attack", "attack", ""], ["defense", "defence", ""], ["speed", "speed", ""], ["move", "moves", ""], ["damage_pct", "damage", "%"]]:
+        var amount := int(entry.get(item[0], 0))
+        if amount != 0: parts.append("%s%d%s %s" % ["+" if amount > 0 else "−", absi(amount), item[2], item[1]])
+    return ", ".join(parts)
+
+## What an aura is for, which picks its outline colour: "defence" | "attack" | "speed" | "hinder".
+static func aura_kind(aura: Dictionary) -> String:
+    var lowers := false
+    for key in ["attack", "defense", "speed", "damage_pct"]:
+        if int(aura.get(key, 0)) < 0: lowers = true
+    if lowers or str(aura.get("affects", "friends")) == "foes": return "hinder"
+    if int(aura.get("defense", 0)) > 0: return "defence"
+    if int(aura.get("attack", 0)) > 0 or int(aura.get("damage_pct", 0)) > 0: return "attack"
+    if int(aura.get("speed", 0)) > 0: return "speed"
+    return "defence"
+
+## "friends within 2 hexes: +2 defence" for an ability's `aura` (the engine's numbers).
+static func aura_gives(aura: Dictionary) -> String:
+    var who: String = {"friends": "friends", "foes": "enemies", "both": "every stack"}.get(str(aura.get("affects", "friends")), "friends")
+    var radius := int(aura.get("radius", 0))
+    var what := modifier_text(aura)
+    return "%s within %d hex%s%s" % [who, radius, "" if radius == 1 else "es", (": " + what) if not what.is_empty() else ""]
+
+## Every aura a stack carries: [{name, radius, kind, gives}] (its unit type's, then its aura abilities).
+static func aura_areas(unit: Dictionary) -> Array:
+    var out: Array = []
+    if int(unit.get("aura_radius", 0)) > 0:
+        var own := {"affects": "friends", "defense": int(unit.get("aura_defense", 0)), "radius": int(unit.aura_radius)}
+        out.append({"name": "Aura", "radius": int(unit.aura_radius), "kind": "defence", "gives": aura_gives(own)})
+    for ability in unit.get("ability_list", []):
+        if str(ability.get("kind", "")) != "aura": continue
+        var aura: Dictionary = ability.get("aura", {}).duplicate()
+        if int(aura.get("radius", 0)) <= 0: aura["radius"] = int(ability.get("radius", 0))
+        if int(aura.radius) <= 0: continue
+        out.append({"name": str(ability.get("name", ability.get("id", "Aura"))), "radius": int(aura.radius), "kind": aura_kind(aura), "gives": aura_gives(aura)})
+    return out
+
+## What changes a stack's numbers right now, one chip per stat raised or lowered:
+## [{code: "D+", sign: 1 | -1 | 0, text: "defence raised"}]. Auras, statuses and
+## the Defend stance all count; a status that changes no number gets its initials.
+## The numbers themselves are in the inspector.
+static func effect_chips(unit: Dictionary) -> Array:
+    var up := {}
+    var down := {}
+    var others: Array = []
+    for item in [["D", "aura_bonus"], ["A", "aura_attack"], ["S", "aura_speed"], ["%", "aura_damage_pct"]]:
+        var amount := int(unit.get(item[1], 0))
+        if amount > 0: up[item[0]] = true
+        elif amount < 0: down[item[0]] = true
+    for entry in unit.get("statuses", []):
+        var any := false
+        for item in [["D", "defense"], ["A", "attack"], ["S", "speed"], ["M", "move"], ["%", "damage_pct"]]:
+            var amount := int(entry.get(item[1], 0))
+            if amount > 0: up[item[0]] = true
+            elif amount < 0: down[item[0]] = true
+            any = any or amount != 0
+        if not any:
+            var title := str(entry.get("name", entry.get("id", "?")))
+            others.append({"code": title.substr(0, 1).to_upper() + title.substr(1, 1).to_lower(), "sign": 0, "text": title})
+    if unit.get("defending", false): up["D"] = true
+    var words := {"D": "defence", "A": "attack", "S": "speed", "M": "moves", "%": "damage"}
+    var out: Array = []
+    for code in ["D", "A", "S", "M", "%"]:
+        if up.has(code): out.append({"code": code + "+", "sign": 1, "text": words[code] + " raised"})
+        if down.has(code): out.append({"code": code + "−", "sign": -1, "text": words[code] + " lowered"})
+    out.append_array(others)
+    return out
+
+## The chips now on stack `key`, as their texts ("D+", "A−", ...).
+func chip_texts(key: String) -> Array:
+    var actor: Node2D = actors.get(key)
+    return actor.get_node("Effects").get_meta("codes", []) if actor != null else []
+
+## Rebuilds a stack's chip row: centred on the stack, inside its own hex, never
+## more than MAX_CHIPS wide (the last one then says how many more there are).
+func _set_chips(actor: Node2D, chips: Array) -> void:
+    var row: Node2D = actor.get_node("Effects")
+    for child in row.get_children():
+        row.remove_child(child)
+        child.queue_free()
+    var shown: Array = chips.duplicate()
+    if shown.size() > MAX_CHIPS:
+        shown = shown.slice(0, MAX_CHIPS - 1)
+        shown.append({"code": "+%d" % (chips.size() - shown.size()), "sign": 0, "text": "more effects"})
+    var codes: Array = []
+    for chip in chips: codes.append(str(chip.code))
+    row.set_meta("codes", codes)
+    row.scale = Vector2.ONE * mark_scale
+    var width := shown.size() * CHIP_SIZE.x + maxi(0, shown.size() - 1) * 1.0
+    for index in shown.size():
+        var chip: Dictionary = shown[index]
+        var colour: Color = BONUS_COLOR if int(chip.sign) > 0 else (PENALTY_COLOR if int(chip.sign) < 0 else OTHER_COLOR)
+        var plate := Panel.new()
+        plate.name = "Chip%d" % index
+        plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        plate.position = Vector2(-width / 2.0 + index * (CHIP_SIZE.x + 1.0), -CHIP_SIZE.y / 2.0)
+        plate.size = CHIP_SIZE
+        var style := StyleBoxFlat.new()
+        style.bg_color = colour
+        style.border_color = INK
+        style.set_border_width_all(1)
+        plate.add_theme_stylebox_override("panel", style)
+        var letter := Label.new()
+        letter.text = str(chip.code)
+        letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        letter.position = Vector2(0, -2)
+        letter.size = CHIP_SIZE + Vector2(0, 4)
+        letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        letter.add_theme_font_size_override("font_size", 14)
+        letter.add_theme_color_override("font_color", INK)
+        plate.add_child(letter)
+        row.add_child(plate)
+
+## The chip row of stack `key` in board coordinates (for layout checks): Rect2() when it has none.
+func chip_rect(key: String) -> Rect2:
+    var actor: Node2D = actors.get(key)
+    if actor == null: return Rect2()
+    var row: Node2D = actor.get_node("Effects")
+    if row.get_child_count() == 0: return Rect2()
+    var first: Control = row.get_child(0)
+    var last: Control = row.get_child(row.get_child_count() - 1)
+    var box := Rect2(first.position, first.size).merge(Rect2(last.position, last.size))
+    return Rect2(actor.position + row.position + box.position * row.scale, box.size * row.scale)
+
+func set_mark_scale(value: float) -> void:
+    mark_scale = value
+    for actor in actors.values(): actor.get_node("Effects").scale = Vector2.ONE * mark_scale
+
+## The hexes the active stack can walk to (after its waypoints, when a route is being drawn).
+func _reach() -> Array:
+    return route_reach if not waypoints.is_empty() else state.get("reachable", [])
+
+## One line round a set of hexes: only the edges whose far side is outside the set.
+func _draw_perimeter(cells: Array, colour: Color, width: float, inset := 0.0) -> void:
+    var inside := {}
+    for cell in cells: inside[Vector2i(int(cell[0]), int(cell[1]))] = true
+    for at in inside:
+        var centre := cell_point([at.x, at.y])
+        var points := hex_points(centre)
+        for edge in 6:
+            if inside.has(at + EDGE_NEIGHBOURS[edge]): continue
+            draw_line(points[edge].move_toward(centre, inset), points[(edge + 1) % 6].move_toward(centre, inset), colour, width, true)
+
+# ── Special-character tokens ──────────────────────────────────────────────────
+
+## A stack's side colour: the same green or red as its count, its ring and its turn-order frame.
+static func side_color(unit: Dictionary) -> Color:
+    return PLAYER_COLOR if unit.get("player", false) else ENEMY_COLOR
+
+## A class character with no picture of its own is drawn as a token (make_token).
+static func uses_token(unit: Dictionary) -> bool:
+    return not str(unit.get("sc_class", "")).is_empty() and not Art.has_art("unit." + str(unit.get("id", "")))
+
+## The first two letters of the class's name: "Ta" for Tarian.
+static func token_letters(unit: Dictionary) -> String:
+    var title := str(unit.get("name", unit.get("id", "?"))).strip_edges()
+    return title.substr(0, 1).to_upper() + title.substr(1, 1).to_lower()
+
+static func _disc(radius: float, colour: Color) -> Polygon2D:
+    var points := PackedVector2Array()
+    for step in 24: points.append(Vector2(cos(step * TAU / 24.0), sin(step * TAU / 24.0)) * radius)
+    var disc := Polygon2D.new()
+    disc.polygon = points
+    disc.color = colour
+    return disc
+
+## The small sign of a class's style, drawn in the token's corner.
+static func style_mark(style: String) -> PackedVector2Array:
+    match style:
+        "defender": return PackedVector2Array([Vector2(-5, -6), Vector2(5, -6), Vector2(5, 1), Vector2(0, 6), Vector2(-5, 1)])   # a shield
+        "booster": return PackedVector2Array([Vector2(0, -6), Vector2(6, 1), Vector2(2, 1), Vector2(2, 6), Vector2(-2, 6), Vector2(-2, 1), Vector2(-6, 1)])   # an arrow up
+        "displacer": return PackedVector2Array([Vector2(-7, 0), Vector2(-3, -4), Vector2(-3, -1.5), Vector2(3, -1.5), Vector2(3, -4), Vector2(7, 0), Vector2(3, 4), Vector2(3, 1.5), Vector2(-3, 1.5), Vector2(-3, 4)])   # an arrow both ways
+        "changer": return PackedVector2Array([Vector2(0, -6), Vector2(6, 0), Vector2(0, 6), Vector2(-6, 0)])   # a diamond
+    return PackedVector2Array()
+
+## A special character's token: a disc in its side's colour, the first two letters
+## of its class name, and its style's mark. Centred on (0, 0), 50 px across.
+static func make_token(unit: Dictionary) -> Node2D:
+    var side := side_color(unit)
+    var token := Node2D.new()
+    token.name = "Token"
+    token.set_meta("letters", token_letters(unit))
+    token.set_meta("side", "player" if unit.get("player", false) else "enemy")
+    token.add_child(_disc(25.0, INK))
+    token.add_child(_disc(23.0, side.lightened(0.25)))
+    token.add_child(_disc(19.0, side.darkened(0.55)))
+    var letters := Label.new()
+    letters.name = "Letters"
+    letters.text = token_letters(unit)
+    letters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    letters.position = Vector2(-25, -17)
+    letters.size = Vector2(50, 32)
+    letters.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    letters.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    letters.add_theme_font_size_override("font_size", 22)
+    letters.add_theme_color_override("font_color", Color("f6ecd0"))
+    letters.add_theme_color_override("font_outline_color", INK)
+    letters.add_theme_constant_override("outline_size", 5)
+    token.add_child(letters)
+    var shape := style_mark(str(unit.get("style", "")))
+    if not shape.is_empty():
+        var badge := Node2D.new()
+        badge.name = "Style"
+        badge.position = Vector2(18, -18)
+        badge.add_child(_disc(10.0, INK))
+        badge.add_child(_disc(8.5, side.darkened(0.55)))
+        var mark := Polygon2D.new()
+        mark.polygon = shape
+        mark.scale = Vector2.ONE * 0.85
+        mark.color = Color("f6ecd0")
+        badge.add_child(mark)
+        token.add_child(badge)
+    return token
+
 static func _hex_distance(a: Array, b: Array) -> int:
     var dq: int = int(a[0]) - int(b[0])
     var dr: int = int(a[1]) - int(b[1])
     return (absi(dq) + absi(dr) + absi(dq + dr)) / 2
 
-## Companion auras (tinted hexes), bodyguard links, and a red ring on a
-## companion the enemy can reach next turn.
+## Aura reach: each aura's area is outlined in the colour of what it gives
+## (AURA_COLORS), with a faint wash of the same colour inside.
 func _draw_companions() -> void:
     var by_key := {}
     for unit in state.get("units", []): by_key[unit.key] = unit
+    if state.get("deploying", false): return   # stacks are still being placed: auras wait for the fight
     for unit in state.get("units", []):
-        if int(unit.count) <= 0 or int(unit.get("aura_radius", 0)) <= 0: continue
-        var tint := Color(0.97, 0.84, 0.5, 0.2) if unit.player else Color(1.0, 0.5, 0.4, 0.18)
-        for cell in grid_cells():
-            var d := _hex_distance(cell, unit.cell)
-            if d == 0 or d > int(unit.aura_radius): continue
-            var points := hex_points(cell_point(cell))
-            draw_colored_polygon(points, tint)
-            points.append(points[0])
-            draw_polyline(points, Color(COMPANION_COLOR, 0.35), 1.5, true)
+        if int(unit.count) <= 0 or unit.get("hidden", false): continue
+        var areas := aura_areas(unit)
+        for index in areas.size():
+            var area: Dictionary = areas[index]
+            var colour: Color = AURA_COLORS.get(area.kind, COMPANION_COLOR)
+            var cells: Array = []
+            for cell in grid_cells():
+                var d := _hex_distance(cell, unit.cell)
+                if d > int(area.radius): continue
+                cells.append(cell)
+                if d > 0 and not ability_mode: draw_colored_polygon(hex_points(cell_point(cell)), Color(colour, 0.07))
+            # One outline per aura, in the colour of what it gives; a second aura sits inside the first.
+            _draw_perimeter(cells, Color(colour, 0.9), 2.5, 4.0 + 4.0 * index)
 
 ## Red inner ring on every companion the enemy can reach next turn (drawn
 ## after the active/highlight rings so it is never hidden).
 func _draw_danger() -> void:
     for unit in state.get("units", []):
-        if int(unit.count) <= 0 or not unit.get("companion", false) or unit.get("threats", []).is_empty(): continue
+        if int(unit.count) <= 0 or not unit.get("companion", false) or unit.get("threats", []).is_empty() or unit.get("hidden", false): continue
         var centre := cell_point(unit.cell)
         var points := PackedVector2Array()
         for p in hex_points(centre): points.append(centre + (p - centre) * 0.84)
@@ -446,21 +720,31 @@ func _add_shadow(actor: Node2D, team_color: Color) -> void:
 func sync(snapshot: Dictionary) -> void:
     state = snapshot
     _obstacle_hp.clear()
+    _raised.clear()
+    _removed.clear()
     for unit in state.units:
         if not actors.has(unit.key):
             var actor := Node2D.new()
             add_child(actor)
             actors[unit.key] = actor
-            _add_shadow(actor, COMPANION_COLOR if unit.get("companion", false) else (PLAYER_COLOR if unit.player else ENEMY_COLOR))
-            var sprite := Sprite2D.new()
-            sprite.name = "Sprite"
-            sprite.texture = unit_texture(unit.id)
-            sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-            var art_size := sprite.texture.get_size()
-            sprite.scale = Vector2.ONE * minf(66.0 / art_size.x, 72.0 / art_size.y)
-            sprite.position.y = -18
-            sprite.flip_h = not unit.player
-            actor.add_child(sprite)
+            # A class character is its side's colour all over; a campaign companion keeps its gold.
+            var gold: bool = unit.get("companion", false) and str(unit.get("sc_class", "")).is_empty()
+            _add_shadow(actor, COMPANION_COLOR if gold else side_color(unit))
+            if uses_token(unit):
+                var token := make_token(unit)
+                token.position.y = -13   # the whole disc inside its own hex, clear of the count above
+                token.scale = Vector2.ONE * 0.9
+                actor.add_child(token)
+            else:
+                var sprite := Sprite2D.new()
+                sprite.name = "Sprite"
+                sprite.texture = unit_texture(unit.id)
+                sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+                var art_size := sprite.texture.get_size()
+                sprite.scale = Vector2.ONE * minf(66.0 / art_size.x, 72.0 / art_size.y)
+                sprite.position.y = -18
+                sprite.flip_h = not unit.player
+                actor.add_child(sprite)
             var badge := Label.new()
             badge.name = "Count"
             badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -470,12 +754,13 @@ func sync(snapshot: Dictionary) -> void:
             badge.add_theme_color_override("font_color", Color("b9e0cc") if unit.player else Color("ffb6a0"))
             badge.add_theme_color_override("font_outline_color", Color("16100a"))
             badge.add_theme_constant_override("outline_size", 6)
+            badge.z_index = 4   # a count is never hidden under the figure of the stack next to it
             actor.add_child(badge)
             var shield := Polygon2D.new()
             shield.name = "Shield"
             shield.polygon = PackedVector2Array([Vector2(-8, -9), Vector2(8, -9), Vector2(8, 1), Vector2(0, 10), Vector2(-8, 1)])
             shield.color = COMPANION_COLOR
-            shield.position = Vector2(30, -6)
+            shield.position = Vector2(30, -16)   # clear of the chip row
             shield.z_index = 5   # above neighbouring sprites and badges
             var rim := Line2D.new()
             rim.points = PackedVector2Array([Vector2(-8, -9), Vector2(8, -9), Vector2(8, 1), Vector2(0, 10), Vector2(-8, 1), Vector2(-8, -9)])
@@ -484,21 +769,12 @@ func sync(snapshot: Dictionary) -> void:
             shield.add_child(rim)
             shield.visible = false
             actor.add_child(shield)
-            var stance := Label.new()   # "DEFENDING" tag under the count
-            stance.name = "Stance"
-            stance.text = "DEFENDING"
-            stance.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            stance.position = Vector2(-40, 32)
-            stance.size = Vector2(80, 16)
-            stance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-            stance.add_theme_font_size_override("font_size", 11)
-            stance.add_theme_color_override("font_color", Color("9fd8ff"))
-            stance.add_theme_color_override("font_outline_color", Color("16100a"))
-            stance.add_theme_constant_override("outline_size", 5)
-            stance.z_index = 4
-            stance.visible = false
-            actor.add_child(stance)
             actor.add_child(_bite_mark())
+            var effects := Node2D.new()   # the chip row: what raises or lowers this stack's numbers now
+            effects.name = "Effects"
+            effects.position = CHIP_ROW
+            effects.z_index = 6
+            actor.add_child(effects)
             var mad := Label.new()   # "MAD" beside the count on the turn madness takes it
             mad.name = "Mad"
             mad.text = "MAD"
@@ -514,18 +790,19 @@ func sync(snapshot: Dictionary) -> void:
             actor.add_child(mad)
         var node: Node2D = actors[unit.key]
         node.position = cell_point(unit.cell)
-        node.visible = unit.count > 0
+        node.visible = unit.count > 0 and not unit.get("hidden", false)
         node.modulate = Color.WHITE
+        # Before the battle stacks are still being placed: the chips wait for the fight.
+        _set_chips(node, [] if state.get("deploying", false) or int(unit.count) <= 0 else effect_chips(unit))
         node.set_meta("hp", int(unit.hp))
         node.set_meta("unit_hp", int(unit.unit_hp))
         node.set_meta("companion", unit.get("companion", false))
         node.get_node("Count").text = _badge(unit.get("companion", false), int(unit.hp), int(unit.unit_hp), int(unit.count))
-        if unit.get("companion", false): node.get_node("Count").add_theme_color_override("font_color", COMPANION_COLOR)
+        if unit.get("companion", false) and str(unit.get("sc_class", "")).is_empty(): node.get_node("Count").add_theme_color_override("font_color", COMPANION_COLOR)
         node.get_node("Shield").visible = false
-        node.get_node("Stance").visible = unit.get("defending", false) and int(unit.count) > 0
         node.get_node("Bitten").visible = unit.get("bitten", false) and int(unit.count) > 0
         node.get_node("Mad").visible = unit.get("mad", false) and int(unit.count) > 0
-    # A gold shield marks each stack guarding a companion.
+    # A gold shield marks each stack guarding a companion (it takes half of the melee blows aimed at it).
     for unit in state.units:
         var guard: String = unit.get("bodyguard", "")
         if int(unit.count) > 0 and actors.has(guard): actors[guard].get_node("Shield").visible = true
@@ -558,6 +835,25 @@ static func _bite_mark() -> Node2D:
     return mark
 
 ## Troops show their head count; a companion (one figure) shows its health.
+## A button whose tooltip wraps: a long description (an ability's, a path's) is
+## shown whole in a box 440 wide instead of on one line wider than the window.
+class WrapTipButton extends Button:
+    const TIP_WIDTH := 440.0
+    func _make_custom_tooltip(for_text: String) -> Object:
+        var longest := 0
+        for line in for_text.split("\n"): longest = maxi(longest, line.length())
+        if longest <= 60: return null   # short lines: the usual tooltip
+        var label := Label.new()
+        label.theme_type_variation = &"TooltipLabel"
+        label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        label.custom_minimum_size.x = TIP_WIDTH
+        label.text = for_text
+        return label
+
+## The health the stack's badge shows now (the board counts it down as damage plays), or -1 with no such stack.
+func shown_hp(key: String) -> int:
+    return int(actors[key].get_meta("hp", -1)) if actors.has(key) else -1
+
 static func _badge(companion: bool, hp: int, unit_hp: int, count: int) -> String:
     return "♥ %d/%d" % [hp, unit_hp] if companion else "× %d" % count
 
@@ -637,7 +933,10 @@ func animate(event: Dictionary, speed: float) -> void:
                 actor.get_node("Count").text = _badge(actor.get_meta("companion", false), hp, unit_hp, ceili(float(hp) / float(unit_hp)))
                 var kills := int(event.get("kills", 0))
                 var guarding := "\nshields" if event.get("bodyguard", false) else ""
-                float_text(actor, "−%d%s%s" % [event.damage, ("\n%d slain" % kills) if kills > 0 else "", guarding], Color("ffbc91"), duration * 3)
+                # A special character is one figure: it falls, it is not "1 slain".
+                var lost := ("\n%d slain" % kills) if kills > 0 else ""
+                if actor.get_meta("companion", false): lost = "\nfalls" if int(event.get("remaining", 1)) == 0 else ""
+                float_text(actor, "−%d%s%s" % [event.damage, lost, guarding], Color("ffbc91"), duration * 3)
                 actor.modulate = Color(2.0, 0.45, 0.3)
                 var tween := create_tween()
                 tween.tween_property(actor, "modulate", Color.WHITE, duration)
@@ -676,7 +975,57 @@ func animate(event: Dictionary, speed: float) -> void:
                 queue_redraw()
                 await float_at(cell_point(event.cell), "−%d%s" % [int(event.damage), "\nfelled" if left <= 0 else ""], Color("ffd9a0"), duration * 3)
         "defend":
-            if actor: await float_text(actor, "DEFEND", Color("b9e0cc"), duration)
+            if actor:
+                var chips: Array = [{"code": "D+", "sign": 1}]
+                for code in actor.get_node("Effects").get_meta("codes", []):
+                    if code != "D+": chips.append({"code": code, "sign": 1 if str(code).ends_with("+") else (-1 if str(code).ends_with("−") else 0)})
+                _set_chips(actor, chips)
+                await float_text(actor, "DEFEND", Color("b9e0cc"), duration)
+        "ability":
+            # Any ability: its name over the user, and a thread to the hex or stack it is used on.
+            if actor:
+                var aim: Vector2 = target.position if target else (cell_point(event.cell) if event.has("cell") else actor.position)
+                float_text(actor, str(event.get("ability_name", "")).to_upper() + ("" if event.get("success", true) else "\nFAILS"), Color("d9b4ed"), duration * 4)
+                if aim.distance_to(actor.position) > 1.0:
+                    var thread := Line2D.new()
+                    thread.width = 2.5
+                    thread.default_color = Color("c299dd")
+                    thread.points = PackedVector2Array([actor.position + Vector2(0, -24), aim + Vector2(0, -24)])
+                    add_child(thread)
+                    var fade := create_tween()
+                    fade.tween_property(thread, "modulate:a", 0.0, duration * 2)
+                    await fade.finished
+                    thread.queue_free()
+                else:
+                    await get_tree().create_timer(duration).timeout
+        "status":
+            if actor:
+                # Until the next sync says what it changes: a chip with the effect's initials.
+                var title := str(event.get("ability_name", "?"))
+                var chips: Array = []
+                for code in actor.get_node("Effects").get_meta("codes", []): chips.append({"code": code, "sign": 1 if str(code).ends_with("+") else (-1 if str(code).ends_with("−") else 0)})
+                chips.append({"code": title.substr(0, 1).to_upper() + title.substr(1, 1).to_lower(), "sign": 0})
+                _set_chips(actor, chips)
+                await float_text(actor, title, Color("d9b4ed"), duration * 2)
+        "shove":
+            # Thrown back or dragged closer: the stack slides along the engine's path.
+            if actor:
+                float_text(actor, "PULLED" if event.get("pull", false) else "PUSHED", Color("d9b4ed"), duration * 3)
+                for cell in event.get("path", []):
+                    var slide := create_tween()
+                    slide.tween_property(actor, "position", cell_point(cell), 0.1 * speed)
+                    await slide.finished
+                if event.get("stopped_short", false): float_text(actor, "STOPPED", Color("ffb08a"), duration * 3)
+        "obstacle_placed":
+            if event.has("cell"):
+                _raised.append({"cell": event.cell, "kind": str(event.get("kind", "tree")), "fieldwork": false})
+                queue_redraw()
+                await float_at(cell_point(event.cell), str(event.get("kind", "")).capitalize(), Color("ffd9a0"), duration * 2)
+        "obstacle_cleared":
+            if event.has("cell"):
+                _removed[Vector2i(int(event.cell[0]), int(event.cell[1]))] = true
+                queue_redraw()
+                await float_at(cell_point(event.cell), "cleared", Color("ffd9a0"), duration * 2)
         "bitten":
             # `unit` is the stack that was bitten, `target` the biter.
             if actor:

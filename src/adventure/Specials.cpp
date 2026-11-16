@@ -36,7 +36,7 @@ int AdventureSession::upkeepOf(const Special& sc) const {
 }
 
 int AdventureSession::ridingCount() const {
-    return static_cast<int>(std::count_if(m_specials.begin(), m_specials.end(),
+    return static_cast<int>(std::count_if(cur().specials.begin(), cur().specials.end(),
                                           [](const Special& sc) { return !sc.stationed; }));
 }
 
@@ -80,25 +80,25 @@ int AdventureSession::upkeepFor(int level) {
 }
 
 AdventureSession::Special* AdventureSession::addSpecial(const std::string& id) {
-    for (const auto& sc : m_specials) if (sc.id == id) return nullptr;
-    auto returning = std::find_if(m_departedSpecials.begin(), m_departedSpecials.end(),
+    for (const auto& sc : cur().specials) if (sc.id == id) return nullptr;
+    auto returning = std::find_if(cur().departedSpecials.begin(), cur().departedSpecials.end(),
                                  [&](const Special& sc) { return sc.id == id; });
-    if (returning != m_departedSpecials.end()) {
-        m_specials.push_back(*returning);
-        m_specials.back().stationed.reset();
-        m_specials.back().waiting = false;
-        m_departedSpecials.erase(returning);
-        return &m_specials.back();
+    if (returning != cur().departedSpecials.end()) {
+        cur().specials.push_back(*returning);
+        cur().specials.back().stationed.reset();
+        cur().specials.back().waiting = false;
+        cur().departedSpecials.erase(returning);
+        return &cur().specials.back();
     }
     // A companion is a unit of faction "companion" (name, title, upkeep, lines).
     const UnitType* unit = m_resources ? m_resources->unit(id) : nullptr;
     if (!unit || !unit->isCompanion()) return nullptr;
-    m_specials.push_back({unit->id, unit->name, unit->title, 1, 0, std::nullopt, 0});
-    return &m_specials.back();
+    cur().specials.push_back({unit->id, unit->name, unit->title, 1, 0, std::nullopt, 0});
+    return &cur().specials.back();
 }
 
 void AdventureSession::joinSpecial(const std::string& id) {
-    const bool others = !m_specials.empty();
+    const bool others = !cur().specials.empty();
     Special* sc = addSpecial(id);
     if (!sc) return;
     const std::string name = sc->name;
@@ -113,14 +113,14 @@ void AdventureSession::askWhoStaysBehind(const std::string& newcomer) {
     std::string town;
     int best = 1 << 30;
     for (const auto& obj : m_map.objects())
-        if (obj.type == ObjType::Town && owner(obj.pos) == Faction::Player && obj.pos.distanceTo(m_hero.pos) < best) {
-            best = obj.pos.distanceTo(m_hero.pos);
+        if (obj.type == ObjType::Town && owner(obj.pos) == cur().faction && obj.pos.distanceTo(cur().hero.pos) < best) {
+            best = obj.pos.distanceTo(cur().hero.pos);
             town = obj.name;
         }
     Scenario::Json options = Scenario::Json::array();
     std::vector<const Special*> riders;
-    for (const auto& sc : m_specials) if (!sc.stationed && sc.id != newcomer) riders.push_back(&sc);
-    for (const auto& sc : m_specials) if (sc.id == newcomer) riders.push_back(&sc);   // the newcomer last
+    for (const auto& sc : cur().specials) if (!sc.stationed && sc.id != newcomer) riders.push_back(&sc);
+    for (const auto& sc : cur().specials) if (sc.id == newcomer) riders.push_back(&sc);   // the newcomer last
     for (const Special* sc : riders) {
         if (m_scenario.essential(sc->id)) continue;   // the story needs them with the hero
         options.push_back({{"id", sc->id}, {"label", sc->name + " stays behind"},
@@ -132,7 +132,7 @@ void AdventureSession::askWhoStaysBehind(const std::string& newcomer) {
         std::cerr << "[AdventureSession] " << ridingCount() << " companions ride, all essential; none stays behind\n";
         return;
     }
-    const std::string newName = m_specials.back().id == newcomer ? m_specials.back().name : newcomer;
+    const std::string newName = cur().specials.back().id == newcomer ? cur().specials.back().name : newcomer;
     m_scenario.raiseChoice({{"id", "stay_behind"}, {"kind", "party"}, {"newcomer", newcomer},
                             {"title", "Who stays behind?"},
                             {"text", "Only " + std::to_string(MAX_RIDING) + " companions can ride with you. With "
@@ -142,13 +142,13 @@ void AdventureSession::askWhoStaysBehind(const std::string& newcomer) {
 }
 
 bool AdventureSession::stayBehind(const std::string& id) {
-    auto it = std::find_if(m_specials.begin(), m_specials.end(),
+    auto it = std::find_if(cur().specials.begin(), cur().specials.end(),
                            [&](const Special& sc) { return sc.id == id && !sc.stationed; });
-    if (it == m_specials.end()) return false;
+    if (it == cur().specials.end()) return false;
     const MapObjectDef* town = nullptr;
     for (const auto& obj : m_map.objects())
-        if (obj.type == ObjType::Town && owner(obj.pos) == Faction::Player
-            && (!town || obj.pos.distanceTo(m_hero.pos) < town->pos.distanceTo(m_hero.pos)))
+        if (obj.type == ObjType::Town && owner(obj.pos) == cur().faction
+            && (!town || obj.pos.distanceTo(cur().hero.pos) < town->pos.distanceTo(cur().hero.pos)))
             town = &obj;
     const std::string name = it->name;
     std::string text;
@@ -156,10 +156,10 @@ bool AdventureSession::stayBehind(const std::string& id) {
         it->stationed = town->pos;
         text = name + " stays behind to govern " + town->name + ".";
     } else {
-        m_departedSpecials.push_back(*it);
-        m_departedSpecials.back().stationed.reset();
-        m_departedSpecials.back().waiting = true;
-        m_specials.erase(it);
+        cur().departedSpecials.push_back(*it);
+        cur().departedSpecials.back().stationed.reset();
+        cur().departedSpecials.back().waiting = true;
+        cur().specials.erase(it);
         text = name + " stays behind and will wait for word from you.";
     }
     m_scenario.pushStory({{"kind", "party"}, {"id", id}, {"name", name},
@@ -169,17 +169,17 @@ bool AdventureSession::stayBehind(const std::string& id) {
 }
 
 void AdventureSession::leaveSpecial(const std::string& id) {
-    auto it = std::find_if(m_specials.begin(), m_specials.end(), [&](const Special& sc) { return sc.id == id; });
-    if (it == m_specials.end()) return;
-    m_departedSpecials.push_back(*it);
-    m_departedSpecials.back().stationed.reset();
-    m_specials.erase(it);
+    auto it = std::find_if(cur().specials.begin(), cur().specials.end(), [&](const Special& sc) { return sc.id == id; });
+    if (it == cur().specials.end()) return;
+    cur().departedSpecials.push_back(*it);
+    cur().departedSpecials.back().stationed.reset();
+    cur().specials.erase(it);
     recomputeVisibility();
 }
 
 std::vector<AdventureSession::Companion> AdventureSession::battleCompanions() const {
     std::vector<Companion> out;
-    for (const auto& sc : m_specials)
+    for (const auto& sc : cur().specials)
         if (!sc.stationed && !isWounded(sc) && sc.unpaidDays < SULK_DAYS && m_resources->unit(sc.id)
             && (int)out.size() < MAX_RIDING)
             out.push_back({sc.id, sc.level});
@@ -188,12 +188,12 @@ std::vector<AdventureSession::Companion> AdventureSession::battleCompanions() co
 
 void AdventureSession::companionsFell(const std::vector<std::string>& fallen, bool battleLost) {
     for (const auto& id : fallen) {
-        auto sc = std::find_if(m_specials.begin(), m_specials.end(), [&](const Special& s) { return s.id == id; });
-        if (sc == m_specials.end()) continue;
+        auto sc = std::find_if(cur().specials.begin(), cur().specials.end(), [&](const Special& s) { return s.id == id; });
+        if (sc == cur().specials.end()) continue;
         if (battleLost && !m_scenario.essential(id)) {
             report("Commander", sc->name + " fell, and no one was left to carry " + sc->name
                    + " from the field. " + sc->name + " is gone.");
-            m_specials.erase(sc);
+            cur().specials.erase(sc);
         } else {
             sc->woundedUntil = day() + WOUND_DAYS;
             report(sc->name, companionLine(sc->id, "wounded"));
@@ -203,7 +203,7 @@ void AdventureSession::companionsFell(const std::vector<std::string>& fallen, bo
 }
 
 bool AdventureSession::hasAbility(const std::string& abilityName) const {
-    for (const auto& sc : m_specials) {
+    for (const auto& sc : cur().specials) {
         if (sc.stationed || sc.unpaidDays >= SULK_DAYS || isWounded(sc)) continue;
         for (const auto& a : abilitiesOf(sc.id))
             if (a.name == abilityName && sc.level >= a.level) return true;
@@ -218,7 +218,7 @@ float AdventureSession::movesBonus() const {
     if (hasAbility("Surveyor")) bonus += 1;
     if (hasAbility("Lowland Roads")) bonus += 1;
     bonus += heroEffects().moves;
-    if (m_stablesWeek != 0 && m_stablesWeek == week()) bonus += STABLES_BONUS;
+    if (cur().stablesWeek != 0 && cur().stablesWeek == week()) bonus += STABLES_BONUS;
     return bonus;
 }
 
@@ -232,24 +232,26 @@ int AdventureSession::sightBonus() const {
 
 int AdventureSession::encounterXp(const HexCoord& c) const {
     if (const Rival* r = rivalAt(c)) return std::max(40, static_cast<int>(power(r->army) / 3));
-    if (owner(c) == Faction::AI && garrison(c)) return std::max(40, static_cast<int>(power(guardsOf(c)) / 3));
+    const int foe = enemyHeroAt(c);             // a garrison, or another side's hero with troops
+    if (hostileGarrison(c) || (foe >= 0 && m_sides[foe].hero.armySize() > 0))
+        return std::max(40, static_cast<int>(power(guardsOf(c)) / 3));
     if (!m_encounters.count(c)) return 0;
     return std::max(20, static_cast<int>(power(guardsOf(c)) / 3));
 }
 
 void AdventureSession::grantXp(int xp) {
     if (xp <= 0) return;
-    m_heroProgress.xp += xp;
-    while (m_heroProgress.level < m_levelCap && m_heroProgress.xp >= xpForLevel(m_heroProgress.level + 1)) {
-        LevelUp up{++m_heroProgress.level, "", ""};
+    cur().heroProgress.xp += xp;
+    while (cur().heroProgress.level < m_levelCap && cur().heroProgress.xp >= xpForLevel(cur().heroProgress.level + 1)) {
+        LevelUp up{++cur().heroProgress.level, "", ""};
         for (const auto& p : m_paths)
-            if (p.id == m_path)
+            if (p.id == cur().path)
                 for (const auto& n : p.nodes)
-                    if (n.level == up.level) { m_learned.push_back(n.id); up.skill = n.name; up.text = n.text; }
-        m_levelUps.push_back(up);
+                    if (n.level == up.level) { cur().learned.push_back(n.id); up.skill = n.name; up.text = n.text; }
+        cur().levelUps.push_back(up);
     }
     capXp();
-    for (auto& sc : m_specials) {
+    for (auto& sc : cur().specials) {
         if (sc.stationed || isWounded(sc) || sc.unpaidDays >= SULK_DAYS) continue;
         sc.xp += xp;
         while (sc.xp >= companionXpForLevel(sc.id, sc.level + 1)) {
@@ -264,24 +266,24 @@ void AdventureSession::grantXp(int xp) {
 }
 
 void AdventureSession::capXp() {
-    if (m_heroProgress.level < m_levelCap) return;
-    if (m_capReachedDay < 0) m_capReachedDay = day();
-    int ceiling = xpForLevel(std::max(m_heroProgress.level, m_levelCap));
-    if (m_heroProgress.xp > ceiling) {
-        m_xpLostToCap += m_heroProgress.xp - ceiling;
-        m_heroProgress.xp = ceiling;
+    if (cur().heroProgress.level < m_levelCap) return;
+    if (cur().capReachedDay < 0) cur().capReachedDay = day();
+    int ceiling = xpForLevel(std::max(cur().heroProgress.level, m_levelCap));
+    if (cur().heroProgress.xp > ceiling) {
+        cur().xpLostToCap += cur().heroProgress.xp - ceiling;
+        cur().heroProgress.xp = ceiling;
     }
 }
 
 int AdventureSession::upkeepPerDay() const {
     int total = 0;
-    for (const auto& sc : m_specials) total += upkeepOf(sc);
+    for (const auto& sc : cur().specials) total += upkeepOf(sc);
     return total;
 }
 
 void AdventureSession::payUpkeep() {
-    ResourcePool& treasury = m_turns.playerFaction().treasury;
-    for (auto it = m_specials.begin(); it != m_specials.end();) {
+    ResourcePool& treasury = coffers();
+    for (auto it = cur().specials.begin(); it != cur().specials.end();) {
         int cost = upkeepOf(*it);
         if (cost == 0) { it->unpaidDays = 0; ++it; continue; }   // household: no wage, no sulk
         bool crystal = it->level >= 8 && dayOfWeek() == 7;  // legends also want a crystal a week
@@ -297,7 +299,7 @@ void AdventureSession::payUpkeep() {
                 report(it->name, companionLine(it->id, "unpaid"));
             if (it->unpaidDays >= LEAVE_DAYS && !m_scenario.essential(it->id)) {
                 report(it->name, companionLine(it->id, "leaves"));
-                it = m_specials.erase(it);
+                it = cur().specials.erase(it);
                 continue;
             }
         }
@@ -306,17 +308,17 @@ void AdventureSession::payUpkeep() {
 }
 
 std::optional<std::string> AdventureSession::station(const std::string& id, bool stay) {
-    auto sc = std::find_if(m_specials.begin(), m_specials.end(), [&](const Special& s) { return s.id == id; });
-    if (sc == m_specials.end()) return "No such companion.";
+    auto sc = std::find_if(cur().specials.begin(), cur().specials.end(), [&](const Special& s) { return s.id == id; });
+    if (sc == cur().specials.end()) return "No such companion.";
     if (stay && m_scenario.essential(id)) return sc->name + " must stay with the expedition until the search is settled.";
     if (stay) {
-        const MapObjectDef* here = m_map.objectAt(m_hero.pos);
-        if (!here || here->type != ObjType::Town || owner(m_hero.pos) != Faction::Player)
+        const MapObjectDef* here = m_map.objectAt(cur().hero.pos);
+        if (!here || here->type != ObjType::Town || owner(cur().hero.pos) != cur().faction)
             return "Companions can only govern a town you hold.";
-        sc->stationed = m_hero.pos;
+        sc->stationed = cur().hero.pos;
     } else {
         if (!sc->stationed) return "Already travelling with you.";
-        if (m_hero.pos != *sc->stationed) return "Go to the town where they govern to recall them.";
+        if (cur().hero.pos != *sc->stationed) return "Go to the town where they govern to recall them.";
         if (ridingCount() >= MAX_RIDING)
             return "Two companions already ride with you. Leave one here before " + sc->name + " can come.";
         sc->stationed.reset();
@@ -364,13 +366,13 @@ void AdventureSession::loadHeroTree(const std::string& path) {
 }
 
 std::optional<std::string> AdventureSession::choosePath(const std::string& pathId) {
-    if (m_heroProgress.level < 2) return "Your path opens at level 2.";
-    if (!m_path.empty())          return "Your path is already chosen.";
+    if (cur().heroProgress.level < 2) return "Your path opens at level 2.";
+    if (!cur().path.empty())          return "Your path is already chosen.";
     for (const auto& p : m_paths) {
         if (p.id != pathId) continue;
-        m_path = pathId;
+        cur().path = pathId;
         for (const auto& n : p.nodes)                 // every skill up to the current level
-            if (n.level <= m_heroProgress.level) m_learned.push_back(n.id);
+            if (n.level <= cur().heroProgress.level) cur().learned.push_back(n.id);
         return std::nullopt;
     }
     return "No such path.";
@@ -382,20 +384,20 @@ std::optional<std::string> AdventureSession::buyFieldwork(const std::string& kin
     if (fieldworkCapacity() == 0 || (kind == "stakes" && fieldworkCapacity() < 2))
         return "Learn the required Siegemaster skill first.";
     int owned = 0;
-    for (const auto& [id, count] : m_fieldworkStock) owned += count;
+    for (const auto& [id, count] : cur().fieldworkStock) owned += count;
     if (owned >= fieldworkCapacity()) return "Your fieldwork wagons are full.";
     ResourcePool cost;
     cost[Resource::Gold] = kind == "barricade" ? 250 : 150;
     cost[Resource::Wood] = kind == "barricade" ? 3 : 2;
-    auto& treasury = m_turns.playerFaction().treasury;
+    auto& treasury = coffers();
     if (!treasury.canAfford(cost)) return "Not enough gold or wood.";
     treasury -= cost;
-    ++m_fieldworkStock[kind];
+    ++cur().fieldworkStock[kind];
     return std::nullopt;
 }
 
 bool AdventureSession::learned(const std::string& nodeId) const {
-    return std::find(m_learned.begin(), m_learned.end(), nodeId) != m_learned.end();
+    return std::find(cur().learned.begin(), cur().learned.end(), nodeId) != cur().learned.end();
 }
 
 AdventureSession::HeroEffects AdventureSession::heroEffects() const {
@@ -418,6 +420,6 @@ AdventureSession::HeroEffects AdventureSession::heroEffects() const {
 
 std::vector<AdventureSession::LevelUp> AdventureSession::drainLevelUps() {
     std::vector<LevelUp> out;
-    out.swap(m_levelUps);
+    out.swap(cur().levelUps);
     return out;
 }

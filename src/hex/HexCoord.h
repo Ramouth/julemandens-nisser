@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <array>
@@ -105,4 +106,19 @@ namespace std {
             return seed;
         }
     };
+}
+
+// The cells of an unordered set or map of HexCoord, in (q, r) order. Unordered
+// iteration order is an accident of the hash table; anything that decides by
+// "first seen" (a tie between equal routes, a shared purse) walks this instead,
+// so one seed gives one game.
+inline const HexCoord& hexKey(const HexCoord& h) { return h; }
+template <class V> const HexCoord& hexKey(const std::pair<const HexCoord, V>& p) { return p.first; }
+template <class Container> std::vector<HexCoord> sortedCells(const Container& cells) {
+    std::vector<HexCoord> out;
+    for (const auto& entry : cells) out.push_back(hexKey(entry));
+    std::sort(out.begin(), out.end(), [](const HexCoord& a, const HexCoord& b) {
+        return a.q != b.q ? a.q < b.q : a.r < b.r;
+    });
+    return out;
 }

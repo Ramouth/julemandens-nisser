@@ -7,7 +7,8 @@
 #include <climits>
 
 CombatEngine::CombatEngine(CombatArmy player, CombatArmy enemy, int initiativeDie,
-                           std::optional<uint32_t> seed, const CombatLayout& layout)
+                           std::optional<uint32_t> seed, const CombatLayout& layout,
+                           const AbilityBook* abilities)
     : m_layoutId(layout.id)
     , m_playerZone(layout.playerZone)
     , m_enemyZone(layout.enemyZone)
@@ -27,11 +28,14 @@ CombatEngine::CombatEngine(CombatArmy player, CombatArmy enemy, int initiativeDi
         for (auto* army : {&m_player, &m_enemy})
             for (auto& unit : army->stacks)
                 if (!unit.isDead()) unit.initiativeRoll = roll(initiativeRng);
+        // Rolled after the stacks' dice, so a seed's rolls are what they always were.
+        m_tieCoin = std::uniform_int_distribution<int>(0, 1)(initiativeRng) == 1;
     }
     for (const auto& o : layout.obstacles)
         if (m_map.inBounds(o.cell) && !obstacleAt(o.cell))
             m_obstacles.push_back({o.cell, o.kind, o.opaque, o.hp, o.hp, false});
     placeArmies();
+    bindAbilities(abilities ? *abilities : AbilityBook::builtin());
     for (const auto& unit : m_player.stacks) m_stats.player.push_back({unit.count});
     for (const auto& unit : m_enemy.stacks)  m_stats.enemy.push_back({unit.count});
     refreshAuras();
@@ -197,7 +201,7 @@ bool CombatEngine::doAttackObstacleAlong(const std::vector<HexCoord>& route, Hex
 DamageRange CombatEngine::obstacleDamage(const CombatUnit& attacker, bool melee) {
     DamageRange out;
     if (attacker.isDead()) return out;
-    const double curse = attacker.curseTurns > 0 ? 0.75 : 1.0;
+    const double curse = attacker.damageFactor();
     const double half = melee && meleePenalty(attacker) ? 0.5 : 1.0;
     const int n = attacker.count, bonus = attacker.damageBonus;
     out.min = std::max(1, static_cast<int>(n * (attacker.type->minDamage + bonus) * curse * half));
@@ -225,7 +229,7 @@ void CombatEngine::resolveObstacleAttack(HexCoord cell) {
     std::uniform_int_distribution<int> roll(attacker.type->minDamage, attacker.type->maxDamage);
     int base = 0;
     for (int i = 0; i < attacker.count; ++i) base += roll(m_rng) + attacker.damageBonus;
-    int damage = static_cast<int>(base * (attacker.curseTurns > 0 ? 0.75 : 1.0));
+    int damage = static_cast<int>(base * attacker.damageFactor());
     if (!ranged && meleePenalty(attacker)) damage /= 2;
     damage = std::max(1, damage);
     it->hp = std::max(0, it->hp - damage);
@@ -248,19 +252,22 @@ void CombatEngine::resolveObstacleAttack(HexCoord cell) {
 
 // ── Deployment ────────────────────────────────────────────────────────────────
 
-bool CombatEngine::canPlaceUnit(int stackIdx, HexCoord cell) const {
+bool CombatEngine::canPlaceUnit(bool isPlayer, int stackIdx, HexCoord cell) const {
     if (isOver() || battleStarted()) return false;
-    if (stackIdx < 0 || stackIdx >= static_cast<int>(m_player.stacks.size()) || m_player.stacks[stackIdx].isDead())
+    const auto& own = isPlayer ? m_player.stacks : m_enemy.stacks;
+    const auto& zone = isPlayer ? m_playerZone : m_enemyZone;
+    if (stackIdx < 0 || stackIdx >= static_cast<int>(own.size()) || own[stackIdx].isDead())
         return false;
-    if (std::find(m_playerZone.begin(), m_playerZone.end(), cell) == m_playerZone.end() || obstacleAt(cell)) return false;
-    for (const auto& s : m_enemy.stacks) if (!s.isDead() && s.pos == cell) return false;
+    if (std::find(zone.begin(), zone.end(), cell) == zone.end() || obstacleAt(cell)) return false;
+    for (const auto& s : isPlayer ? m_enemy.stacks : m_player.stacks) if (!s.isDead() && s.pos == cell) return false;
     return true;
 }
 
-bool CombatEngine::placeUnit(int stackIdx, HexCoord cell) {
-    if (!canPlaceUnit(stackIdx, cell)) return false;
-    CombatUnit& unit = m_player.stacks[stackIdx];
-    for (auto& other : m_player.stacks)
+bool CombatEngine::placeUnit(bool isPlayer, int stackIdx, HexCoord cell) {
+    if (!canPlaceUnit(isPlayer, stackIdx, cell)) return false;
+    auto& own = isPlayer ? m_player.stacks : m_enemy.stacks;
+    CombatUnit& unit = own[stackIdx];
+    for (auto& other : own)
         if (&other != &unit && !other.isDead() && other.pos == cell) other.pos = unit.pos;   // swap places
     unit.pos = cell;
     refreshAuras();
@@ -777,7 +784,7 @@ int CombatEngine::calcDamage(const CombatUnit& attacker, const CombatUnit& defen
     for (int i = 0; i < attacker.count; ++i)
         baseDmg += dist(rng) + (knife ? std::max(0, attacker.scLevel - 1) : attacker.damageBonus);
 
-    return std::max(1, static_cast<int>(baseDmg * damageMultiplier(attacker, defender, melee) * (attacker.curseTurns > 0 ? 0.75 : 1.0)));
+    return std::max(1, static_cast<int>(baseDmg * damageMultiplier(attacker, defender, melee) * attacker.damageFactor()));
 }
 
 // static
@@ -787,7 +794,7 @@ DamageRange CombatEngine::damageRange(const CombatUnit& attacker, const CombatUn
     if (attacker.isDead()) return out;
     const double mult = damageMultiplier(attacker, defender, melee);
     const bool knife = melee && attacker.type->hasAbility("witch_knife");
-    const double curseFactor = attacker.curseTurns > 0 ? 0.75 : 1.0;
+    const double curseFactor = attacker.damageFactor();
     const int minimum = knife ? 4 : attacker.type->minDamage;
     const int maximum = knife ? 7 : attacker.type->maxDamage;
     const int bonus = knife ? std::max(0, attacker.scLevel - 1) : attacker.damageBonus;
@@ -818,34 +825,274 @@ int CombatEngine::killsFor(const CombatUnit& target, int damage) {
 }
 
 bool CombatEngine::canCurse(int targetIndex) const {
-    if (isOver() || hasPendingChoice()) return false;
-    const auto& actor = activeUnit();
-    const auto& foes = actor.isPlayer ? m_enemy.stacks : m_player.stacks;
-    if (!actor.type->hasAbility("binding_thread") || actor.isDead() || isEngaged(actor)
-        || targetIndex < 0 || targetIndex >= static_cast<int>(foes.size())) return false;
-    const auto& target = foes[targetIndex];
-    return !target.isDead() && actor.pos.distanceTo(target.pos) <= CURSE_RANGE;
+    if (isOver()) return false;
+    const auto& foes = activeUnit().isPlayer ? m_enemy.stacks : m_player.stacks;
+    if (targetIndex < 0 || targetIndex >= static_cast<int>(foes.size()) || foes[targetIndex].isDead()) return false;
+    return canUseAbility("binding_thread", foes[targetIndex].pos);
 }
 
 bool CombatEngine::doCurse(int targetIndex) {
     if (!canCurse(targetIndex)) return false;
-    const auto slot = currentTurn();
-    auto& caster = (slot.isPlayer ? m_player : m_enemy).stacks[slot.stackIndex];
-    auto& target = (slot.isPlayer ? m_enemy : m_player).stacks[targetIndex];
-    CombatEvent event;
-    event.type = CombatEvent::Type::CurseCast;
-    event.isPlayer = slot.isPlayer;
-    event.stackIndex = slot.stackIndex;
-    event.targetIsPlayer = !slot.isPlayer;
-    event.targetIndex = targetIndex;
-    event.curseRoll = std::uniform_int_distribution<int>(1, 6)(m_rng);
-    if (event.curseRoll >= 3) {
-        target.curseTurns = 2;
-        target.curseSlows = caster.scLevel >= CURSE_SLOW_LEVEL;
-        event.curseSlows = target.curseSlows;
+    const auto& foes = activeUnit().isPlayer ? m_enemy.stacks : m_player.stacks;
+    return useAbility("binding_thread", foes[targetIndex].pos);
+}
+
+// ── Abilities ─────────────────────────────────────────────────────────────────
+
+void CombatEngine::bindAbilities(const AbilityBook& book) {
+    for (auto* army : {&m_player, &m_enemy})
+        for (auto& u : army->stacks) u.bindAbilities(book);
+}
+
+std::string CombatEngine::abilityBlocked(const std::string& id) const {
+    if (isOver()) return "The battle has already ended.";
+    if (hasPendingChoice()) return "Resolve the pending character choice first.";
+    const CombatUnit& actor = activeUnit();
+    const int index = actor.abilityIndex(id);
+    if (index < 0 || actor.isDead()) return actor.type->name + " does not have that ability.";
+    const AbilityDef& def = *actor.abilities[index];
+    if (def.kind != AbilityDef::Kind::Active) return def.name + " is always in effect: there is nothing to use.";
+    if (actor.cooldowns[index] > 0)
+        return def.name + " is ready again in " + std::to_string(actor.cooldowns[index])
+               + (actor.cooldowns[index] == 1 ? " turn." : " turns.");
+    if (def.unengaged && isEngaged(actor)) return def.name + " cannot be used with an enemy next to the caster.";
+    return {};
+}
+
+std::vector<HexCoord> CombatEngine::shovePath(HexCoord caster, const CombatUnit& stack, int distance, bool pull) const {
+    std::vector<HexCoord> out;
+    if (distance <= 0 || stack.isDead() || stack.pos == caster) return out;
+    // The line from the caster through the stack, carried on past it (push), or
+    // the line back to the caster (pull): one hex per step, always adjacent.
+    std::vector<HexCoord> line;
+    if (pull) line = stack.pos.lineTo(caster);
+    else {
+        const HexCoord away = stack.pos - caster;
+        const int reach = distance / std::max(1, away.length()) + 1;
+        line = stack.pos.lineTo(stack.pos + away * reach);
     }
-    m_events.push_back(event);
-    advance();
+    const std::unordered_set<HexCoord> blocked = blockedHexes(&stack);
+    for (int i = 1; i <= distance && i < static_cast<int>(line.size()); ++i) {
+        if (!m_map.inBounds(line[i]) || blocked.count(line[i])) break;   // the edge, an obstacle, a stack: it stops here
+        out.push_back(line[i]);
+    }
+    return out;
+}
+
+std::vector<HexCoord> CombatEngine::obstacleCells(const AbilityEffect& effect, HexCoord target) const {
+    std::vector<HexCoord> out;
+    const std::unordered_set<HexCoord> blocked = blockedHexes();
+    auto take = [&](HexCoord h) {
+        if (static_cast<int>(out.size()) < effect.length && m_map.inBounds(h) && !blocked.count(h)) out.push_back(h);
+    };
+    take(target);
+    if (effect.shape != AbilityEffect::Shape::Line) return out;
+    // Down the target's column: below, above, two below, two above...
+    int col, row;
+    CombatMap::toOffset(target, col, row);
+    for (int k = 1; k < m_map.height(); ++k) {
+        take(CombatMap::toHex(col, row + k));
+        take(CombatMap::toHex(col, row - k));
+    }
+    return out;
+}
+
+std::vector<HexCoord> CombatEngine::abilityTargets(const std::string& id) const {
+    std::vector<HexCoord> out;
+    if (!abilityBlocked(id).empty()) return out;
+    const CombatUnit& actor = activeUnit();
+    const AbilityDef& def = *actor.abilities[actor.abilityIndex(id)];
+    auto inRange = [&](HexCoord h) { return def.range == 0 || actor.pos.distanceTo(h) <= def.range; };
+    using T = AbilityDef::Target;
+    switch (def.target) {
+    case T::Self:
+    case T::None:
+        out.push_back(actor.pos);
+        break;
+    case T::Enemy:
+    case T::Friend: {
+        const bool side = def.target == T::Friend ? actor.isPlayer : !actor.isPlayer;
+        for (const auto& s : side ? m_player.stacks : m_enemy.stacks) {
+            if (s.isDead() || &s == &actor || !inRange(s.pos)) continue;
+            // A shove that cannot move the stack a single hex is not offered.
+            bool moves = true;
+            for (const auto& e : def.effects)
+                if (actor.scLevel >= e.minLevel
+                    && (e.type == AbilityEffect::Type::Push || e.type == AbilityEffect::Type::Pull))
+                    moves = moves && !shovePath(actor.pos, s, e.distance, e.type == AbilityEffect::Type::Pull).empty();
+            if (moves) out.push_back(s.pos);
+        }
+        break;
+    }
+    case T::EmptyHex: {
+        const std::unordered_set<HexCoord> blocked = blockedHexes();
+        for (const HexCoord& h : m_map.allHexes())
+            if (inRange(h) && !blocked.count(h)) out.push_back(h);
+        break;
+    }
+    case T::Obstacle:
+        for (const auto& o : m_obstacles) if (inRange(o.cell)) out.push_back(o.cell);
+        break;
+    }
+    return out;
+}
+
+bool CombatEngine::canUseAbility(const std::string& id, HexCoord target) const {
+    const auto targets = abilityTargets(id);
+    if (targets.empty()) return false;
+    const AbilityDef& def = *activeUnit().abilities[activeUnit().abilityIndex(id)];
+    if (def.target == AbilityDef::Target::Self || def.target == AbilityDef::Target::None) return true;
+    return std::find(targets.begin(), targets.end(), target) != targets.end();
+}
+
+void CombatEngine::landStatus(bool targetIsPlayer, int index, const AbilityDef& def, const AbilityEffect& effect,
+                              std::vector<const CombatUnit*>& cleared) {
+    CombatUnit& unit = (targetIsPlayer ? m_player : m_enemy).stacks[index];
+    if (unit.isDead()) return;
+    auto& list = unit.statuses;
+    // Cast again, it refreshes; two effects of one cast make one status.
+    if (std::find(cleared.begin(), cleared.end(), &unit) == cleared.end()) {
+        list.erase(std::remove_if(list.begin(), list.end(), [&](const CombatUnit::Status& s) { return s.id == def.id; }), list.end());
+        cleared.push_back(&unit);
+    }
+    auto it = std::find_if(list.begin(), list.end(), [&](const CombatUnit::Status& s) { return s.id == def.id; });
+    if (it == list.end()) {
+        list.push_back({def.id, {}, 0, &unit == &activeUnit()});
+        it = list.end() - 1;
+    }
+    it->mods.attack    += effect.mods.attack;
+    it->mods.defense   += effect.mods.defense;
+    it->mods.speed     += effect.mods.speed;
+    it->mods.move      += effect.mods.move;
+    it->mods.damagePct += effect.mods.damagePct;
+    it->turns = std::max(it->turns, effect.rounds);
+    CombatEvent ev;
+    ev.type       = CombatEvent::Type::StatusApplied;
+    ev.isPlayer   = targetIsPlayer;
+    ev.stackIndex = index;
+    ev.abilityId  = def.id;
+    ev.turns      = it->turns;
+    m_events.push_back(ev);
+}
+
+bool CombatEngine::useAbility(const std::string& id, HexCoord target) {
+    if (!canUseAbility(id, target)) return false;
+    const TurnSlot slot = currentTurn();
+    CombatUnit& caster = (slot.isPlayer ? m_player : m_enemy).stacks[slot.stackIndex];
+    const int abilityIndex = caster.abilityIndex(id);
+    const AbilityDef& def = *caster.abilities[abilityIndex];
+    using T = AbilityDef::Target;
+    if (def.target == T::Self || def.target == T::None) target = caster.pos;
+
+    // The stack the ability is aimed at, if it is aimed at one.
+    bool subjectSide = slot.isPlayer;
+    int subject = -1;
+    if (def.target == T::Self) subject = slot.stackIndex;
+    else if (def.target == T::Enemy || def.target == T::Friend) {
+        subjectSide = def.target == T::Friend ? slot.isPlayer : !slot.isPlayer;
+        const auto& stacks = subjectSide ? m_player.stacks : m_enemy.stacks;
+        for (int i = 0; i < static_cast<int>(stacks.size()); ++i)
+            if (!stacks[i].isDead() && stacks[i].pos == target) subject = i;
+    }
+
+    // Spent whether or not the roll is made; the turn's own end counts one down.
+    caster.cooldowns[abilityIndex] = def.cooldown + 1;
+
+    CombatEvent used;
+    used.type           = CombatEvent::Type::AbilityUsed;
+    used.isPlayer       = slot.isPlayer;
+    used.stackIndex     = slot.stackIndex;
+    used.targetIsPlayer = subjectSide;
+    used.targetIndex    = subject;
+    used.from           = caster.pos;
+    used.to             = target;
+    used.abilityId      = def.id;
+    if (def.rollDie > 0) {
+        used.curseRoll = std::uniform_int_distribution<int>(1, def.rollDie)(m_rng);
+        used.success   = used.curseRoll >= def.rollSuccess;
+    }
+    const size_t usedAt = m_events.size();
+    m_events.push_back(used);
+    std::cout << "[CombatEngine] " << caster.type->name << " uses " << def.name
+              << (used.success ? "" : " (it fails)") << "\n";
+
+    std::vector<const CombatUnit*> cleared;
+    for (const AbilityEffect& e : def.effects) {
+        if (!used.success || caster.scLevel < e.minLevel) continue;
+        switch (e.type) {
+        case AbilityEffect::Type::Status: {
+            // On the stack it is aimed at and its side around it; or (no target)
+            // on one side around the caster.
+            const bool side = def.target == T::None ? (e.foes ? !slot.isPlayer : slot.isPlayer) : subjectSide;
+            const auto& stacks = side ? m_player.stacks : m_enemy.stacks;
+            for (int i = 0; i < static_cast<int>(stacks.size()); ++i) {
+                if (stacks[i].isDead()) continue;
+                const bool hit = (def.target != T::None && i == subject)
+                                 || (e.radius > 0 && stacks[i].pos.distanceTo(target) <= e.radius);
+                if (!hit) continue;
+                landStatus(side, i, def, e, cleared);
+                if (e.mods.speed < 0 || e.mods.move < 0) m_events[usedAt].curseSlows = true;
+            }
+            break;
+        }
+        case AbilityEffect::Type::Push:
+        case AbilityEffect::Type::Pull: {
+            if (subject < 0) break;
+            CombatUnit& moved = (subjectSide ? m_player : m_enemy).stacks[subject];
+            const bool pull = e.type == AbilityEffect::Type::Pull;
+            const auto path = shovePath(caster.pos, moved, e.distance, pull);
+            if (path.empty()) break;
+            CombatEvent ev;
+            ev.type         = CombatEvent::Type::UnitShoved;
+            ev.isPlayer     = subjectSide;
+            ev.stackIndex   = subject;
+            ev.abilityId    = def.id;
+            ev.from         = moved.pos;
+            ev.to           = path.back();
+            ev.path         = path;
+            ev.pull         = pull;
+            // Short of the distance, unless a pull simply brought it next to the caster.
+            ev.stoppedShort = static_cast<int>(path.size()) < e.distance
+                              && !(pull && path.back().distanceTo(caster.pos) == 1);
+            m_events.push_back(ev);
+            moved.pos = path.back();
+            break;
+        }
+        case AbilityEffect::Type::PlaceObstacle:
+            for (const HexCoord& cell : obstacleCells(e, target)) {
+                m_obstacles.push_back({cell, e.obstacle, e.opaque, e.hp, e.hp, false});
+                CombatEvent ev;
+                ev.type         = CombatEvent::Type::ObstaclePlaced;
+                ev.isPlayer     = slot.isPlayer;
+                ev.stackIndex   = slot.stackIndex;
+                ev.abilityId    = def.id;
+                ev.to           = cell;
+                ev.obstacleKind = e.obstacle;
+                ev.remaining    = e.hp;
+                m_events.push_back(ev);
+            }
+            break;
+        case AbilityEffect::Type::ClearObstacle: {
+            auto it = std::find_if(m_obstacles.begin(), m_obstacles.end(), [&](const Obstacle& o) { return o.cell == target; });
+            if (it == m_obstacles.end()) break;
+            CombatEvent ev;
+            ev.type         = CombatEvent::Type::ObstacleCleared;
+            ev.isPlayer     = slot.isPlayer;
+            ev.stackIndex   = slot.stackIndex;
+            ev.abilityId    = def.id;
+            ev.to           = target;
+            ev.obstacleKind = it->kind;
+            m_events.push_back(ev);
+            m_obstacles.erase(it);
+            break;
+        }
+        case AbilityEffect::Type::Aura:
+        case AbilityEffect::Type::OpportunityStrike:
+            break;   // always in effect: never part of an active ability
+        }
+    }
+    refreshAuras();
+    if (def.endsTurn) advance();
     return true;
 }
 
@@ -880,7 +1127,11 @@ AttackPreview CombatEngine::previewAttackUnchecked(int targetIndex, HexCoord fro
     std::vector<CombatUnit> friends = actor.isPlayer ? m_player.stacks : m_enemy.stacks;
     const int self = currentTurn().stackIndex;
     friends[self].pos = from;
-    actor.auraBonus = auraAt(friends, self, from);
+    {   // the auras it would stand in there
+        const StatMods aura = aurasAt(actor.isPlayer, self, from);
+        actor.auraBonus = aura.defense; actor.auraAttack = aura.attack;
+        actor.auraSpeed = aura.speed;   actor.auraDamagePct = aura.damagePct;
+    }
     const CombatUnit& target = enemies[targetIndex];
 
     // A companion's bodyguard takes half of a melee blow (rounded down).
@@ -1299,14 +1550,24 @@ bool CombatEngine::hasLineOfSight(HexCoord from, HexCoord to, const CombatUnit* 
     return false;
 }
 
-int CombatEngine::auraAt(const std::vector<CombatUnit>& friends, int self, HexCoord pos) {
-    int best = 0;
-    for (int j = 0; j < static_cast<int>(friends.size()); ++j) {
-        const CombatUnit& s = friends[j];
-        if (j == self || s.isDead() || s.type->auraRadius <= 0) continue;
-        if (s.pos.distanceTo(pos) <= s.type->auraRadius) best = std::max(best, s.type->auraDefense);
+StatMods CombatEngine::aurasAt(bool isPlayer, int self, HexCoord pos) const {
+    StatPool pool;
+    for (bool side : {true, false}) {
+        const auto& stacks = side ? m_player.stacks : m_enemy.stacks;
+        for (int j = 0; j < static_cast<int>(stacks.size()); ++j) {
+            const CombatUnit& s = stacks[j];
+            if (s.isDead()) continue;
+            for (const AbilityDef* ability : s.abilities) {
+                if (ability->kind != AbilityDef::Kind::Aura) continue;
+                for (const AbilityEffect& e : ability->effects) {
+                    if (e.type != AbilityEffect::Type::Aura || s.scLevel < e.minLevel) continue;
+                    const bool reaches = e.foes ? side != isPlayer : (side == isPlayer && j != self);
+                    if (reaches && s.pos.distanceTo(pos) <= e.radius) pool.add(e.mods);
+                }
+            }
+        }
     }
-    return best;
+    return pool.total();
 }
 
 int CombatEngine::bodyguardFor(const std::vector<CombatUnit>& friends, int self) {
@@ -1324,8 +1585,12 @@ int CombatEngine::bodyguardFor(const std::vector<CombatUnit>& friends, int self)
 
 void CombatEngine::refreshAuras() {
     for (auto* army : {&m_player, &m_enemy})
-        for (int i = 0; i < static_cast<int>(army->stacks.size()); ++i)
-            army->stacks[i].auraBonus = auraAt(army->stacks, i, army->stacks[i].pos);
+        for (int i = 0; i < static_cast<int>(army->stacks.size()); ++i) {
+            CombatUnit& unit = army->stacks[i];
+            const StatMods aura = aurasAt(army == &m_player, i, unit.pos);
+            unit.auraBonus = aura.defense; unit.auraAttack = aura.attack;
+            unit.auraSpeed = aura.speed;   unit.auraDamagePct = aura.damagePct;
+        }
 }
 
 std::vector<int> CombatEngine::threatsTo(bool isPlayer, int index) const {
@@ -1371,6 +1636,17 @@ void CombatEngine::doRetreat() {
     CombatEvent ev;
     ev.type   = CombatEvent::Type::BattleEnded;
     ev.result = CombatResult::Retreated;
+    m_events.push_back(ev);
+}
+
+void CombatEngine::doEnemyConcede() {
+    if (isOver()) return;
+    std::cout << "[CombatEngine] " << m_enemy.ownerName << " concedes\n";
+    m_result = CombatResult::PlayerWon;
+    m_enemyConceded = true;
+    CombatEvent ev;
+    ev.type   = CombatEvent::Type::BattleEnded;
+    ev.result = CombatResult::PlayerWon;
     m_events.push_back(ev);
 }
 
@@ -1427,7 +1703,15 @@ void CombatEngine::advance() {
 
     const auto completed = currentTurn();
     auto& actor = (completed.isPlayer ? m_player : m_enemy).stacks[completed.stackIndex];
-    if (actor.curseTurns > 0 && --actor.curseTurns == 0) actor.curseSlows = false;
+    // Its statuses count one turn down (one cast on this very turn does not);
+    // so do its abilities' cooldowns.
+    for (auto& status : actor.statuses) {
+        if (status.fresh) status.fresh = false;
+        else --status.turns;
+    }
+    actor.statuses.erase(std::remove_if(actor.statuses.begin(), actor.statuses.end(),
+                                        [](const CombatUnit::Status& st) { return st.turns <= 0; }), actor.statuses.end());
+    for (int& left : actor.cooldowns) if (left > 0) --left;
     actor.mad = false;   // madness lasts one turn
     ++m_turn;
 
@@ -1471,7 +1755,11 @@ void CombatEngine::placeArmies() {
     // centre outwards).  Troops then wall them in — the free zone hexes around
     // a companion, front ones (nearest the other side's zone) first — and fill
     // the rest of the zone in its order.
-    auto place = [](CombatArmy& army, const std::vector<HexCoord>& spawns, const std::vector<HexCoord>& foeZone) {
+    // The enemy side looks around its companions in the image of the player's
+    // direction order (FieldSymmetry), so two like armies on a symmetric layout
+    // stand as each other's images.
+    const int width = m_map.width();
+    auto place = [width](CombatArmy& army, const std::vector<HexCoord>& spawns, const std::vector<HexCoord>& foeZone, bool imaged) {
         auto front = [&](HexCoord h) {
             int d = INT_MAX;
             for (const HexCoord& f : foeZone) d = std::min(d, h.distanceTo(f));
@@ -1490,7 +1778,7 @@ void CombatEngine::placeArmies() {
         };
         std::vector<HexCoord> around;
         for (const HexCoord& c : taken)
-            for (int dir = 0; dir < 6; ++dir) around.push_back(c.neighbor(dir));
+            for (int dir = 0; dir < 6; ++dir) around.push_back(c.neighbor(imaged ? FieldSymmetry::imageDir(width, dir) : dir));
         std::stable_sort(around.begin(), around.end(), [&](HexCoord a, HexCoord b) {
             return front(a) < front(b);   // front first
         });
@@ -1500,8 +1788,8 @@ void CombatEngine::placeArmies() {
         for (auto& s : army.stacks)
             if (!s.isSpecialCharacter && k < order.size()) s.pos = order[k++];
     };
-    place(m_player, m_playerZone, m_enemyZone);
-    place(m_enemy, m_enemyZone, m_playerZone);
+    place(m_player, m_playerZone, m_enemyZone, false);
+    place(m_enemy, m_enemyZone, m_playerZone, true);
 }
 
 void CombatEngine::buildQueue() {
@@ -1515,7 +1803,9 @@ void CombatEngine::buildQueue() {
         if (!m_enemy.stacks[i].isDead())
             m_queue.push_back({ false, i });
 
-    // Higher speed + battle roll acts first; player wins ties, then army order.
+    // Higher speed + battle roll acts first; ties between the sides go by the
+    // round's coin (tiesGoToPlayer), ties within a side by army order.
+    const bool playerTies = tiesGoToPlayer(m_round);
     std::stable_sort(m_queue.begin(), m_queue.end(),
         [&](const TurnSlot& a, const TurnSlot& b) {
             const CombatUnit& ua = a.isPlayer ? m_player.stacks[a.stackIndex]
@@ -1528,7 +1818,7 @@ void CombatEngine::buildQueue() {
             int sa = ua.initiativeScore();
             int sb = ub.initiativeScore();
             if (sa != sb) return sa > sb;
-            return a.isPlayer && !b.isPlayer;
+            return a.isPlayer != b.isPlayer && a.isPlayer == playerTies;
         });
 }
 

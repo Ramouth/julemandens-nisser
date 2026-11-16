@@ -33,6 +33,16 @@ void TurnManager::init(int startingGold) {
     m_factions.push_back(std::move(ai));
 }
 
+int TurnManager::addFaction(const std::string& name, int startingGold) {
+    Faction f;
+    f.id   = static_cast<int>(m_factions.size());
+    f.name = name;
+    f.treasury = m_factions[Faction::Player].treasury;   // the same wood, stone and rarities
+    f.treasury[Resource::Gold] = startingGold;
+    m_factions.push_back(std::move(f));
+    return m_factions.back().id;
+}
+
 void TurnManager::applyMineIncome(const ObjectControlMap& control,
                                    const ResourceManager& rm) {
     for (const auto& [coord, ctrl] : control) {
@@ -56,7 +66,7 @@ int TurnManager::nextDay(Hero& hero, const ObjectControlMap& control,
 
         // End of month: monthly event fires after weekly growth.
         if (weekOfMonth() == 4)
-            tickMonthly(playerFaction());
+            tickMonthly();
     }
 
     return m_day;
@@ -86,10 +96,12 @@ constexpr int kMonthlyEventCount =
     static_cast<int>(sizeof(kMonthlyEvents) / sizeof(kMonthlyEvents[0]));
 } // namespace
 
-void TurnManager::tickMonthly(Faction& player) {
+// Every side gets the month's bonus; the rival horde (Faction::AI) does not.
+void TurnManager::tickMonthly() {
     const MonthlyEvent& ev = kMonthlyEvents[(month() - 1) % kMonthlyEventCount];
     if (ev.goldBonus > 0)
-        player.treasury[Resource::Gold] += ev.goldBonus;
+        for (Faction& f : m_factions)
+            if (f.id == Faction::Player || f.id > Faction::AI) f.treasury[Resource::Gold] += ev.goldBonus;
 
     m_lastEvent = ev.name;
     if (ev.goldBonus > 0) {

@@ -27,6 +27,8 @@ std::optional<std::string> ResourceManager::load(const std::string& dataDir) {
     m_allItems.clear();
     m_combatTips.clear();
     m_combatLayouts = {};
+    m_abilities = AbilityBook::builtin();
+    m_scClasses.clear();
     m_world = {};
     m_loaded = false;
 
@@ -37,6 +39,11 @@ std::optional<std::string> ResourceManager::load(const std::string& dataDir) {
     if (auto err = loadCombatTips(dataDir + "/combat_tips.json")) return err;
     if (auto err = loadCombatLayouts(dataDir + "/combat_layouts.json")) return err;
     if (auto err = loadWorld(dataDir + "/world.json")) return err;
+    // Optional, and after the layouts (place_obstacle names their obstacle kinds).
+    if (std::ifstream(dataDir + "/abilities.json").is_open())
+        if (auto err = loadAbilitiesFile(dataDir + "/abilities.json")) return err;
+    if (std::ifstream(dataDir + "/sc_classes.json").is_open())
+        if (auto err = loadScClassesFile(dataDir + "/sc_classes.json")) return err;
 
     rebuildViews();
     m_loaded = true;
@@ -135,6 +142,37 @@ std::optional<std::string> ResourceManager::loadCombatLayouts(const std::string&
     return std::nullopt;
 }
 
+const std::string* ResourceManager::factionName(const std::string& id) const {
+    auto it = m_factionNames.find(id);
+    return it == m_factionNames.end() ? nullptr : &it->second;
+}
+
+const SCClassDef* ResourceManager::scClass(const std::string& id) const {
+    auto it = m_scClasses.find(id);
+    return it != m_scClasses.end() ? &it->second : nullptr;
+}
+
+std::optional<std::string> ResourceManager::loadAbilitiesFile(const std::string& path) {
+    std::ifstream f(path);
+    if (!f.is_open()) return "ResourceManager: cannot open " + path;
+    const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return parseAbilities(text, path, &m_combatLayouts.kinds, m_abilities);
+}
+
+std::optional<std::string> ResourceManager::loadScClassesFile(const std::string& path) {
+    std::ifstream f(path);
+    if (!f.is_open()) return "ResourceManager: cannot open " + path;
+    const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    std::map<std::string, SCClassDef> read;
+    if (auto err = parseScClasses(text, path, m_abilities, read)) return err;
+    for (auto& [id, cls] : read) {
+        if (m_units.count(id)) return path + ": class '" + id + "': id: is already a unit in units.json";
+        if (m_scClasses.count(id)) return path + ": class '" + id + "': id: is defined twice";
+    }
+    for (auto& [id, cls] : read) m_scClasses.emplace(id, std::move(cls));
+    return std::nullopt;
+}
+
 // Optional: a data dir without world.json has no realms and no regalia. Every
 // regalia piece must name an item loaded from items.json (see parseWorldDef).
 std::optional<std::string> ResourceManager::loadWorld(const std::string& path) {
@@ -195,6 +233,10 @@ std::optional<std::string> ResourceManager::loadUnits(const std::string& path) {
         return std::string("ResourceManager: JSON parse error in ") + path + ": " + e.what();
     }
 
+    for (const auto& j : root.value("factions", json::array())) {
+        const std::string id = j.value("id", ""), name = j.value("name", "");
+        if (!id.empty() && !name.empty()) m_factionNames[id] = name;
+    }
     for (const auto& j : root.value("units", json::array())) {
         UnitType u;
         u.id          = j.value("id",          "");

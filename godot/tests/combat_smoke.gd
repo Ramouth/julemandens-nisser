@@ -114,7 +114,10 @@ func _run() -> void:
     for unit in battle.state.units:
         if unit.key == defender_key: still_defending = unit.defending
     if battle.state.active != defender_key:
-        check(still_defending and battle.board.actors[defender_key].get_node("Stance").visible, "A defending stack is tagged DEFENDING on the board")
+        check(still_defending and "D+" in battle.board.chip_texts(defender_key), "A defending stack carries the defence chip on the board")
+        battle._cell_hovered(Vector2i(battle.units[defender_key].cell[0], battle.units[defender_key].cell[1]), true)
+        check("DEFENDING: +25% defence" in battle.inspection.get_parsed_text(), "Pointing at it says the chip is the Defend stance")
+        battle._cell_hovered(Vector2i.ZERO, false)
     var destination: Array = battle.state.reachable[0]
     var moving_key: String = battle.state.active
     _click(battle.board, battle.board.cell_point(destination))

@@ -72,9 +72,12 @@ public:
     // Production battles use a d6; zero keeps fixed initiative for simulations.
     // The layout sets the grid, the deployment zones, the terrain obstacles and
     // who acts first (default: the open field).
+    // `abilities`: the book that turns unit ability tags into definitions
+    // (nullptr = AbilityBook::builtin()); it must outlive the engine.
     CombatEngine(CombatArmy player, CombatArmy enemy, int initiativeDie = 0,
                  std::optional<uint32_t> seed = std::nullopt,
-                 const CombatLayout& layout = CombatLayout::field());
+                 const CombatLayout& layout = CombatLayout::field(),
+                 const AbilityBook* abilities = nullptr);
 
     // Reseed damage rolls and the AI's tie-break RNG.  Same seed + same
     // commands ⇒ identical damage/AI. Pass the constructor seed to reproduce
@@ -150,8 +153,12 @@ public:
     // Before anyone has acted, the player may move any living stack of theirs
     // to any hex of the deployment zone that is free of obstacles; a hex held
     // by another of their stacks swaps the two.
-    bool canPlaceUnit(int stackIdx, HexCoord cell) const;
-    bool placeUnit(int stackIdx, HexCoord cell);
+    bool canPlaceUnit(int stackIdx, HexCoord cell) const { return canPlaceUnit(true, stackIdx, cell); }
+    bool placeUnit(int stackIdx, HexCoord cell) { return placeUnit(true, stackIdx, cell); }
+    // The same for either side, each within its own zone (a hotseat battle:
+    // the enemy side deploys too).
+    bool canPlaceUnit(bool isPlayer, int stackIdx, HexCoord cell) const;
+    bool placeUnit(bool isPlayer, int stackIdx, HexCoord cell);
 
     // ── Queries ──────────────────────────────────────────────────────────────
 
@@ -163,6 +170,12 @@ public:
     const CombatMap&  map()         const { return m_map; }
     int               roundNumber() const { return m_round; }
     const std::vector<TurnSlot>& turnOrder() const { return m_queue; }
+    // Which side acts first when a stack of each has the same initiative score
+    // in `round`. With an initiative die a coin (from the seed) gives round one's
+    // ties to one side, and they change hands every round after: neither start
+    // zone owns them. Without a die (fixed initiative: tests, rival auto-battles)
+    // they are always the player side's.
+    bool tiesGoToPlayer(int round) const { return !m_tieCoin || (*m_tieCoin == (round % 2 == 1)); }
     int               turnIndex() const { return m_turn; }
     // Battle record so far (see BattleStats) and each side's losses by unit id.
     const BattleStats& stats() const { return m_stats; }
@@ -197,10 +210,36 @@ public:
     // True if the active unit could attack the enemy stack at targetIndex this
     // turn (shot with ammo, adjacent strike, or walk-then-strike).
     bool canAttack(int targetIndex) const;
+    // Binding Thread by its old names: the active stack's "binding_thread"
+    // ability on enemy `targetIndex` (see useAbility). The numbers are the
+    // built-in definition's (AbilityBook::builtin); data may redefine them.
     bool canCurse(int targetIndex) const;
     bool doCurse(int targetIndex);
     static constexpr int CURSE_RANGE = 4;
     static constexpr int CURSE_SLOW_LEVEL = 3;
+
+    // ── Abilities (data: Ability.h) ──────────────────────────────────────────
+    // Every stack carries its abilities (CombatUnit::abilities): from its unit's
+    // tags and aura, or from its class tree. Auras and passives are always in
+    // effect; an active ability is used on the stack's own turn, on a target hex.
+    //
+    // Why the active stack may not use ability `id` right now ("" = it may):
+    // not its ability, not an active one, on cooldown, or engaged.
+    std::string abilityBlocked(const std::string& id) const;
+    // Hexes ability `id` of the active stack may be used on now (a stack's hex
+    // for enemy / friend, the caster's own hex for self / none). Empty while
+    // abilityBlocked().
+    std::vector<HexCoord> abilityTargets(const std::string& id) const;
+    bool canUseAbility(const std::string& id, HexCoord target) const;
+    // Use it: the roll (if it has one), the effects in order, the cooldown, and
+    // the end of the turn unless the ability says otherwise. False = nothing
+    // happened. Events: AbilityUsed, then what each effect did.
+    bool useAbility(const std::string& id, HexCoord target);
+    // Where a push (or pull) of `distance` by a caster on `caster` would carry
+    // `stack`: the hexes it passes, ending where it stops (empty = it cannot move).
+    std::vector<HexCoord> shovePath(HexCoord caster, const CombatUnit& stack, int distance, bool pull) const;
+    // The hexes a place_obstacle effect aimed at `target` would fill.
+    std::vector<HexCoord> obstacleCells(const AbilityEffect& effect, HexCoord target) const;
 
     // Preview of the active unit attacking enemy stack targetIndex from
     // bestAttackHex() (see AttackPreview).
@@ -243,7 +282,7 @@ public:
     // enemy stack that steps out of its reach: starts a step next to it and
     // ends that step not next to it. The blow lands before the step (a stack
     // it kills never gets away) and draws no retaliation.
-    static bool hasOpportunityStrike(const CombatUnit& u) { return u.type->hasAbility("opportunity_strike"); }
+    static bool hasOpportunityStrike(const CombatUnit& u) { return u.hasEffect(AbilityEffect::Type::OpportunityStrike); }
     // Guardians the active stack would provoke by walking `route` (hexes after
     // its own, ending on the destination; empty = straight to `to`).
     std::vector<int> opportunityStrikers(HexCoord to, const std::vector<HexCoord>& route = {}) const;
@@ -292,9 +331,10 @@ public:
 
     // ── Companions ───────────────────────────────────────────────────────────
 
-    // Defence a friendly aura gives stack `self` of `friends` standing on pos
-    // (the strongest aura in range; auras do not stack, nor apply to their source).
-    static int auraAt(const std::vector<CombatUnit>& friends, int self, HexCoord pos);
+    // What auras give stack `self` of that side standing on pos: friendly auras
+    // (never its own) and the other side's hostile ones. Auras do not stack:
+    // per stat the strongest bonus and the strongest penalty in range apply.
+    StatMods aurasAt(bool isPlayer, int self, HexCoord pos) const;
 
     // The stack that shields companion `self` from a melee blow: the adjacent
     // living non-companion friend with the most HP, or -1.
@@ -347,6 +387,10 @@ public:
 
     // Immediately end combat with the player retreating.
     void doRetreat();
+    // The enemy side gives the battle up (a hotseat battle): the player side
+    // has won, and enemyConceded() says how.
+    void doEnemyConcede();
+    bool enemyConceded() const { return m_enemyConceded; }
 
     // Advance to the next actor; rebuilds the queue when a round ends.
     void advance();
@@ -418,7 +462,7 @@ private:
     // Assign each stack its start hex in its side's zone (see CombatLayout).
     void placeArmies();
 
-    // Build m_queue sorted by initiative score; player wins score ties.
+    // Build m_queue sorted by initiative score; ties between the sides: tiesGoToPlayer.
     void buildQueue();
 
     // Check if either side is fully dead and update m_result accordingly.
@@ -463,8 +507,14 @@ private:
     // shooters react.  Returns false if the stack died on the way in.
     bool arrive(HexCoord to, const std::vector<HexCoord>& path);
 
-    // Recompute every stack's auraBonus from current positions.
+    // Recompute what auras give every stack from current positions.
     void refreshAuras();
+
+    // Give every stack the definitions of its unit's ability tags and aura.
+    void bindAbilities(const AbilityBook& book);
+    // Put (or refresh) the status of `def`'s effect on a stack.
+    void landStatus(bool targetIsPlayer, int index, const AbilityDef& def, const AbilityEffect& effect,
+                    std::vector<const CombatUnit*>& cleared);
 
     // Shortest walk for `unit` to `to` around every living stack as they stand
     // now (hexes after its own, ending on `to`; empty if there is none).
@@ -481,7 +531,9 @@ private:
     int                   m_turn  = 0;
     int                   m_round = 1;
     CombatResult          m_result = CombatResult::Ongoing;
+    bool                  m_enemyConceded = false;
     std::optional<HexCoord> m_strikeOrigin;   // where a walk-and-strike began (strike_and_return)
+    std::optional<bool>   m_tieCoin;          // see tiesGoToPlayer (nullopt = no initiative die)
     std::mt19937          m_rng;
     std::mt19937          m_aiRng;
 
