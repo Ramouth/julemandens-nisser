@@ -111,7 +111,7 @@ public:
             bool exclude = !filter.empty() && filter[0] == '!';     // "!Level 1" skips those suites
             bool hit = name.find(exclude ? filter.substr(1) : filter) != std::string::npos;
             if (!filter.empty() && hit == exclude) continue;
-            std::cout << "\n=== " << name << " ===\n";
+            std::cout << "\n=== " << name << " ===" << std::endl;   // flushed: a crash still names its suite
             g_currentSuite = name;
             try { fn(); }
             catch (const SuiteAborted& e) {     // already counted where it failed

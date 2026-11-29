@@ -8,8 +8,9 @@
 
 // ── Test-local type registry ───────────────────────────────────────────────────
 // CombatUnit stores const UnitType* — pointers must outlive the engine.
-// This vector acts as a mini-ResourceManager for the test process.
-static std::vector<UnitType> s_types;
+// This deque acts as a mini-ResourceManager for the test process: unlike a vector,
+// push_back never moves the types already handed out.
+static std::deque<UnitType> s_types;
 static const UnitType* reg(UnitType t) {
     s_types.push_back(std::move(t));
     return &s_types.back();
