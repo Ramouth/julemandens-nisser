@@ -31,7 +31,9 @@ struct HexCoord {
 
     // Hex distance
     constexpr int length() const {
-        return (std::abs(q) + std::abs(r) + std::abs(s())) / 2;
+        // std::abs is not constexpr in C++17 (MSVC refuses it here; GCC allows it).
+        constexpr auto mag = [](int v) { return v < 0 ? -v : v; };
+        return (mag(q) + mag(r) + mag(s())) / 2;
     }
     constexpr int distanceTo(const HexCoord& o) const {
         return (*this - o).length();
