@@ -12,6 +12,7 @@
 #include "combat/CombatTips.h"
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <map>
 #include <set>
@@ -526,7 +527,10 @@ struct Run {
 static int campaignMain(const std::string& root,int argc,char** argv) {
     if(argc<6) { std::cerr<<"usage: demo_bot <repo_root> campaign <campaign.json> <thorough|hasty> <seed> [--transcript] [--choose <choiceId>=<optionId> ...]\n"; return 2; }
     std::string file=argv[3];
-    if(file.empty() || file.front()!='/') file=root+"/"+file;
+    {   // relative to the repo unless absolute ("/home/..." or, on Windows, "C:/...")
+        const std::filesystem::path given = std::filesystem::u8path(file);
+        if(file.empty() || !(given.is_absolute() || given.has_root_directory() || given.has_root_name())) file=root+"/"+file;
+    }
     Policy policy;
     const std::string style=argv[4];
     if(style!="thorough" && style!="hasty") { std::cerr<<"style must be thorough or hasty\n"; return 2; }

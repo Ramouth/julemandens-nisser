@@ -91,7 +91,7 @@ std::optional<std::string> Campaign::load(const std::string& path, const std::st
         m_path = path;
         m_dataDir = dataDir;
         if (m_dataDir.empty()) {
-            auto slash = path.find_last_of('/');
+            auto slash = path.find_last_of("/\\");
             m_dataDir = slash == std::string::npos ? "." : path.substr(0, slash);
         }
         m_state = CampaignState{};
@@ -122,7 +122,10 @@ const Campaign::Chapter* Campaign::currentChapter() const {
 }
 
 std::string Campaign::resolve(const std::string& relative) const {
-    if (relative.empty() || relative.front() == '/') return relative;   // absolute paths stand
+    if (relative.empty()) return relative;
+    // Absolute paths stand: "/home/..." and, on Windows, "C:/Users/..." or "C:\\...".
+    const auto p = utf8Path(relative);
+    if (p.is_absolute() || p.has_root_directory() || p.has_root_name()) return relative;
     return m_dataDir + "/" + relative;
 }
 
