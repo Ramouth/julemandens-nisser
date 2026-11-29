@@ -56,6 +56,27 @@ func _run() -> void:
     print("Jul finish smoke: %s (%d battles)" % ["PASS" if failures == 0 else "FAIL (%d)" % failures, battles])
     quit(1 if failures else 0)
 
+## The bot's stdout as text. On Windows Godot reads a child's output in the ANSI code
+## page and keeps the CRLF line ends, so the bot's UTF-8 ("Tabt gavesæk") arrives as
+## "Tabt gavesÃ¦k\r": undo both, so the names match the map's.
+## Windows-1252's characters for bytes 0x80-0x9F (the UTF-8 of Æ, Ø, Å uses some).
+const CP1252 := {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F}
+
+func _bot_text(output: Array) -> String:
+    var text := "\n".join(output).replace("\r", "")
+    if OS.get_name() == "Windows":
+        var bytes := PackedByteArray()
+        for i in text.length():
+            var code := text.unicode_at(i)
+            if code > 255:
+                if not CP1252.has(code):
+                    return text   # not a code-page reading of UTF-8: leave it
+                code = CP1252[code]
+            bytes.append(code)
+        var redone: String = bytes.get_string_from_utf8()
+        if not redone.is_empty(): text = redone
+    return text
+
 ## The places the demo bot heads for, in order (its GOAL lines: "GOAL day=N <why> <name>").
 func _bot_route() -> Array[String]:
     var repo := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
@@ -67,7 +88,7 @@ func _bot_route() -> Array[String]:
     var output: Array = []
     var code := OS.execute(bot, [repo, "campaign", repo.path_join("data/campaign.json"), "hasty", "1"], output, true)
     check(code == 0, "The demo bot finishes the campaign (exit %d)" % code)
-    for line in "\n".join(output).split("\n"):
+    for line in _bot_text(output).split("\n"):
         if not line.begins_with("GOAL "): continue
         var words := line.split(" ", false).slice(2)   # past "GOAL" and "day=N"
         out.append(" ".join(words))
