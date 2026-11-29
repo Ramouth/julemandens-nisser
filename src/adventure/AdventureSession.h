@@ -42,7 +42,13 @@
  */
 // Bonuses every troop stack of the hero's army fights with (commander's
 // items, town buildings such as the Drill Yard).
-struct ArmyBonus { int attack = 0, defense = 0, speed = 0; bool readiedShot = false; };
+struct ArmyBonus {
+    int attack = 0, defense = 0, speed = 0;
+    bool readiedShot = false;
+    // Battle spells the commander's carried items grant (spells.json ids, sorted):
+    // CombatArmy::spells of the army this goes into battle with.
+    std::vector<std::string> spells;
+};
 class CombatEngine;
 
 class AdventureSession {
@@ -58,6 +64,7 @@ public:
         std::string item;               // item id granted on victory ("" = none)
         std::vector<std::string> items; // reward "items": more ids granted on victory (keepsakes)
         std::string layout = "field";   // battlefield (combat_layouts.json id); from the file, never saved
+        bool hidden = false;            // "hidden": an ambush, unseen until the hero steps on it; from the file
     };
 
     // What the last resolveEncounter() handed over: the reward (Warlord bonus
@@ -152,7 +159,13 @@ public:
     std::vector<Step> travel(const HexCoord& to);
 
     // ── Encounters ───────────────────────────────────────────────────────────
-    bool isEncounter(const HexCoord& c) const;       // uncleared guard / old mine
+    bool isEncounter(const HexCoord& c) const;       // uncleared guard / old mine (not a hidden one)
+    // An uncleared guard the encounters file marks "hidden": it is no encounter,
+    // casts no zone of control, is never sighted and leaves the snapshot until the
+    // hero steps on its cell. Then travel stops beside it (as at any guard) and the
+    // fight is pending as an ambush (pendingIsAmbush). Beaten, it is gone; a defeat
+    // or retreat leaves it hidden where it was.
+    bool hiddenGuardAt(const HexCoord& c) const;
     // HoMM3 zone of control: the neutral guard camp next to 'c' that attacks a
     // hero stepping there (old mines and war-bands do not). nullopt = none.
     std::optional<HexCoord> guardZoneAt(const HexCoord& c) const;
@@ -245,7 +258,10 @@ public:
     const std::map<std::string, std::string>& equipped() const { return cur().equipped; }
     std::vector<std::string> backpack() const;   // owned, not worn, not keepsakes (sorted)
     using ArmyBonus = ::ArmyBonus;
-    ArmyBonus armyBonus() const;                  // worn items + buildings (e.g. Drill Yard)
+    ArmyBonus armyBonus() const;                  // worn items + buildings (e.g. Drill Yard), and battleSpells()
+    // Spells the commander may cast in battle: every "grantsSpells" of an item
+    // carried (worn or in the backpack; keepsakes grant nothing). Sorted, no repeats.
+    std::vector<std::string> battleSpells() const;
     // Marketplace: sell `amount` of `give` for as much `get` as it buys.
     // Returns the amount received, or an error.
     struct TradeResult { int received = 0; std::string error; };
@@ -427,7 +443,8 @@ public:
     const std::vector<Rival>&     rivals() const { return m_rivals; }
     const std::vector<RivalMove>& lastRivalMoves() const { return m_rivalMoves; }
     const Rival* rivalAt(const HexCoord& c) const;
-    // True when the pending encounter is a war-band attacking the hero (hero defends).
+    // True when the pending encounter is a war-band attacking the hero (hero defends),
+    // or a hidden guard the hero stepped on (hiddenGuardAt).
     bool pendingIsAmbush() const { return m_pendingAmbush; }
     bool lost() const { return m_lost; }
     const std::string& lostReason() const { return m_lostReason; }
@@ -578,6 +595,9 @@ private:
     void ensureBuildings(const HexCoord& c);   // a town the player gains starts with the faction's starting set
     ResourcePool extraIncome(int faction) const; // beyond TurnManager's flat mine/town income
     void fireSightings(const std::vector<HexCoord>& revealed);
+    // "near" triggers: the hero (standing on, or stepping into, `at`) is that far from each object they name.
+    // True = one that ends the move fired (Scenario::nearStops).
+    bool fireNear(const HexCoord& at);
     void spawnRival(const HexCoord& town, int band);
     std::string visitSite(const HexCoord& cell);
     std::string collect(const HexCoord& cell, bool gold);

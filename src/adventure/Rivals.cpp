@@ -97,6 +97,7 @@ AdventureSession::AutoResult AdventureSession::autoBattle(const std::vector<Stac
         s.speedBonus   = attackerBonus.speed;
         s.readiedShot  = attackerBonus.readiedShot;
     }
+    for (const auto& id : attackerBonus.spells) a.addSpell(m_resources->spell(id));   // CombatAI casts them
     if (!a.stacks.empty()) {
         int fielded = 0;
         for (const auto& c : companions)
@@ -330,7 +331,7 @@ void AdventureSession::rivalTurn(Rival& r) {
     if (!goal) {
         for (const auto& cell : sortedCells(m_encounters)) {
             const MapObjectDef* obj = m_map.objectAt(cell);
-            if (obj && obj->type == ObjType::Guard && strength > CLEAR_MARGIN * power(guardsOf(cell)))
+            if (obj && obj->type == ObjType::Guard && !hiddenGuardAt(cell) && strength > CLEAR_MARGIN * power(guardsOf(cell)))
                 consider(cell, "clear");
         }
     }

@@ -25,6 +25,7 @@ protected:
         ClassDB::bind_method(D_METHOD("place_unit", "q", "r", "from_q", "from_r", "side"), &UmmCombat::place_unit, DEFVAL(""));
         ClassDB::bind_method(D_METHOD("acknowledge", "ticket"), &UmmCombat::acknowledge);
         ClassDB::bind_method(D_METHOD("use_ability", "id", "q", "r", "side"), &UmmCombat::use_ability, DEFVAL(""));
+        ClassDB::bind_method(D_METHOD("cast_spell", "id", "side"), &UmmCombat::cast_spell, DEFVAL(""));
         ClassDB::bind_method(D_METHOD("set_auto", "side", "enabled"), &UmmCombat::set_auto);
         ClassDB::bind_method(D_METHOD("skirmish_catalog", "data_dir"), &UmmCombat::skirmish_catalog);
         ClassDB::bind_method(D_METHOD("skirmish_check", "data_dir", "army_json", "budget"), &UmmCombat::skirmish_check);
@@ -54,6 +55,10 @@ public:
     // The active stack uses ability `id` on hex (q, r): see the snapshot's "active_abilities".
     String use_ability(const String& id, int q, int r, const String& side) {
         return guarded([&] { return session_.use_ability(text(id), q, r, text(side)); });
+    }
+    // The commander casts spell `id` (the snapshot's "spells"); the active stack keeps its turn.
+    String cast_spell(const String& id, const String& side) {
+        return guarded([&] { return session_.cast_spell(text(id), text(side)); });
     }
     bool acknowledge(int64_t ticket) { return session_.acknowledge(ticket); }
     // Auto-battle for "player" or "enemy" (hotseat: "ai" then plays only that side's turns).

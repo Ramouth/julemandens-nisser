@@ -6,3 +6,11 @@ reloadable = false
 [libraries]
 linux.debug.x86_64 = "res://bin/libumm_combat.so"
 linux.release.x86_64 = "res://bin/libumm_combat.so"
+linux.debug.arm64 = "res://bin/libumm_combat.so"
+linux.release.arm64 = "res://bin/libumm_combat.so"
+windows.debug.x86_64 = "res://bin/libumm_combat.dll"
+windows.release.x86_64 = "res://bin/libumm_combat.dll"
+windows.debug.arm64 = "res://bin/libumm_combat.dll"
+windows.release.arm64 = "res://bin/libumm_combat.dll"
+macos.debug = "res://bin/libumm_combat.dylib"
+macos.release = "res://bin/libumm_combat.dylib"

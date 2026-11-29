@@ -4,8 +4,11 @@ extends Node2D
 ## State comes from the native AdventureSession snapshot.
 
 const OWNER_COLORS := {1: Color("e8dcc0"), 2: Color("b8402c")}  # Ivory Compact, Shariw
-const SHROUD := Color(0.07, 0.05, 0.03, 0.5)
-const VOID := Color(0.075, 0.06, 0.045, 1.0)   # the clear colour, so fog meets the margin without a seam
+## Explored but out of sight, and never seen. `void_colour` is the backdrop beyond
+## the map (the clear colour unless the biome package names its own), so fog meets
+## the margin without a seam; the adventure sets both from the package.
+var shroud_colour := Color(0.07, 0.05, 0.03, 0.5)
+var void_colour := Color(0.075, 0.06, 0.045, 1.0)
 
 var data: UmmMapData
 ## The map view's faded margin (cell -> {source, ...}): land beyond the edge
@@ -46,14 +49,14 @@ func _draw() -> void:
             continue
         var center := UmmMapData.cell_to_world(cell)
         if explored.has(cell):
-            draw_colored_polygon(UmmMapData.hexagon(center), SHROUD)
+            draw_colored_polygon(UmmMapData.hexagon(center), shroud_colour)
         else:
             # Slight overlap hides seams between opaque hexes.
-            draw_colored_polygon(UmmMapData.hexagon(center, -0.6), VOID)
+            draw_colored_polygon(UmmMapData.hexagon(center, -0.6), void_colour)
             if margin.is_empty(): _cover_rim(cell, center)
     for cell: Vector2i in margin:
         if not explored.has(margin[cell].source):
-            draw_colored_polygon(UmmMapData.hexagon(UmmMapData.cell_to_world(cell), -0.6), VOID)
+            draw_colored_polygon(UmmMapData.hexagon(UmmMapData.cell_to_world(cell), -0.6), void_colour)
 
 ## The sand foundation is the convex hull of the map, so it pokes out past
 ## rim hexes. Extrude each outward-facing edge of an unexplored rim hex.
@@ -70,7 +73,7 @@ func _cover_rim(cell: Vector2i, center: Vector2) -> void:
                 best = i
         var a := corners[best]
         var b := corners[(best + 1) % 6]
-        draw_colored_polygon(PackedVector2Array([a, b, b + outward * 60.0, a + outward * 60.0]), VOID)
+        draw_colored_polygon(PackedVector2Array([a, b, b + outward * 60.0, a + outward * 60.0]), void_colour)
 
 func _draw_banner(center: Vector2, color: Color) -> void:
     var pole := center + Vector2(26, -8)

@@ -1,4 +1,5 @@
 #include "CombatEngine.h"
+#include "core/Random.h"
 #include <algorithm>
 #include <iostream>
 #include <queue>
@@ -24,12 +25,12 @@ CombatEngine::CombatEngine(CombatArmy player, CombatArmy enemy, int initiativeDi
     // Initiative has its own random stream so rolls never shift damage or AI dice.
     std::mt19937 initiativeRng(seed ? (*seed ^ 0x85EBCA6Bu) : std::random_device{}());
     if (initiativeDie > 0) {
-        std::uniform_int_distribution<int> roll(1, initiativeDie);
+        UniformInt<int> roll(1, initiativeDie);
         for (auto* army : {&m_player, &m_enemy})
             for (auto& unit : army->stacks)
                 if (!unit.isDead()) unit.initiativeRoll = roll(initiativeRng);
         // Rolled after the stacks' dice, so a seed's rolls are what they always were.
-        m_tieCoin = std::uniform_int_distribution<int>(0, 1)(initiativeRng) == 1;
+        m_tieCoin = UniformInt<int>(0, 1)(initiativeRng) == 1;
     }
     for (const auto& o : layout.obstacles)
         if (m_map.inBounds(o.cell) && !obstacleAt(o.cell))
@@ -226,7 +227,7 @@ void CombatEngine::resolveObstacleAttack(HexCoord cell) {
     ev.ranged     = ranged;
     m_events.push_back(ev);
     // The creatures' own damage roll: an obstacle has no defence and no bodies to kill.
-    std::uniform_int_distribution<int> roll(attacker.type->minDamage, attacker.type->maxDamage);
+    UniformInt<int> roll(attacker.type->minDamage, attacker.type->maxDamage);
     int base = 0;
     for (int i = 0; i < attacker.count; ++i) base += roll(m_rng) + attacker.damageBonus;
     int damage = static_cast<int>(base * attacker.damageFactor());
@@ -658,7 +659,7 @@ void CombatEngine::maybeBite(const CombatUnit* striker, bool targetIsPlayer, int
     if (!striker || !isRabid(*striker) || !targetIsPlayer) return;
     CombatUnit& victim = m_player.stacks[targetIndex];
     if (victim.isDead() || victim.isSpecialCharacter || victim.bitten) return;
-    if (std::uniform_int_distribution<int>(1, 100)(m_rng) > kBiteChance) return;
+    if (UniformInt<int>(1, 100)(m_rng) > kBiteChance) return;
     victim.bitten = true;
     CombatEvent ev;
     ev.type           = CombatEvent::Type::Bitten;
@@ -674,7 +675,7 @@ void CombatEngine::rollMadness(const TurnSlot& slot) {
     CombatUnit& unit = (slot.isPlayer ? m_player : m_enemy).stacks[slot.stackIndex];
     unit.mad = false;
     if (!unit.bitten || unit.isDead() || unit.isSpecialCharacter) return;
-    if (std::uniform_int_distribution<int>(1, 100)(m_rng) > kMadnessChance) return;
+    if (UniformInt<int>(1, 100)(m_rng) > kMadnessChance) return;
     unit.mad = true;
     CombatEvent ev;
     ev.type       = CombatEvent::Type::Madness;
@@ -779,7 +780,7 @@ int CombatEngine::calcDamage(const CombatUnit& attacker, const CombatUnit& defen
     // Base damage roll: each creature in the stack rolls [minDmg, maxDmg],
     // then adds a flat per-creature bonus from equipped items.
     const bool knife = melee && attacker.type->hasAbility("witch_knife");
-    std::uniform_int_distribution<int> dist(knife ? 4 : attacker.type->minDamage, knife ? 7 : attacker.type->maxDamage);
+    UniformInt<int> dist(knife ? 4 : attacker.type->minDamage, knife ? 7 : attacker.type->maxDamage);
     int baseDmg = 0;
     for (int i = 0; i < attacker.count; ++i)
         baseDmg += dist(rng) + (knife ? std::max(0, attacker.scLevel - 1) : attacker.damageBonus);
@@ -857,6 +858,54 @@ std::string CombatEngine::abilityBlocked(const std::string& id) const {
                + (actor.cooldowns[index] == 1 ? " turn." : " turns.");
     if (def.unengaged && isEngaged(actor)) return def.name + " cannot be used with an enemy next to the caster.";
     return {};
+}
+
+std::string CombatEngine::spellBlocked(const std::string& id) const {
+    if (isOver()) return "Kampen er allerede slut.";
+    if (hasPendingChoice()) return "Vælg først for din figur.";
+    const bool side = currentTurn().isPlayer;
+    for (const auto& s : (side ? m_player : m_enemy).spells) {
+        if (s.def->id != id) continue;
+        if (activeUnit().mad) return "Den flok er gået amok og lytter ikke i denne tur.";
+        if (s.usesLeft == 0)
+            return s.def->name + " er brugt i denne kamp.";
+        if (const int wait = spellCooldownLeft(s); wait > 0)
+            return s.def->name + " er klar igen om " + std::to_string(wait) + (wait == 1 ? " runde." : " runder.");
+        return {};
+    }
+    return "Den trylleformular har du ikke.";
+}
+
+bool CombatEngine::castSpell(const std::string& id) {
+    if (!canCastSpell(id)) return false;
+    const bool side = currentTurn().isPlayer;
+    CombatArmy::Spell* spell = nullptr;
+    for (auto& s : (side ? m_player : m_enemy).spells) if (s.def->id == id) spell = &s;
+    if (spell->usesLeft > 0) --spell->usesLeft;
+    spell->readyRound = m_round + spell->def->cooldownRounds;
+    const int amount = spell->def->battleDamage();
+    auto& foes = side ? m_enemy.stacks : m_player.stacks;
+    std::cout << "[CombatEngine] " << (side ? m_player : m_enemy).ownerName << " casts " << spell->def->name << "\n";
+
+    CombatEvent cast;
+    cast.type     = CombatEvent::Type::SpellCast;
+    cast.isPlayer = side;
+    cast.spellId  = id;
+    const size_t castAt = m_events.size();
+    m_events.push_back(cast);
+    for (int i = 0; i < static_cast<int>(foes.size()); ++i) {
+        if (foes[i].isDead()) continue;
+        const int before = foes[i].count, hpBefore = foes[i].totalHp();
+        const size_t first = m_events.size();
+        // Not a blow: no bodyguard share, nobody to credit, bite or strike back.
+        const bool died = hitStack(!side, i, amount, false);
+        for (size_t e = first; e < m_events.size(); ++e) m_events[e].spellId = id;
+        m_events[castAt].hits.push_back({!side, i, foes[i].pos, amount, before - foes[i].count, foes[i].count, died});
+        // The side's total stays the hit points the other side lost (BattleStats).
+        (side ? m_stats.playerDamage : m_stats.enemyDamage) += hpBefore - foes[i].totalHp();
+    }
+    checkWinCondition();   // the turn stays open unless that was the last of them
+    return true;
 }
 
 std::vector<HexCoord> CombatEngine::shovePath(HexCoord caster, const CombatUnit& stack, int distance, bool pull) const {
@@ -1008,7 +1057,7 @@ bool CombatEngine::useAbility(const std::string& id, HexCoord target) {
     used.to             = target;
     used.abilityId      = def.id;
     if (def.rollDie > 0) {
-        used.curseRoll = std::uniform_int_distribution<int>(1, def.rollDie)(m_rng);
+        used.curseRoll = UniformInt<int>(1, def.rollDie)(m_rng);
         used.success   = used.curseRoll >= def.rollSuccess;
     }
     const size_t usedAt = m_events.size();

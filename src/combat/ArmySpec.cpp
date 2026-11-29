@@ -62,6 +62,12 @@ std::optional<std::string> buildArmy(const ArmySpec& spec, const ResourceManager
         }
         }
     }
+    for (const std::string& id : spec.spells) {
+        const SpellDef* spell = resources.spell(id);
+        if (!spell || !spell->battleCast())
+            return fail("Unknown spell, or one a battle cannot cast: " + id, "Unknown spell, or one a battle cannot cast: " + id);
+        army.addSpell(spell);
+    }
     out = std::move(army);
     return std::nullopt;
 }

@@ -4,6 +4,7 @@ extends Node2D
 
 const ArtTheme = preload("res://scripts/map_art_theme.gd")
 const MEADOW_SHADER = preload("res://shaders/north_meadow.gdshader")
+const JUL_SNOW_SHADER = preload("res://shaders/jul_snow.gdshader")
 var art_theme = ArtTheme.new()
 var mountain_groups: Array = []
 
@@ -63,13 +64,25 @@ func rebuild() -> void:
         edge_points.append_array(UmmMapData.hexagon(UmmMapData.cell_to_world(cell)))
     # The ground runs on under the margin; the veil fades it out.
     var outline := Geometry2D.convex_hull(edge_points)
-    var north := data.ground == "grass"
-    art_theme.load_for(data.ground)
+    # A snow map wears the jul package; it is composed like the north (scenery
+    # trees and ridges, a continuous ground), with snow for meadow.
+    var jul := is_snow_map()
+    var north := data.ground == "grass" or jul
+    art_theme.load_for(data.ground, jul)
+    if not Engine.is_editor_hint():
+        RenderingServer.set_default_clear_color(backdrop())
+        _backdrop_owner = get_instance_id()
     var ground := Polygon2D.new()
     ground.name = "GrassFoundation" if north else "SandFoundation"
     ground.polygon = outline
     ground.color = art_theme.colour("ground")
-    if north:
+    if jul:
+        var drifts := ShaderMaterial.new()
+        drifts.shader = JUL_SNOW_SHADER
+        drifts.set_shader_parameter("snow", art_theme.colour("ground"))
+        drifts.set_shader_parameter("shadow", art_theme.colour_or("ground_shade", art_theme.colour("ground").darkened(0.15)))
+        ground.material = drifts
+    elif north:
         var meadow := ShaderMaterial.new()
         meadow.shader = MEADOW_SHADER
         meadow.set_shader_parameter("meadow", art_theme.colour("ground"))
@@ -88,11 +101,14 @@ func rebuild() -> void:
     var terrain := Node2D.new()
     terrain.name = "TerrainFeatures"
     add_child(terrain)
-    _build_snow(terrain)
+    snow_density = null
+    if not jul: _build_snow(terrain)   # on a snow map the ground itself is the snow
     for cell: Vector2i in data.tiles:
         var tile: Dictionary = data.tiles[cell]
         if tile.terrain in WATER_TERRAIN or tile.terrain == data.ground or tile.terrain == "snow":
             continue
+        if jul and tile.terrain == "grass":
+            continue  # a snow map has no bare meadow: open land is snow whatever the tile says
         if north and tile.terrain in ["forest", "mountain", "highland", "swamp"]:
             continue  # Northern relief is composed as scenery, without polygon-shaped tile bases.
         if not Art.is_listed("feature." + tile.terrain):
@@ -134,7 +150,64 @@ func rebuild() -> void:
     if north:
         _build_mountains(scenery)
         _build_trees(scenery)
-        _build_undergrowth(scenery)
+        if art_theme.config.get("undergrowth", true): _build_undergrowth(scenery)
+    if jul and art_theme.config.get("snowfall", false): _build_snowfall()
+
+## True for a snow map, which wears the jul package: its ground is "snow", or
+## most of its open (passable) tiles are snow.
+func is_snow_map() -> bool:
+    if data.ground == "snow": return true
+    var open := 0
+    var snowy := 0
+    for cell: Vector2i in data.tiles:
+        if not data.is_passable(cell): continue
+        open += 1
+        if str(data.tiles[cell].terrain) == "snow": snowy += 1
+    return open > 0 and snowy * 2 > open
+
+## What lies beyond the map and under unexplored fog: the package's "backdrop"
+## colour, else the project's clear colour.
+func backdrop() -> Color:
+    var clear: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.075, 0.06, 0.045))
+    return art_theme.colour_or("backdrop", clear) if not art_theme.config.is_empty() else clear
+
+## The map view that last set the clear colour: only its leaving resets it, so a
+## map freed after the next one was built does not undo the newer map's backdrop.
+static var _backdrop_owner := 0
+
+func _exit_tree() -> void:
+    # The next screen (the menu) starts from the project's own clear colour.
+    if not Engine.is_editor_hint() and _backdrop_owner == get_instance_id():
+        _backdrop_owner = 0
+        RenderingServer.set_default_clear_color(ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.075, 0.06, 0.045)))
+
+## Light snowfall over a snow map: a few slow flakes on their own canvas layer,
+## above the map and under the HUD. Pure decoration; nothing reads it.
+func _build_snowfall() -> void:
+    if Engine.is_editor_hint(): return
+    var layer := CanvasLayer.new()
+    layer.name = "Snowfall"
+    layer.layer = 1          # over the map; the adventure HUD (layer 2) and every screen stay above it
+    add_child(layer)
+    var flakes := CPUParticles2D.new()
+    flakes.name = "Flakes"
+    var size := Vector2(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 800)
+    flakes.position = Vector2(size.x * 0.5, -12.0)
+    flakes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+    flakes.emission_rect_extents = Vector2(size.x * 0.6, 4.0)
+    flakes.amount = 70
+    flakes.lifetime = 14.0
+    flakes.preprocess = 14.0     # the air is already full of snow when the map opens
+    flakes.direction = Vector2(0.15, 1.0)
+    flakes.spread = 12.0
+    flakes.gravity = Vector2.ZERO
+    flakes.initial_velocity_min = 55.0
+    flakes.initial_velocity_max = 95.0
+    flakes.scale_amount_min = 2.0
+    flakes.scale_amount_max = 4.0    # square flakes of 2 to 4 px: hard pixels, no blur
+    flakes.color = Color(1, 1, 1, 0.8)
+    flakes.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    layer.add_child(flakes)
 
 ## The snowy north is one continuous layer, not a sprite per hex, so no cell
 ## outline shows. A coarse field holds, per point: (red) the snow fraction of the
@@ -194,6 +267,7 @@ func dust_at(point: Vector2) -> float:
 
 ## Trees and ridges this close to the snow carry it on their tops.
 func _snow_capped(cell: Vector2i) -> bool:
+    if art_theme.config.get("id", "") == "jul": return true   # a snow map: everything stands in snow
     return dust_at(UmmMapData.cell_to_world(cell)) >= SNOW_CAP
 
 ## A material that lays snow on the upper edges of a sprite (snow_dust.gdshader).
@@ -348,21 +422,27 @@ func _build_trees(scenery: Node2D, only: Dictionary = {}) -> void:
             continue
         var center := UmmMapData.cell_to_world(cell)
         var h := posmod(cell.x * 73856093 ^ cell.y * 19349663, 1000)
-        var dusted := _snow_capped(cell)   # woods near the snow carry it on their crowns
+        var jul: bool = art_theme.config.get("id", "") == "jul"
+        var dusted := jul or _snow_capped(cell)   # woods near the snow carry it on their crowns
         var offsets := [Vector2(-24, -11), Vector2(21, -6), Vector2(-4, 19)]
         if h % 3 == 0: offsets.resize(2)
+        var tree_art: Array = art_theme.config.scenery.trees
+        var base_scale := float(art_theme.config.get("tree_scale", 0.38))
         for i in range(offsets.size()):
-            var tree_art: Array = art_theme.config.scenery.trees
             var pick: String = tree_art[(h >> i) & 1]
             if h % 5 == 0: pick = tree_art[0]  # some stands are all pine
+            if tree_art.size() > 2: pick = tree_art[((h >> (i * 2)) + i * 3) % tree_art.size()]   # a longer list: every entry gets its share
+            # Art that already wears its snow (a delivered Christmas tree) needs no cap;
+            # the northern pine standing in for it does.
+            var capped := dusted and not (jul and Art.has_own_art(pick))
             var tree := _sprite(pick)
             tree.name = "Tree_%d_%d_%d" % [cell.x, cell.y, i]
             var jitter := Vector2(((h >> (i * 3)) % 23) - 11, ((h >> (i * 2)) % 19) - 9)
             # The sprite is drawn up from its feet so Y-sorting uses the trunk base.
             tree.offset = Vector2(0, -52)
             tree.position = center + offsets[i] + jitter + Vector2(0, 26)
-            tree.scale = Vector2.ONE * (0.38 + ((h >> i) % 6) * 0.035)
-            if dusted: tree.material = _snow_cap_material(7.0)
+            tree.scale = Vector2.ONE * (base_scale + ((h >> i) % 6) * 0.035)
+            if capped: tree.material = _snow_cap_material(7.0)
             scenery.add_child(tree)
 
 ## Collected pickups vanish; weekly sites already used this week fade.
@@ -381,12 +461,19 @@ func mark_sites(sites: Array) -> void:
 func object_texture(object: Dictionary) -> String:
     if str(object.get("name", "")).ends_with("Rune Stone"):
         return "object.obelisk"
+    # A named place with its own picture (art id object.site.<name slug>, e.g. "Julemandens
+    # værksted" -> object.site.julemandens_vaerksted) wears it once the file is delivered.
+    var site := site_art_id(str(object.get("name", "")))
+    if not site.is_empty() and Art.has_own_art(site): return site
     var type := str(object.type)
     var kind := str(object.get("kind", ""))
     var candidates: Array[String] = []
     if type == "dwelling": candidates.append("object.dwelling." + kind)
     if type == "town" and int(object.get("factionId", 0)) == 2 and data.ground == "grass" and kind != "cruths":
         candidates.append("object.town.shariw_north")
+    # A package may redraw a pickup kind (jul: a chest or a purse of gold is a present).
+    var kinds: Dictionary = art_theme.config.get("kinds", {})
+    if kinds.has(kind): candidates.append(str(kinds[kind]))
     if not kind.is_empty(): candidates.append("kind." + kind)
     var themed: Dictionary = art_theme.config.get("objects", {})
     if themed.has(type): candidates.append(str(themed[type]))
@@ -395,11 +482,60 @@ func object_texture(object: Dictionary) -> String:
         if Art.has_art(id): return id
     return candidates[0]
 
-## Beaten guard camps disappear from the map; `guarded` holds the ones still standing.
+## The art id of a named place's own picture: "object.site." + the name in
+## lower case ASCII, æ ø å as ae oe aa, anything else between words as "_".
+## "" for an unnamed object.
+static func site_art_id(name: String) -> String:
+    var slug := ""
+    for character in name.to_lower().replace("æ", "ae").replace("ø", "oe").replace("å", "aa").replace("é", "e"):
+        var letter := (character >= "a" and character <= "z") or (character >= "0" and character <= "9")
+        if letter: slug += character
+        elif not slug.is_empty() and not slug.ends_with("_"): slug += "_"
+    slug = slug.trim_suffix("_")
+    return "" if slug.is_empty() else "object.site." + slug
+
+## Guard camps the engine does not list in `guarded` are not on the map: a
+## beaten camp, or a hidden one (a forest ambush) that has not sprung yet. Their
+## objects leave data.objects (no anchor, name, hover or tooltip anywhere) and
+## their cell is drawn as the land around it (trees on forest, scrub on grass).
+## A camp back in `guarded` (a restart) is built again.
+var concealed: Dictionary = {}   # cell -> the guard object taken off the map
+
 func set_cleared_guards(guarded: Dictionary) -> void:
-    for cell: Vector2i in anchors:
-        if data.objects[cell].type == "guard":
-            anchors[cell].visible = guarded.has(cell)
+    for cell: Vector2i in data.objects.keys():
+        if str(data.objects[cell].get("type", "")) == "guard" and not guarded.has(cell): _conceal(cell)
+    for cell: Vector2i in concealed.keys():
+        if guarded.has(cell): _reveal(cell)
+
+## The object at `cell`, including a guard taken off the map (its fight still
+## happened there: a scene after it may name the place). {} for none.
+func object_at(cell: Vector2i) -> Dictionary:
+    return data.objects.get(cell, concealed.get(cell, {}))
+
+func _conceal(cell: Vector2i) -> void:
+    concealed[cell] = data.objects[cell]
+    data.objects.erase(cell)
+    if anchors.has(cell):
+        anchors[cell].get_parent().remove_child(anchors[cell])
+        anchors[cell].queue_free()
+        anchors.erase(cell)
+    var scenery: Node2D = get_node_or_null("Scenery")
+    if scenery == null or not data.tiles.has(cell) or not (data.ground == "grass" or is_snow_map()): return   # the north draws its woods; the desert draws none
+    var only := {cell: data.tiles[cell]}
+    _build_trees(scenery, only)
+    if art_theme.config.get("undergrowth", true): _build_undergrowth(scenery, only)
+
+func _reveal(cell: Vector2i) -> void:
+    data.objects[cell] = concealed[cell]
+    concealed.erase(cell)
+    var scenery: Node2D = get_node_or_null("Scenery")
+    if scenery == null: return
+    for node in scenery.get_children():
+        var named := str(node.name)
+        if named.begins_with("Tree_%d_%d_" % [cell.x, cell.y]) or named == "Scrub_%d_%d" % [cell.x, cell.y]:
+            scenery.remove_child(node)
+            node.queue_free()
+    _build_object(scenery, cell, data.objects[cell])
 
 ## Story figures who walked off (a "vanish" beat) leave the map for good.
 func remove_objects(cells: Array) -> void:
@@ -416,7 +552,7 @@ func mark_ruled_out(ruled: Dictionary) -> void:
         if data.objects[cell].type != "old_mine": continue
         var label: Label = anchors[cell].get_node("Label")
         var dead := ruled.has(cell)
-        label.text = str(data.objects[cell].name) + ("  ·  dead end" if dead else "")
+        label.text = str(data.objects[cell].name) + ("  ·  blindgyde" if dead else "")
         anchors[cell].modulate = Color(1, 1, 1, 0.55) if dead else Color.WHITE
 
 func _sprite(art_id: String) -> Sprite2D:
@@ -745,7 +881,7 @@ func _clear_above(cell: Vector2i) -> bool:
 const VEIL_SHADER = preload("res://shaders/margin_veil.gdshader")
 
 func _margin_veil() -> Polygon2D:
-    var shade: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.075, 0.06, 0.045))
+    var shade := backdrop()
     var area := Rect2(world_bounds)
     for cell: Vector2i in margin: area = area.expand(UmmMapData.cell_to_world(cell))
     area = area.grow(UmmMapData.HEX_SIZE.x)

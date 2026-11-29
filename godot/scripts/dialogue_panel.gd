@@ -100,7 +100,7 @@ func skip_all() -> void:
     advance()
 
 func _update_hint() -> void:
-    _hint.text = "Click / Space: next  (%d more)" % _queue.size() if not _queue.is_empty() else "Click / Space: close"
+    _hint.text = "Klik / mellemrum: videre  (%d mere)" % _queue.size() if not _queue.is_empty() else "Klik / mellemrum: luk"
 
 func _gui_input(event: InputEvent) -> void:
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

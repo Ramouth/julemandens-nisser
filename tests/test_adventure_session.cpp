@@ -161,7 +161,7 @@ WorldMap guardedMap() {
 }
 
 std::string writeEncounters() {
-    const std::string path = "/tmp/raids_test_encounters.json";
+    const std::string path = scratchPath("raids_test_encounters.json");
     std::ofstream f(path);
     f << R"({"defaults":{"old_mine":{"guards":[{"id":"mummy","count":2}]}},
              "objects":{"Pass Guard":{"guards":[{"id":"skeleton_warrior","count":9}],
@@ -308,7 +308,7 @@ SUITE("AdventureSession — setArmy keeps known stacks") {
 namespace {
 
 std::string writeTriggers() {
-    const std::string path = "/tmp/raids_test_triggers.json";
+    const std::string path = scratchPath("raids_test_triggers.json");
     std::ofstream f(path);
     f << R"({
       "quests": [{"id": "main", "title": "Find the passage", "text": "Search.", "main": true},
@@ -585,7 +585,7 @@ SUITE("Save — a map-object session cannot be saved") {
 }
 
 SUITE("Scenario — 'after' gates a trigger until another has fired") {
-    const std::string path = "/tmp/raids_test_after.json";
+    const std::string path = scratchPath("raids_test_after.json");
     { std::ofstream f(path); f << R"({"triggers":[
         {"id":"late","when":{"event":"day","day":2,"after":"early"},"do":[{"say":[["A","late"]]}]},
         {"id":"early","when":{"event":"day","day":3},"do":[{"say":[["A","early"]]}]}]})"; }

@@ -137,7 +137,7 @@ func _run() -> void:
     _key(KEY_R)
     await process_frame
     var hire: Button = screen._cards.get_node("woad_runner").find_child("Recruit", true, false)
-    check(hire != null and hire.disabled and hire.text == "Build the Second Yard", "The locked unit names this roster's dwelling: " + (hire.text if hire != null else "none"))
+    check(hire != null and hire.disabled and hire.text == "Byg Second Yard", "The locked unit names this roster's dwelling: " + (hire.text if hire != null else "none"))
 
     # Market: with none built, the hint names this roster's market building.
     _key(KEY_M)

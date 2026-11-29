@@ -25,10 +25,10 @@ func _ready() -> void:
     style.set_border_width_all(1)
     panel.add_theme_stylebox_override("panel", style)
     add_child(panel)
-    var heading := _label("COMPANIONS", 24, Color("f3dfb0"))
+    var heading := _label("VENNER", 24, Color("f3dfb0"))
     heading.position = Vector2(120, 80)
     add_child(heading)
-    var sub := _label("Special characters grow stranger and stronger with every victory, and dearer to keep.", 14, Color("c8b08a"))
+    var sub := _label("Dine særlige venner bliver stærkere for hver sejr, men de koster også mere at have med.", 14, Color("c8b08a"))
     sub.position = Vector2(120, 118)
     add_child(sub)
     _limits = _label("", 16, Color("f0c870"))
@@ -49,7 +49,7 @@ func _ready() -> void:
     add_child(_message)
     var done := Button.new()
     done.name = "Done"
-    done.text = "Done   Esc"
+    done.text = "Færdig   Esc"
     done.position = Vector2(990, 680)
     done.size = Vector2(170, 44)
     done.pressed.connect(func(): finished.emit({}))
@@ -65,13 +65,13 @@ func refresh() -> void:
     for child in _list.get_children(): child.queue_free()
     var specials: Array = host.state.get("specials", [])
     if specials.is_empty():
-        _list.add_child(_label("No companions ride with you.", 16, Color("9a8468")))
+        _list.add_child(_label("Du har ingen særlige venner med endnu.", 16, Color("9a8468")))
     for sc in specials:
         _list.add_child(_card(sc))
     for sc in host.state.get("departed", []):
         if sc.get("waiting", false): _list.add_child(_waiting_card(sc))
     var riding: int = specials.filter(func(sc): return sc.get("stationed") == null).size()
-    _limits.text = "Companions %d/%d   ·   Stacks %d/%d" % [riding, int(host.state.get("max_riding", 2)),
+    _limits.text = "Venner %d/%d   ·   Grupper %d/%d" % [riding, int(host.state.get("max_riding", 2)),
         host.state.get("army", []).size(), int(host.state.get("max_stacks", 5))]
 
 ## A companion who stayed behind: greyed, and where they are.
@@ -91,7 +91,7 @@ func _waiting_card(sc: Dictionary) -> Control:
     row.add_child(column)
     var title := str(sc.get("title", ""))
     column.add_child(_label("%s%s" % [sc.name, ("  ·  " + title) if not title.is_empty() else ""], 18, Color("c8b08a")))
-    var status := _label("Level %d   ·   WAITING: stayed behind when the company was full, and waits for word from you." % int(sc.level), 13, Color("9a8468"))
+    var status := _label("Niveau %d   ·   VENTER: blev tilbage, da flokken var fuld, og venter på besked fra dig." % int(sc.level), 13, Color("9a8468"))
     status.name = "Status"
     status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status.custom_minimum_size = Vector2(700, 0)
@@ -110,14 +110,14 @@ func _card(sc: Dictionary) -> Control:
     var column := VBoxContainer.new()
     column.custom_minimum_size = Vector2(700, 0)
     row.add_child(column)
-    var status := "travelling with the hero"
-    if sc.stationed != null: status = "governing a town (+%d gold a day)" % (100 * int(sc.level))
-    if sc.get("wounded", false): status = "WOUNDED until day %d — sits out battles, abilities rest" % int(sc.wounded_until)
-    if int(sc.unpaid) >= 3: status = "UNPAID %d days — abilities withheld, leaves at 7" % int(sc.unpaid)
-    elif int(sc.unpaid) > 0: status += "  ·  unpaid %d day(s)" % int(sc.unpaid)
-    if int(sc.get("morale", 0)) < 0: status += "  ·  Distant since your conversation"
+    var status := "er med på turen"
+    if sc.stationed != null: status = "passer en by (+%d guld om dagen)" % (100 * int(sc.level))
+    if sc.get("wounded", false): status = "SÅRET til dag %d — er ikke med i kampe og kan ikke bruge sine evner" % int(sc.wounded_until)
+    if int(sc.unpaid) >= 3: status = "IKKE BETALT i %d dage — bruger ikke sine evner og går efter 7" % int(sc.unpaid)
+    elif int(sc.unpaid) > 0: status += "  ·  ikke betalt i %d dag(e)" % int(sc.unpaid)
+    if int(sc.get("morale", 0)) < 0: status += "  ·  Lidt sur siden jeres snak"
     column.add_child(_label("%s%s" % [sc.name, ("  ·  " + str(sc.title)) if not str(sc.get("title", "")).is_empty() else ""], 18, Color("f0c870")))
-    column.add_child(_label("Level %d   ·   XP %d / %d   ·   Upkeep %d gold a day   ·   %s" % [sc.level, sc.xp, sc.next, sc.upkeep, status], 13, Color("c8b08a")))
+    column.add_child(_label("Niveau %d   ·   XP %d / %d   ·   Koster %d guld om dagen   ·   %s" % [sc.level, sc.xp, sc.next, sc.upkeep, status], 13, Color("c8b08a")))
     var bar := ProgressBar.new()
     bar.max_value = maxi(1, int(sc.next))
     bar.value = int(sc.xp)
@@ -131,7 +131,7 @@ func _card(sc: Dictionary) -> Control:
         combat_stats.custom_minimum_size = Vector2(700, 0)
         column.add_child(combat_stats)
     for ability in sc.abilities:
-        var mark := "✓" if ability.unlocked else "Lv %d" % int(ability.level)
+        var mark := "✓" if ability.unlocked else "Niv. %d" % int(ability.level)
         var line := _label("%s  %s — %s" % [mark, ability.name, ability.text], 14, Color("e8d8b8") if ability.unlocked else Color("7c7060"))
         line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         line.custom_minimum_size = Vector2(700, 0)
@@ -140,12 +140,12 @@ func _card(sc: Dictionary) -> Control:
     row.add_child(actions)
     if sc.stationed == null and host.can_govern():
         var govern := Button.new()
-        govern.text = "Govern this town"
+        govern.text = "Pas på denne by"
         govern.pressed.connect(func(): _station(str(sc.id), true))
         actions.add_child(govern)
     elif sc.stationed != null:
         var recall := Button.new()
-        recall.text = "Recall"
+        recall.text = "Kald tilbage"
         recall.pressed.connect(func(): _station(str(sc.id), false))
         actions.add_child(recall)
     return row
@@ -157,13 +157,13 @@ func _battle_line(sc: Dictionary) -> String:
     var n := maxi(0, int(sc.level) - 1)
     var grow: Dictionary = unit.get("levelGrowth", {})
     var dmg := int(grow.get("damage", 0)) * n
-    var line := "In battle: %d health · attack %d · defence %d · %d–%d damage · speed %d" % [
+    var line := "I kamp: %d liv · angreb %d · forsvar %d · %d–%d skade · fart %d" % [
         int(unit.hitPoints) + int(grow.get("hitPoints", 0)) * n, int(unit.attack) + int(grow.get("attack", 0)) * n,
         int(unit.defense) + int(grow.get("defense", 0)) * n, int(unit.minDamage) + dmg, int(unit.maxDamage) + dmg, int(unit.speed)]
-    if int(unit.get("shots", 0)) > 0: line += " · ranged (%d shots)" % int(unit.shots)
-    if str(unit.get("attackType", "physical")) == "magical": line += " · magic ignores armour"
+    if int(unit.get("shots", 0)) > 0: line += " · skyder (%d skud)" % int(unit.shots)
+    if str(unit.get("attackType", "physical")) == "magical": line += " · magi går gennem rustning"
     var aura: Dictionary = unit.get("aura", {})
-    if int(aura.get("defense", 0)) > 0: line += " · aura +%d defence (%d hex)" % [int(aura.defense), int(aura.radius)]
+    if int(aura.get("defense", 0)) > 0: line += " · aura +%d forsvar (%d felter)" % [int(aura.defense), int(aura.radius)]
     return line
 
 func _station(id: String, stay: bool) -> void:

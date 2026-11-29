@@ -29,18 +29,16 @@ func _run() -> void:
     game.skip_intro = true
     root.add_child(game)
     await process_frame
-    var continue_button := _button(game._menu_layer, "Continue")
+    var continue_button := _button(game._menu_layer, "Fortsæt")
     check(continue_button != null and continue_button.disabled, "Continue is unavailable without a campaign save")
-    _button(game._menu_layer, "New expedition").pressed.emit()
-    await process_frame
-    _key(KEY_ESCAPE)   # skip the new-expedition cutscene
+    _button(game._menu_layer, "Nyt spil").pressed.emit()   # straight to the first map: no cutscene in between
     await _until(func(): return game.adventure != null)
     var scene: Node2D = game.adventure
     check(scene != null and scene.campaign_map.get("id", "") == "a", "New expedition starts the campaign's first map")
     if scene == null: return _finish()
     check(scene.data.title == "The Vale of Oaths", "The first map's own file is drawn (no old_passage default)")
     check(int(scene.state.get("level_cap", 0)) == 2, "The first map's level cap is in force")
-    check("cap 2" in scene._xp_title.text, "The HUD shows the level cap beside the commander's level")
+    check("højst 2" in scene._xp_title.text, "The HUD shows the level cap beside the commander's level")
 
     # The start-of-map choice: one option is locked behind a flag we do not have.
     await _until(func(): return game.screens.top() != null and game.screens.top().get("choice") is Dictionary and not game.screens.top().choice.is_empty())
@@ -71,7 +69,7 @@ func _run() -> void:
     await process_frame
     check(scene._planned == scene.NO_CELL and scene.hero.cell == before_cell and not scene.hero.moving, "A click in the margin plans no route")
     scene._inspect(outside)
-    check(scene.sidebar.get_node("Route").text == "Out of reach.", "Hovering the margin says it is out of reach")
+    check(scene.sidebar.get_node("Route").text == "Uden for rækkevidde.", "Hovering the margin says it is out of reach")
     check(JSON.parse_string(scene.adventure.preview(outside.x, outside.y)).path.is_empty(), "No route preview enters the margin")
     var veil: Node = scene.map_view.get_node_or_null("MarginVeil")
     check(veil != null and veil.get_index() < scene.map_view.get_node("Scenery").get_index(), "The veil lies under the map's own scenery")
@@ -86,9 +84,9 @@ func _run() -> void:
         await process_frame
     await _until(func(): return game.screens.top() != null and game.screens.top().has_node("VBoxContainer"))
     var ending: Control = game.screens.top()
-    var onward := _button(ending, "Onward: The Ribbon Road")
+    var onward := _button(ending, "Videre: The Ribbon Road")
     check(onward != null, "The ending offers the next map by name")
-    check(_has_text(ending, "The Stone Remembers") and _has_text(ending, "THE VALE OF OATHS  ·  MAP COMPLETE"), "The map's own ending text is shown")
+    check(_has_text(ending, "The Stone Remembers") and _has_text(ending, "THE VALE OF OATHS  ·  KLARET"), "The map's own ending text is shown")
     check(game.can_continue(), "The campaign is saved at the next map as soon as it moves on")
     if onward == null: return _finish()
     onward.pressed.emit()
@@ -96,7 +94,7 @@ func _run() -> void:
     var card: Control = game.title_card()
     check(card != null, "A title card stands between the maps")
     if card == null: return _finish()
-    check(_has_text(card, "A NEW CHAPTER  ·  THE ROAD EAST"), "The card names the new chapter")
+    check(_has_text(card, "NYT KAPITEL  ·  THE ROAD EAST"), "The card names the new chapter")
     check(_has_text(card, "The Ribbon Road"), "The card names the next map")
     check(_has_text(card, "[prophecy fragment]"), "The card carries the marked prophecy placeholder")
     _key(KEY_SPACE)
@@ -110,7 +108,7 @@ func _run() -> void:
     check(int(scene.state.hero_progress.level) == 2 and int(scene.state.hero_progress.xp) == xp_a, "Commander level and XP are carried")
     check("bearhide_cloak" in scene.state.get("items", []) and scene.loot().any(func(i): return i.id == "bearhide_cloak"), "Items are carried")
     check(scene.state.get("specials", []).any(func(sc): return sc.id == "ushari"), "Companions are carried")
-    check(int(scene.state.get("level_cap", 0)) == 4 and "cap 4" in scene._xp_title.text, "The new map's level cap replaces the old one")
+    check(int(scene.state.get("level_cap", 0)) == 4 and "højst 4" in scene._xp_title.text, "The new map's level cap replaces the old one")
     check(scene.dialogue._text.text == "You spared them. The vale will remember it.", "A line gated on the first map's choice plays on the second")
     var leaked := false
     for event in scene.state.get("story", []): leaked = leaked or "FLAG LEAK" in str(event.get("text", ""))
@@ -127,7 +125,7 @@ func _run() -> void:
     check(FileAccess.file_exists(DIR.path_join("campaign.save.json")) and FileAccess.file_exists(DIR.path_join("campaign_map.save.json")), "F5 writes the campaign save beside the map save")
     _key(KEY_ESCAPE)   # the game menu
     await process_frame
-    var load_button := _button(game.screens.top(), "Load game")
+    var load_button := _button(game.screens.top(), "Hent gemt spil")
     check(load_button != null and not load_button.disabled, "The game menu offers the saved campaign")
     if load_button == null: return _finish()
     load_button.pressed.emit()
@@ -140,9 +138,9 @@ func _run() -> void:
 
     # The last map's ending closes the campaign with the end screen.
     await _walk(scene, Vector2i(4, -2))
-    await _until(func(): return _button(game.screens.top(), "New expedition") != null)
+    await _until(func(): return _button(game.screens.top(), "Nyt spil") != null)
     var last: Control = game.screens.top()
-    check(_has_text(last, "THE CAMPAIGN IS COMPLETE") and _has_text(last, "The Far Stone"), "The final ending shows the end screen")
+    check(_has_text(last, "JULEN ER REDDET") and _has_text(last, "The Far Stone"), "The final ending shows the end screen")
     check(not game.can_continue(), "A finished campaign cannot be continued")
     _finish()
 

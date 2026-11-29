@@ -8,13 +8,13 @@ extends Control
 signal finished(result: Dictionary)
 
 const SLOTS := {   # slot -> [label, position on the doll]
-    "helm": ["Helm", Vector2(250, 0)],
+    "helm": ["Hue", Vector2(250, 0)],
     "amulet": ["Amulet", Vector2(420, 70)],
-    "weapon": ["Weapon", Vector2(40, 150)],
-    "armor": ["Armour", Vector2(420, 170)],
-    "trinket1": ["Trinket", Vector2(40, 260)],
-    "trinket2": ["Trinket", Vector2(420, 270)],
-    "boots": ["Boots", Vector2(250, 370)],
+    "weapon": ["Våben", Vector2(40, 150)],
+    "armor": ["Tøj", Vector2(420, 170)],
+    "trinket1": ["Smykke", Vector2(40, 260)],
+    "trinket2": ["Smykke", Vector2(420, 270)],
+    "boots": ["Støvler", Vector2(250, 370)],
 }
 const TEXT := Color("e8d8b8")
 const DIM := Color("9a8468")
@@ -34,12 +34,12 @@ func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     theme = host.get_node("HUD/Layout").theme
     _panel(Rect2(60, 40, 1160, 720))
-    var heading := _label("THE COMMANDER", 24, Color("f3dfb0"))
+    var heading := _label("ALMA", 24, Color("f3dfb0"))
     heading.position = Vector2(90, 58)
     add_child(heading)
     var progress: Dictionary = host.state.get("hero_progress", {})
     var riding: int = host.state.get("specials", []).filter(func(sc): return sc.get("stationed") == null).size()
-    var sub := _label("Level %d  ·  %d XP  ·  Companions %d/%d  ·  Stacks %d/%d  ·  what the commander wears, the whole army feels" % [
+    var sub := _label("Niveau %d  ·  %d XP  ·  Venner %d/%d  ·  Grupper %d/%d  ·  det, Alma har på, hjælper hele flokken" % [
         int(progress.get("level", 1)), int(progress.get("xp", 0)), riding, int(host.state.get("max_riding", 2)),
         host.state.get("army", []).size(), int(host.state.get("max_stacks", 5))], 14, Color("c8b08a"))
     sub.name = "Sub"
@@ -64,7 +64,7 @@ func _ready() -> void:
     _bonus.size = Vector2(600, 24)
     add_child(_bonus)
 
-    var pack_title := _label("BACKPACK", 13, Color("ad854a"))
+    var pack_title := _label("RYGSÆK", 13, Color("ad854a"))
     pack_title.position = Vector2(730, 140)
     add_child(pack_title)
     var scroll := ScrollContainer.new()
@@ -75,7 +75,7 @@ func _ready() -> void:
     _pack = VBoxContainer.new()
     _pack.add_theme_constant_override("separation", 6)
     scroll.add_child(_pack)
-    var keep_title := _label("KEEPSAKES  ·  kept to be read, never worn", 13, Color("ad854a"))
+    var keep_title := _label("MINDER  ·  til at læse, ikke til at tage på", 13, Color("ad854a"))
     keep_title.position = Vector2(730, 344)
     add_child(keep_title)
     var keep_scroll := ScrollContainer.new()
@@ -110,7 +110,7 @@ func _ready() -> void:
     add_child(_message)
     var done := Button.new()
     done.name = "Done"
-    done.text = "Done   Esc"
+    done.text = "Færdig   Esc"
     done.position = Vector2(1020, 694)
     done.size = Vector2(170, 44)
     done.pressed.connect(func(): finished.emit({}))
@@ -125,7 +125,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh() -> void:
     var state: Dictionary = host.state
     for child in _doll.get_children():
-        if child is Button: child.queue_free()
+        if child is Button:   # out of the tree now, so the new slot takes its name
+            _doll.remove_child(child)
+            child.queue_free()
     var worn: Dictionary = state.get("equipped", {})
     for slot in SLOTS:
         var id = worn.get(slot)
@@ -140,60 +142,89 @@ func refresh() -> void:
         else:
             var item: Dictionary = host.item_defs.get(id, {"name": id})
             button.text = "%s\n%s" % [SLOTS[slot][0], item.name]
+            if Art.has_art("item." + str(id)):   # the worn thing's picture on its slot
+                button.icon = Art.texture("item." + str(id))
+                button.expand_icon = true
+                button.add_theme_constant_override("icon_max_width", 44)
+                button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
             if item.get("cursed", false): button.add_theme_color_override("font_color", CURSED)
             button.pressed.connect(take_off.bind(slot))
             button.mouse_entered.connect(_describe.bind(str(id)))
         _doll.add_child(button)
-    for child in _pack.get_children(): child.queue_free()
+    for child in _pack.get_children():
+        _pack.remove_child(child)
+        child.queue_free()
     var pack: Array = state.get("backpack", [])
-    if pack.is_empty(): _pack.add_child(_label("Nothing unworn. Items found on the road land here.", 14, DIM))
+    if pack.is_empty(): _pack.add_child(_label("Rygsækken er tom. Ting, du finder, havner her.", 14, DIM))
     for id in pack:
         var item: Dictionary = host.item_defs.get(id, {"name": id, "slot": "?"})
         var row := HBoxContainer.new()
         row.name = str(id)
         row.add_theme_constant_override("separation", 10)
+        if Art.has_art("item." + str(id)):   # its picture, small, before its name
+            var icon := TextureRect.new()
+            icon.name = "Icon"
+            icon.texture = Art.texture("item." + str(id))
+            icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+            icon.custom_minimum_size = Vector2(44, 32)
+            icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            icon.mouse_filter = Control.MOUSE_FILTER_PASS
+            icon.mouse_entered.connect(_describe.bind(str(id)))
+            row.add_child(icon)
         var name := _label("%s  ·  %s" % [item.name, _slot_name(str(item.get("slot", "")))], 14, CURSED if item.get("cursed", false) else TEXT)
-        name.custom_minimum_size = Vector2(300, 0)
+        name.custom_minimum_size = Vector2(246 if row.has_node("Icon") else 300, 0)
         name.mouse_filter = Control.MOUSE_FILTER_PASS
         name.mouse_entered.connect(_describe.bind(str(id)))
         row.add_child(name)
         var wear := Button.new()
         wear.name = "Wear"
-        wear.text = "Wear"
+        wear.text = "Tag på"
         wear.pressed.connect(put_on.bind(str(id)))
         wear.mouse_entered.connect(_describe.bind(str(id)))
         row.add_child(wear)
         _pack.add_child(row)
     for child in _keepsakes.get_children(): child.queue_free()
     var keepsakes: Array = state.get("keepsakes", [])
-    if keepsakes.is_empty(): _keepsakes.add_child(_label("Nothing yet. Things worth keeping turn up after battles and on the road.", 14, DIM))
+    if keepsakes.is_empty(): _keepsakes.add_child(_label("Ingen endnu. Minder dukker op efter kampe og undervejs.", 14, DIM))
     for keepsake in keepsakes:
         var read := Button.new()
         read.name = "Keepsake_" + str(keepsake.id)
-        read.text = "%s  ·  read" % str(keepsake.name)
+        read.text = "%s  ·  læs" % str(keepsake.name)
         read.alignment = HORIZONTAL_ALIGNMENT_LEFT
         read.pressed.connect(read_keepsake.bind(str(keepsake.id)))
         _keepsakes.add_child(read)
     var bonus: Dictionary = state.get("army_bonus", {})
-    _bonus.text = "Every troop stack:  %+d attack   %+d defence   %+d speed" % [int(bonus.get("attack", 0)), int(bonus.get("defense", 0)), int(bonus.get("speed", 0))]
+    _bonus.text = "Hele flokken:  %+d angreb   %+d forsvar   %+d fart" % [int(bonus.get("attack", 0)), int(bonus.get("defense", 0)), int(bonus.get("speed", 0))]
 
 func _slot_name(slot: String) -> String:
-    return {"helm": "helm", "amulet": "amulet", "armor": "armour", "weapon": "weapon", "boots": "boots", "trinket": "trinket"}.get(slot, slot)
+    return {"helm": "hue", "amulet": "amulet", "armor": "tøj", "weapon": "våben", "boots": "støvler", "trinket": "smykke"}.get(slot, slot)
 
 func _effects(item: Dictionary) -> String:
     var parts: Array[String] = []
     for effect in item.get("passiveEffects", []):
-        parts.append("%+d %s" % [int(effect.amount), {"defense": "defence"}.get(str(effect.stat), str(effect.stat))])
+        parts.append("%+d %s" % [int(effect.amount), {"defense": "forsvar", "attack": "angreb", "speed": "fart"}.get(str(effect.stat), str(effect.stat))])
     return ", ".join(parts)
 
 func _describe(id: String) -> void:
     var item: Dictionary = host.item_defs.get(id, {})
     if item.is_empty(): return
     _show_text_only()
-    var curse := "\n[color=#%s]Cursed: once worn, it will not come off.[/color]" % CURSED.to_html(false) if item.get("cursed", false) else ""
-    _detail.text = "[b][color=#%s]%s[/color][/b]  (%s)\n%s\n[color=#%s]For every troop stack: %s[/color]%s" % [
+    if Art.has_art("item." + id):   # its picture beside the words, as a keepsake's
+        _detail_picture.texture = Art.texture("item." + id)
+        _detail_picture.show()
+        _detail.position = Vector2(864, 476)
+        _detail.size = Vector2(326, 206)
+    var curse := "\n[color=#%s]Forbandet: Når den først er på, kan den ikke tages af igen.[/color]" % CURSED.to_html(false) if item.get("cursed", false) else ""
+    var gives := "Til hele flokken: %s. Virker kun, når Alma har den på." % _effects(item) if not _effects(item).is_empty() else ""
+    var spells: Array = []
+    for spell in item.get("grantsSpells", []):
+        spells.append(str(host.get("spell_defs").get(str(spell), {}).get("name", str(spell).capitalize())) if host.get("spell_defs") is Dictionary else str(spell))
+    if not spells.is_empty():
+        gives = ("%s\n" % gives if not gives.is_empty() else "") + "I kamp kan Alma kaste %s. Det virker, bare den er i rygsækken." % " og ".join(spells)
+    _detail.text = "[b][color=#%s]%s[/color][/b]  (%s)\n%s\n[color=#%s]%s[/color]%s" % [
         GOLD.to_html(false), item.name, _slot_name(str(item.get("slot", ""))), item.get("description", ""),
-        GOLD.to_html(false), _effects(item), curse]
+        GOLD.to_html(false), gives, curse]
 
 ## Shows a keepsake's picture, name and full text in the detail area.
 func read_keepsake(id: String) -> bool:
@@ -203,7 +234,7 @@ func read_keepsake(id: String) -> bool:
         _detail_picture.show()
         _detail.position = Vector2(864, 476)
         _detail.size = Vector2(326, 206)
-        _detail.text = "[b][color=#%s]%s[/color][/b]\n[color=#%s]Keepsake: kept to be read, never worn.[/color]\n\n%s" % [
+        _detail.text = "[b][color=#%s]%s[/color][/b]\n[color=#%s]Et minde: til at læse, ikke til at tage på.[/color]\n\n%s" % [
             GOLD.to_html(false), str(keepsake.name), DIM.to_html(false), str(keepsake.text)]
         return true
     return false
@@ -215,13 +246,13 @@ func _show_text_only() -> void:
 
 func put_on(id: String) -> bool:
     var reply: Dictionary = host.equip(id)
-    _message.text = str(reply.get("error", "")) if not reply.get("ok", false) else "The commander wears the %s." % host.item_defs.get(id, {"name": id}).name
+    _message.text = str(reply.get("error", "")) if not reply.get("ok", false) else "Alma har nu %s på." % host.item_defs.get(id, {"name": id}).name
     refresh()
     return reply.get("ok", false)
 
 func take_off(slot: String) -> bool:
     var reply: Dictionary = host.unequip(slot)
-    _message.text = str(reply.get("error", "")) if not reply.get("ok", false) else "Back in the backpack."
+    _message.text = str(reply.get("error", "")) if not reply.get("ok", false) else "Lagt tilbage i rygsækken."
     refresh()
     return reply.get("ok", false)
 

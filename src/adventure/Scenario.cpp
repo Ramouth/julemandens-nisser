@@ -2,6 +2,7 @@
 #include <algorithm>
 #include "AdventureSession.h"
 #include "Condition.h"
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <stdexcept>
 
@@ -21,7 +22,7 @@ ResourcePool poolFrom(const nlohmann::json& j) {
 
 std::optional<std::string> Scenario::load(const std::string& path) {
     try {
-        std::ifstream f(path);
+        std::ifstream f(utf8Path(path));
         if (!f.is_open()) return "Cannot open triggers: " + path;
         Json root = Json::parse(f);
         m_triggers = root.value("triggers", Json::array());
@@ -70,6 +71,22 @@ std::optional<std::string> Scenario::load(const std::string& path) {
         m_waiting.clear();
         m_firedOn.clear();
         if (auto err = compile()) return "Triggers " + path + ": " + *err;
+        m_nearNames.clear();
+        m_nearStops.clear();
+        for (const auto& t : m_triggers) {
+            const Json when = t.value("when", Json::object());
+            if (when.value("event", "") != "near") continue;
+            const std::string name = when.value("name", "");
+            if (name.empty() || when.value("within", -1) < 0)
+                return "Triggers " + path + ": '" + t.value("id", "") + "': a \"near\" event wants a \"name\" and a \"within\" of 0 or more";
+            if (when.contains("stop") && !when["stop"].is_boolean())
+                return "Triggers " + path + ": '" + t.value("id", "") + "': \"stop\" wants true or false";
+            if (std::find(m_nearNames.begin(), m_nearNames.end(), name) == m_nearNames.end()) m_nearNames.push_back(name);
+            // A warning the player is told halts the walk, unless "stop": false.
+            const Json actions = t.value("do", Json::array());
+            const bool says = std::any_of(actions.begin(), actions.end(), [](const Json& a) { return a.is_object() && a.contains("say"); });
+            if (says && when.value("stop", true)) m_nearStops.push_back(t.value("id", ""));
+        }
         m_loaded = true;
         return std::nullopt;
     } catch (const std::exception& e) {
@@ -81,6 +98,8 @@ bool Scenario::matches(const Json& when, const std::string& event, const Json& d
     if (when.value("event", "") != event) return false;
     if (event == "day")         return detail.value("day", 0) >= when.value("day", 0);
     if (event == "enter_q")     return detail.value("q", -999) >= when.value("q_min", 999);
+    if (event == "near")        return detail.value("name", "") == when.value("name", "")
+                                       && detail.value("distance", 9999) <= when.value("within", 0);
     if (event == "see_type")    return detail.value("type", "") == when.value("type", "");
     if (event == "mines_held" || event == "quests_done")
         return detail.value("count", 0) >= when.value("count", 99);
@@ -246,7 +265,7 @@ Err checkWhen(const Scenario::Json& when, const std::string& at) {
     if (!when.is_object()) return at + ": wants an object";
     for (const char* key : {"event", "name", "type", "item", "after", "unless", "wait"})
         if (auto err = wants(when, key, isText, "a name (text)", at)) return err;
-    for (const char* key : {"day", "q_min", "count", "delay"})
+    for (const char* key : {"day", "q_min", "count", "delay", "within"})
         if (auto err = wants(when, key, isInt, "a whole number", at)) return err;
     if (when.contains("names") && (!when["names"].is_array()
                                    || !std::all_of(when["names"].begin(), when["names"].end(), isText)))
@@ -462,8 +481,8 @@ void Scenario::run(AdventureSession& s, const Json& actions) {
                 else army.push_back({id, n});
             }
             for (const auto& left : s.setArmy(army))   // five stacks at most: the rest cannot join the column
-                say("", "There is no room in the column for " + std::to_string(left.count) + " "
-                        + s.unitName(left.id) + "; they stay behind.");
+                say("", "Der er ikke plads til " + std::to_string(left.count) + " "
+                        + s.unitName(left.id) + " i hæren, så de bliver tilbage.");
         }
         if (a.contains("ambush_from")) {
             const auto& b = a["ambush_from"];

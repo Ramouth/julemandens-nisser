@@ -52,6 +52,11 @@ class CombatEngine;
  * else walking as far along it as it can. CombatSession plays such a stack's
  * turns itself even in the player's army: the player cannot hold it back.
  *
+ * The commander's spells (CombatEngine::castSpell: free, a set number per
+ * battle and/or a cooldown in rounds) are cast on the side's first turn that
+ * allows it, and again on the first turn after each cooldown, before the stack
+ * acts; never on a mad or a reckless stack's turn.
+ *
  * Abilities (data: Ability.h) are scored by what their effects do, never by
  * which ability or class they belong to, in the same currency as attacks
  * (threat = damage per turn):

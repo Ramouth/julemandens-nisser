@@ -103,7 +103,7 @@ func _army_round_trip() -> void:
     check(scene.state.army.size() == 2 and scene.state.army[0].get("bitten", false) and not scene.state.army[1].get("bitten", true),
         "set_army carries the bite into the native session")
     scene._update_expedition()
-    check("30 woad runner (bitten)" in scene._army_label.text and "End the day in a town you hold" in scene._army_label.text,
+    check("30 %s (bidt)" % str(scene.unit_names.get("woad_runner", "?")) in scene._army_label.text and "Afslut dagen i en by, der er din" in scene._army_label.text,
         "The sidebar marks the bitten stack and says how to cure it: " + scene._army_label.text)
     scene.state.battle_companions = []
     check(scene.start_battle({"guards": [{"id": "rabid_hound", "count": 2}], "seed": 5}, "Test dogs", func(_r): pass), "A battle starts from the map")
@@ -132,13 +132,13 @@ func _army_round_trip() -> void:
     check(town.get("type", "") == "town", "The hero starts in a town")
     scene.end_day()
     var card: Node = scene.get_node_or_null("HUD/DayTransition")
-    check(card != null and "tended" in card.get_child(0).text, "The night card says the bitten were tended")
+    check(card != null and "passet" in card.get_child(0).text, "The night card says the bitten were tended")
     while scene.turn_busy: await process_frame
     check("The bitten are tended in" in scene.notice.text, "The notice after End Day names the town that tended them: " + scene.notice.text)
     var cured := true
     for stack in scene.army: cured = cured and not stack.get("bitten", false)
     check(cured, "The client's army mirror drops the bite after the night in town")
-    check(not "(bitten)" in scene._army_label.text, "The sidebar no longer marks anyone bitten")
+    check(not "(bidt)" in scene._army_label.text, "The sidebar no longer marks anyone bitten")
     scene.queue_free()
     await process_frame
 
@@ -157,7 +157,7 @@ func _bridge() -> void:
     scene.fog.reveal([[BRIDGE.x, BRIDGE.y]])
     scene._inspect(BRIDGE)
     var about: String = scene.sidebar.get_node("Inspection").text
-    check("Bridge · shut" in about and "Bridge Keeper" in about, "Hovering the shut bridge names it and its keeper: " + about)
+    check("Bro · lukket" in about and "Bridge Keeper" in about, "Hovering the shut bridge names it and its keeper: " + about)
     var next: Dictionary = scene.state.duplicate(true)
     next["opened"] = [[BRIDGE.x, BRIDGE.y]]
     scene._apply_state(next)
@@ -165,6 +165,6 @@ func _bridge() -> void:
     check(not gate.get_node("Barrier").visible and gate.get_node("Open").visible, "An opened bridge draws its gate swung aside")
     check(scene.data.is_passable(BRIDGE), "The opened bridge is walkable for the client's hover and route logic")
     scene._inspect(BRIDGE)
-    check(not "shut" in scene.sidebar.get_node("Inspection").text, "Hovering the open bridge no longer says shut")
+    check(not "lukket" in scene.sidebar.get_node("Inspection").text, "Hovering the open bridge no longer says shut")
     scene.queue_free()
     await process_frame

@@ -259,6 +259,56 @@
       "name": "Dog Tag",
       "kind": "keepsake",
       "text": "Beaten tin on a studded collar, cut with marks no one at Varenhold can read."
+    },
+    {
+      "id": "tryllestav",
+      "name": "Tryllestaven",
+      "slot": "weapon",
+      "cursed": false,
+      "description": "Julemandens tryllestav, stjålet fra værkstedet. Kaster stjerneskud over alle fjender i kamp. Den skal hvile et par runder mellem hvert skud.",
+      "passiveEffects": [],
+      "grantsSpells": [
+        "stjerneskud"
+      ]
+    },
+    {
+      "id": "nissehue",
+      "name": "Nissehuen",
+      "slot": "helm",
+      "cursed": false,
+      "description": "En gammel rød hue, der har været med til det meste. Alle dine tropper tåler lidt mere.",
+      "passiveEffects": [
+        {
+          "stat": "defense",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "julemandens_luffer",
+      "name": "Julemandens luffer",
+      "slot": "trinket",
+      "cursed": false,
+      "description": "Store, varme og tunge som brosten. Alle dine tropper slår lidt hårdere.",
+      "passiveEffects": [
+        {
+          "stat": "attack",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "julemandens_stoevler",
+      "name": "Julemandens støvler",
+      "slot": "boots",
+      "cursed": false,
+      "description": "De når hele jorden rundt på én nat. Alle dine tropper kommer lidt før til i kamp.",
+      "passiveEffects": [
+        {
+          "stat": "speed",
+          "amount": 1
+        }
+      ]
     }
   ]
 }

@@ -33,6 +33,13 @@ class AdventureSession;
  *              | "cleared" (names: [...]) — every named guard camp has been beaten
  *                                             or has left the map (vanish / withdraw)
  *              | "engage" (name) — the hero is about to fight that guard camp
+ *              | "near" (name, within) — the hero ends a step within that many hexes
+ *                of the named object, a hidden guard too (fires once, like any
+ *                trigger). A step onto a hidden guard counts as standing there:
+ *                its warning, if that step is the first to reach the radius,
+ *                fires before the ambush's "engage". A "near" that says
+ *                something ends the move on the step it fires (a fair warning
+ *                before the hero walks on); "stop": false lets the walk go on.
  * do actions:  "say": [[speaker, text], ...]   — dialogue lines for the UI
  *              "quest": id / "quest_done": id / "quest_text": [id, text]
  *              "reveal": [q, r, radius]         — lift fog
@@ -169,6 +176,11 @@ public:
         auto it = m_firedOn.find(id);
         return it == m_firedOn.end() ? -1 : it->second;
     }
+    // The objects "near" triggers name, in file order (AdventureSession::fireNear).
+    const std::vector<std::string>& nearNames() const { return m_nearNames; }
+    // The "near" triggers that end the hero's move on the step they fire: those
+    // that "say" something, unless their when has "stop": false.
+    const std::vector<std::string>& nearStops() const { return m_nearStops; }
     // True once the trigger has fired, been overtaken (when.unless) or is held (when.wait).
     bool fired(const std::string& id) const { return m_fired.count(id) > 0; }
     const Json& triggers() const { return m_triggers; }   // definitions, as loaded
@@ -290,4 +302,6 @@ private:
     std::unordered_set<std::string> m_vanished;     // map objects gone from the map
     std::vector<std::string>        m_waiting;      // triggers held by when.wait
     std::unordered_map<std::string, int> m_firedOn; // trigger id → day it fired
+    std::vector<std::string> m_nearNames;           // objects "near" triggers watch (from the file)
+    std::vector<std::string> m_nearStops;           // "near" trigger ids that end the move (from the file)
 };

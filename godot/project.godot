@@ -2,10 +2,10 @@
 config_version=5
 
 [application]
-config/name="Raids of Umm'Natur — Godot"
+config/name="Julemandens nisser"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/description="Desert exploration and native C++ dungeon combat in Godot."
+config/description="Et kort juleeventyr: saml nisser og julebukke, og find Julemanden."
 
 [display]
 window/size/viewport_width=1280

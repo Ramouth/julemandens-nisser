@@ -60,7 +60,7 @@ SUITE("Equipment — worn items and buildings add up; saved and loaded") {
     WorldMap map;
     map.clear(6);
     map.placeObject({{-4, 0}, ObjType::Town, "Home", 1});
-    const std::string path = "/tmp/raids_test_gear_map.json";
+    const std::string path = scratchPath("raids_test_gear_map.json");
     CHECK(!map.saveJson(path));
     CHECK(!a.start(path, "data"));
     a.addItem("barrow_blade");

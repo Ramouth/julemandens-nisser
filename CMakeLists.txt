@@ -127,6 +127,8 @@ add_executable(raids_tests
     tests/test_chapter_rules.cpp
     tests/test_tactics.cpp
     tests/test_town_buildings.cpp
+    tests/test_spells.cpp
+    tests/test_ambush.cpp
     tests/test_hero_equipment.cpp
     tests/test_battle_spoils.cpp
     tests/test_conditions.cpp
@@ -136,6 +138,7 @@ add_executable(raids_tests
     tests/test_determinism.cpp
     tests/test_abilities.cpp
     tests/test_skirmish.cpp
+    tests/test_random.cpp
     src/adventure/AdventureSession.cpp
     src/adventure/Scenario.cpp
     src/adventure/Condition.cpp

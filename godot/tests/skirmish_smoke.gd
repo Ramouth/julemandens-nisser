@@ -235,15 +235,15 @@ var _character_blows := 0
 ## it ("1 slain", "(1 left)"), and the health it reports is the engine's.
 func _check_log(battle: Control) -> void:
     var lines: Array = battle.history   # the whole log each time: it drops its oldest lines as it grows
-    var struck := RegEx.create_from_string("\\(level \\d+\\)(?: PINNED[^:]*| through[^:]*| \\([^)]*\\)[^:]*)?(?::| takes) \\d+ damage(.*)$")
-    var hurt := RegEx.create_from_string("— (.+) is down to (\\d+) health")
+    var struck := RegEx.create_from_string("\\(level \\d+\\)(?: KLEMT[^:]*| hen over[^:]*| \\([^)]*\\)[^:]*)?(?::| får) \\d+ skade(.*)$")
+    var hurt := RegEx.create_from_string("— (.+) har (\\d+) liv tilbage")
     var last := {}
     for line in lines:
         var hit := struck.search(line)
         if hit != null:
             _character_blows += 1
-            check("slain" not in hit.get_string(1) and "left)" not in hit.get_string(1) and "stack destroyed" not in hit.get_string(1), "The log words a blow on a special character for one figure: '%s'" % line)
-            check("falls" in hit.get_string(1) or "health" in hit.get_string(1) or "still stands" in hit.get_string(1), "…and says what became of it: '%s'" % line)
+            check("slået ud" not in hit.get_string(1) and "tilbage)" not in hit.get_string(1) and "hele gruppen er ude" not in hit.get_string(1), "The log words a blow on a special character for one figure: '%s'" % line)
+            check("falder" in hit.get_string(1) or "liv" in hit.get_string(1) or "står stadig" in hit.get_string(1), "…and says what became of it: '%s'" % line)
         var mark := hurt.search(line)
         if mark != null: last[mark.get_string(1)] = int(mark.get_string(2))
         for fallen in last.keys():
@@ -456,8 +456,8 @@ func _versus_ai() -> void:
     var state: Dictionary = battle.state
     check(state.skirmish != null and int(state.width) == 13 and int(state.height) == 7 and state.control.enemy == "ai" and not state.hotseat, "The battle is a skirmish on the 13 x 7 field against the AI")
     check(battle._deploying() and battle.begin_button.visible and not battle.handover.visible, "The battle opens with deployment (no hand-over against the AI)")
-    check("deployment zone" in battle.legend.get_parsed_text() and "gold border" in battle.legend.get_parsed_text().to_lower() and battle.legend.visible, "The key says how the deployment zone is marked: '%s'" % battle.legend.get_parsed_text().get_slice("\n", 0))
-    check("gold border" in battle.status.get_parsed_text() and "gold border" in battle.inspection.get_parsed_text(), "The deployment help names the zone the same way")
+    check("stille dine grupper op" in battle.legend.get_parsed_text() and "guldkant" in battle.legend.get_parsed_text().to_lower() and battle.legend.visible, "The key says how the deployment zone is marked: '%s'" % battle.legend.get_parsed_text().get_slice("\n", 0))
+    check("guldkanten" in battle.status.get_parsed_text() and "guldkanten" in battle.inspection.get_parsed_text(), "The deployment help names the zone the same way")
     check(battle.history.any(func(line: String): return "Before the battle" in line), "The log opens with the deployment help")
     # Special characters: a token in their side's colour, lettered from the class name, on the board and in the turn bar.
     var lettered := {}
@@ -487,7 +487,7 @@ func _versus_ai() -> void:
     check(not battle._deploying(), "Finish placement starts the battle")
     check("Before the battle" not in battle.log_view.get_parsed_text() and "The battle begins" in battle.log_view.get_parsed_text(), "Once the battle starts the deployment help leaves the log")
     var ties: Dictionary = battle.state.ties
-    check(battle.side_names[ties.this_round].trim_prefix("The ") + " acts first this round" in battle.order_caption.text and battle.side_names[ties.next_round].trim_prefix("The ") + " next round" in battle.order_caption.text,
+    check(battle.side_names[ties.this_round].trim_prefix("The ") + " i denne runde" in battle.order_caption.text and battle.side_names[ties.next_round].trim_prefix("The ") + " i den næste" in battle.order_caption.text,
         "The turn-order caption says who holds ties this round and next: '%s'" % battle.order_caption.text)
     # Auras: reach is drawn from the ability list, and the inspector lists passive / aura abilities.
     var warder: Dictionary = battle.state.units.filter(func(unit): return unit.sc_class == "cruth_defender")[0]
@@ -498,7 +498,7 @@ func _versus_ai() -> void:
     battle._cell_hovered(Vector2i(warder.cell[0], warder.cell[1]), true)
     var read: String = battle.inspection.get_parsed_text()
     check(Board.aura_gives(ward.aura) in read and str(ward.name) in read and str(ward.description) in read, "The inspector lists a character's aura with the engine's numbers: '%s'" % Board.aura_gives(ward.aura))
-    check(Board.STYLE_HELP[str(warder.style)] in read and "turn order" in read, "The inspector explains the style word and tells Speed from Moves")
+    check(Board.STYLE_HELP[str(warder.style)] in read and "kommer tidligere til" in read, "The inspector explains the style word and tells Speed from Moves")
     battle._cell_hovered(Vector2i.ZERO, false)
     check("aura" in battle.legend.get_parsed_text() and Board.AURA_WORDS[areas[0].kind] in battle.legend.get_parsed_text(), "The key says what the outlined areas are: '%s'" % battle.legend.get_parsed_text())
     var open_hexes: Array = battle.board.grid_cells().filter(func(cell): return battle._unit_at(cell).is_empty() and battle._hex_distance(cell, warder.cell) <= int(ward.aura.radius))
@@ -615,7 +615,7 @@ func _versus_ai() -> void:
     check(not battle.defend.visible and not battle.retreat.visible and not battle.auto_button.visible and battle.ability_buttons().is_empty(), "Once the battle is over only the way on is left on the panel")
     check(battle._band_note.visible and battle.initiative.get_child_count() == 0, "The turn-order band is not left empty")
     for side in ["player", "enemy"]:
-        check("%s: %d of %d troops lost" % [battle.side_names[side], int(final.battle.sides[side].troops_lost), int(final.battle.sides[side].troops)] in battle._band_note.text, "…it says what the battle cost %s" % battle.side_names[side])
+        check("%s: mistede %d af %d" % [battle.side_names[side], int(final.battle.sides[side].troops_lost), int(final.battle.sides[side].troops)] in battle._band_note.text, "…it says what the battle cost %s" % battle.side_names[side])
     check(battle.turn_label.text not in battle.inspection.get_parsed_text() and "HOLDS THE FIELD" in battle.turn_label.text, "The verdict is said once on the battle screen")
     for side in ["player", "enemy"]:
         var cost: Dictionary = final.battle.sides[side]
@@ -800,7 +800,7 @@ func _hotseat() -> void:
         check(battle.state.human_turn and side == battle.state.active_side, "A human orders the active stack")
         check(("%s'S TURN" % battle.side_names[side].to_upper()) in battle.turn_label.text, "The turn line names whose turn it is: '%s'" % battle.turn_label.text)
         var refused: Dictionary = JSON.parse_string(battle.bridge.act("defend", 0, 0, other))
-        check(not refused.ok and "turn" in str(refused.get("error", "")), "An order from the wrong side is refused: '%s'" % str(refused.get("error", "")))
+        check(not refused.ok and ("turn" in str(refused.get("error", "")) or "tur" in str(refused.get("error", ""))), "An order from the wrong side is refused: '%s'" % str(refused.get("error", "")))
         var active: String = battle.state.active
         if side == "enemy" and not battle.state.reachable.is_empty():
             # Player 2 moves with a real click: the right-hand army takes orders too.
@@ -907,7 +907,7 @@ func _effects() -> void:
     check(battle.begin([{"id": "levy_spearman", "count": 30}, {"id": "woad_runner", "count": 8}, {"id": "cruth_slinger", "count": 4}, {"id": "ushari", "count": 1, "level": 1, "companion": true}],
         {"guards": [{"id": "skeleton_warrior", "count": 12}], "seed": 2}, "Thread"), "A campaign battle with Ushari starts")
     await _settled(battle)
-    check("Your army" in battle.order_caption.text or "your army" in battle.order_caption.text, "A campaign battle's caption says who holds ties too: '%s'" % battle.order_caption.text)
+    check("din flok" in battle.order_caption.text.to_lower(), "A campaign battle's caption says who holds ties too: '%s'" % battle.order_caption.text)
     battle.begin_button.pressed.emit()
     await _human(battle)
     # A campaign battle: the companion's aura puts chips on the stacks round her, each on its own hex.
@@ -1050,7 +1050,7 @@ func _use_abilities(battle: Control, wanted: Array, done: Dictionary, turns: int
                 check(not battle._obstacle_at(aim).is_empty(), "The obstacle %s raised stands on the hex clicked" % str(ability.name))
                 if open_ground: check(int(record.placed) == int(expected.place), "%s raised %d obstacles on open ground, as the data says (got %d)" % [str(ability.name), int(expected.place), int(record.placed)])
                 else: check(int(record.placed) >= 1 and int(record.placed) <= int(expected.place), "%s raised 1 to %d obstacles (got %d)" % [str(ability.name), int(expected.place), int(record.placed)])
-                check(said.filter(func(line: String): return "now stands on the field" in line).size() == int(record.placed), "The log says each obstacle raised: %s" % str(said))
+                check(said.filter(func(line: String): return "Der står nu noget i vejen" in line).size() == int(record.placed), "The log says each obstacle raised: %s" % str(said))
             if expected.clear:
                 record.cleared = battle.state.obstacles.size() == obstacles_before - 1 and battle._obstacle_at(aim).is_empty()
                 check(record.cleared, "The obstacle %s was aimed at is gone, and only that one" % str(ability.name))
@@ -1074,7 +1074,7 @@ func _use_abilities(battle: Control, wanted: Array, done: Dictionary, turns: int
                     check(battle.busy, "…and the stack takes an order afterwards (Defend)")
                     await _settled(battle)
                     record.free = battle.state.result != "ongoing" or str(battle.state.active) != str(caster.key) or int(battle.state.round) != round_before
-                    check(record.free and battle.history.slice(log_from).any(func(line: String): return str(caster.name) in line and "defend" in line.to_lower()), "…which then ends its turn: %s" % str(battle.history.slice(log_from)))
+                    check(record.free and battle.history.slice(log_from).any(func(line: String): return str(caster.name) in line and "forsvarer" in line.to_lower()), "…which then ends its turn: %s" % str(battle.history.slice(log_from)))
             done[id] = record
             break
         if acted: continue

@@ -1,5 +1,6 @@
 #include "adventure_bridge.h"
 #include <set>
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <cmath>
 #include <limits>
@@ -247,7 +248,8 @@ Json AdventureBridge::snapshot() const {
         const bool hero = defender >= 0 && !session_.side(defender).heroBeaten && session_.side(defender).hero.pos == *at;
         std::string type = rival ? (session_.pendingIsAmbush() ? "ambush" : "rival")
                          : defender >= 0 ? (hero ? "hero" : "garrison")
-                         : obj && obj->type == ObjType::OldMine ? "old_mine" : "guard";
+                         : obj && obj->type == ObjType::OldMine ? "old_mine"
+                         : session_.pendingIsAmbush() ? "ambush" : "guard";   // a hidden guard sprung on the hero
         pending = {{"cell", cell(*at)}, {"name", rival ? rival->name : obj ? obj->name : ""},
                    {"type", type},
                    {"guards", enc ? Json::parse(enc->guardsJson) : Json::array()},
@@ -322,7 +324,9 @@ Json AdventureBridge::snapshot() const {
         {"market", session_.hasMarket()},
         {"army_bonus", [&] {
             auto b = session_.armyBonus();
-            return Json{{"attack", b.attack}, {"defense", b.defense}, {"speed", b.speed}, {"readied_shot", b.readiedShot}};
+            // "spells": pass to CombatSession.start as encounter "spells" (the commander's battle spells).
+            return Json{{"attack", b.attack}, {"defense", b.defense}, {"speed", b.speed}, {"readied_shot", b.readiedShot},
+                        {"spells", b.spells}};
         }()},
         {"equipped", [&] {
             Json slots = Json::object();
@@ -528,14 +532,14 @@ Json AdventureBridge::save(const std::string& path, const Json& extra) {
     Json state = session_.saveState();
     if (state.is_null()) return {{"ok", false}, {"error", "This session cannot be saved."}};
     state["extra"] = extra;
-    std::ofstream f(path);
+    std::ofstream f(utf8Path(path));
     if (!f.is_open()) return {{"ok", false}, {"error", "Cannot write " + path}};
     f << state.dump();
     return {{"ok", true}};
 }
 
 Json AdventureBridge::load(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return {{"ok", false}, {"error", "No saved game."}};
     Json state = Json::parse(f, nullptr, false);
     if (state.is_discarded()) return {{"ok", false}, {"error", "Save file is damaged."}};

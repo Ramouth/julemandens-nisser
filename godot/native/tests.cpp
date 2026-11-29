@@ -3,15 +3,36 @@
 #include <map>
 #include <set>
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#ifndef _WIN32
 #include <sys/wait.h>
+#endif
 using Json = CombatSession::Json;
 static void check(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
+}
+// Runs a command line with stderr dropped; returns its stdout in `out` and its exit status.
+static int capture(const std::string& command, std::string& out) {
+#ifdef _WIN32
+    // cmd.exe /c strips the outer quotes of a line that starts with one: add a pair to strip.
+    FILE* pipe = _popen(("\"" + command + " 2>NUL\"").c_str(), "r");
+#else
+    FILE* pipe = popen((command + " 2>/dev/null").c_str(), "r");
+#endif
+    check(pipe, "demo_bot runs");
+    char buf[512];
+    while (fgets(buf, sizeof buf, pipe)) out += buf;
+#ifdef _WIN32
+    return _pclose(pipe);
+#else
+    const int status = pclose(pipe);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
 }
 int main(int argc, char** argv) {
     try {
@@ -157,6 +178,31 @@ int main(int argc, char** argv) {
                   && won["sides"][0]["towns"] == 2, "The last side standing is the winner");
             check(won["won"] == false && won["lost"] == false, "The story's won and lost stay out of a skirmish");
             check(!war.end_turn().at("ok"), "No turn after the war is over");
+        }
+        {   // Paths are UTF-8, as globalize_path gives them: data, map, saves and campaign in a
+            // folder with a non-ASCII name load and save (a Windows user folder like C:/Users/Søren).
+            namespace fs = std::filesystem;
+            const fs::path dir = fs::temp_directory_path() / fs::u8path("umm_bridge_nisse_æøå");
+            fs::remove_all(dir);
+            fs::create_directories(dir / "data");
+            for (const auto& entry : fs::directory_iterator(data))
+                if (entry.is_regular_file()) fs::copy_file(entry.path(), dir / "data" / entry.path().filename());
+            const std::string root = dir.u8string();
+            WorldMap field;
+            field.clear(4);
+            field.placeObject({{-2, 0}, ObjType::Town, "Home", 1});
+            check(!field.saveJson(root + "/kort.json"), "A map saves in a non-ASCII folder");
+            AdventureBridge bridge;
+            check(bridge.start(root + "/kort.json", root + "/data", "", 1).at("ok"), "An adventure starts from a non-ASCII folder");
+            check(bridge.save(root + "/gemt.json", Json::object()).at("ok"), "It saves there");
+            check(AdventureBridge().load(root + "/gemt.json").at("ok"), "And loads from there");
+            std::ofstream(fs::u8path(root + "/campaign.json")) << Json{{"chapters", {{{"id", "one"}, {"title", "Et"}, {"maps", {
+                {{"id", "1.0"}, {"title", "Kort"}, {"map", root + "/kort.json"}}}}}}}}.dump();
+            AdventureBridge camp;
+            check(camp.campaign_load(root + "/campaign.json", root + "/data").at("ok"), "A campaign loads from a non-ASCII folder");
+            check(camp.campaign_save(root + "/kampagne.save.json").at("ok")
+                  && AdventureBridge().campaign_load_save(root + "/kampagne.save.json").at("ok"), "Its save round-trips there");
+            fs::remove_all(dir);
         }
         {   // Campaign flow: load, start a map, decide, end it, advance, carry, save the campaign.
             const std::string dir = (std::filesystem::temp_directory_path() / "umm_bridge_campaign").string();
@@ -714,13 +760,8 @@ int main(int argc, char** argv) {
                  {"triggers", dir + "/hunt.triggers.json"}, {"max_level", 2}},
                 {{"id", "1.1"}, {"title", "The shrine"}, {"map", dir + "/shrine.json"}, {"triggers", dir + "/shrine.triggers.json"}}}}}}}}.dump();
             auto bot = [&](const std::string& args, std::string& out) {
-                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + dir + "/campaign.json\" " + args + " 2>/dev/null";
-                FILE* pipe = popen(cmd.c_str(), "r");
-                check(pipe, "demo_bot runs");
-                char buf[512];
-                while (fgets(buf, sizeof buf, pipe)) out += buf;
-                const int status = pclose(pipe);
-                return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + dir + "/campaign.json\" " + args + "";
+                return capture(cmd, out);
             };
             auto has = [](const std::string& out, const std::string& text) { return out.find(text) != std::string::npos; };
             std::string hasty;
@@ -762,13 +803,8 @@ int main(int argc, char** argv) {
                 {{"id", "1.2"}, {"title", "The ridge"}, {"map", dir + "/ridge.json"}, {"encounters", dir + "/ridge.encounters.json"},
                  {"triggers", dir + "/ridge.triggers.json"}}}}}}}}.dump();
             auto ridgeBot = [&](const std::string& args, std::string& out) {
-                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + dir + "/ridge_campaign.json\" " + args + " 2>/dev/null";
-                FILE* pipe = popen(cmd.c_str(), "r");
-                check(pipe, "demo_bot runs");
-                char buf[512];
-                while (fgets(buf, sizeof buf, pipe)) out += buf;
-                const int status = pclose(pipe);
-                return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + dir + "/ridge_campaign.json\" " + args + "";
+                return capture(cmd, out);
             };
             std::string spared;
             check(ridgeBot("hasty 1 --transcript", spared) == 0, "Engage fixture campaign exits 0");
@@ -780,15 +816,69 @@ int main(int argc, char** argv) {
             check(chose != std::string::npos && battle != std::string::npos && chose < battle,
                   "With 'fight' chosen the bot answers, then fights");
 
+            // Hidden grimlings on the only road (encounters "hidden": true), a "near"
+            // warning two hexes before them: the bridge never shows them until they
+            // spring, and the bot walks into them, fights, and goes on.
+            WorldMap glade;
+            glade.clear(6);
+            for (const auto& [c, t] : glade) glade.setTile(c, makeTile(c.r == 0 ? Terrain::Grass : Terrain::Wall));
+            glade.placeObject({{-5, 0}, ObjType::Town, "Home", 1, ""});
+            glade.placeObject({{0, 0}, ObjType::Guard, "Grimlinger", 0, ""});
+            glade.placeObject({{4, 0}, ObjType::QuestGiver, "Kirken", 0, ""});
+            check(!glade.saveJson(dir + "/glade.json"), "Ambush fixture map written");
+            std::ofstream(dir + "/glade.encounters.json") << R"({"objects": {"Grimlinger": {"guards": [{"id": "grey_wolf", "count": 2}],
+                "reward": {"Gold": 100}, "layout": "corridor_ambush", "hidden": true}}})";
+            std::ofstream(dir + "/glade.triggers.json") << R"({"start_companions": [],
+                "start_army": [{"id": "woad_runner", "count": 30}],
+                "triggers": [
+                {"id": "warn", "when": {"event": "near", "name": "Grimlinger", "within": 2},
+                 "do": [{"say": [["Nisse", "Det knager i skoven."]]}]},
+                {"id": "church", "when": {"event": "visit", "name": "Kirken"},
+                 "do": [{"ending": {"id": "glade", "heading": "Kirken"}}]}]})";
+            {
+                AdventureBridge bridge;
+                Json snap = bridge.start(dir + "/glade.json", data, dir + "/glade.encounters.json", 1, dir + "/glade.triggers.json");
+                check(snap.at("ok"), "Ambush fixture adventure starts");
+                auto lists = [](const Json& cells, int q, int r) {
+                    for (const auto& c : cells) if (c[0] == q && c[1] == r) return true;
+                    return false;
+                };
+                Json defended = Json::array();
+                for (const auto& d : snap["defenders"]) defended.push_back(d["cell"]);
+                check(!lists(snap["guarded"], 0, 0) && !lists(defended, 0, 0), "A hidden guard is not in guarded / defenders");
+                Json xp = Json::array();
+                for (const auto& e : snap["encounter_xp"]) xp.push_back({e[0], e[1]});
+                check(!lists(xp, 0, 0), "Nor in encounter_xp");
+                const Json way = bridge.preview(4, 0);
+                check(lists(way["path"], 0, 0) && way["path"].size() == 9, "The move preview walks straight through it");
+                snap = bridge.travel(4, 0);   // clicked far past them: the warning ends the move two hexes off
+                check(snap["encounter"].is_null() && snap["hero"] == Json::array({-2, 0}), "The near warning stops the move");
+                snap = bridge.travel(4, 0);
+                check(snap["encounter"].is_object() && snap["encounter"]["type"] == "ambush" && snap["encounter"]["name"] == "Grimlinger"
+                      && snap["encounter"]["cell"] == Json::array({0, 0}) && snap["encounter"]["layout"] == "corridor_ambush",
+                      "Stepped on, it is pending as an ambush with its own layout");
+                check(!lists(snap["guarded"], 0, 0), "Sprung, it is still not drawn as a standing guard");
+                snap = bridge.resolve_encounter(false);
+                check(snap["encounter"].is_null() && !lists(snap["guarded"], 0, 0), "Retreated from, it is hidden again");
+            }
+            auto gladeBot = [&](std::string& out) {
+                std::ofstream(dir + "/glade_campaign.json") << Json{{"chapters", {{{"id", "one"}, {"title", "One"}, {"maps", {
+                    {{"id", "1.3"}, {"title", "The glade"}, {"map", dir + "/glade.json"}, {"encounters", dir + "/glade.encounters.json"},
+                     {"triggers", dir + "/glade.triggers.json"}}}}}}}}.dump();
+                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + dir + "/glade_campaign.json\" hasty 1 --transcript";
+                return capture(cmd, out);
+            };
+            std::string ambushed;
+            check(gladeBot(ambushed) == 0, "The bot's route through the ambush finishes");
+            const auto warned = ambushed.find("SAY Nisse: Det knager i skoven."), sprung = ambushed.find("BATTLE Grimlinger -> victory");
+            check(warned != std::string::npos && sprung != std::string::npos && warned < sprung,
+                  "The bot hears the warning, then fights the grimlings when they spring");
+
             // One seed, one run: two processes play the production campaign and print
             // the same log, battle for battle (whatever its result; that is balance).
             auto realCampaign = [&](const std::string& args, std::string& out) {
-                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + data + "/campaign.json\" " + args + " 2>/dev/null";
-                FILE* pipe = popen(cmd.c_str(), "r");
-                check(pipe, "demo_bot runs");
-                char buf[512];
-                while (fgets(buf, sizeof buf, pipe)) out += buf;
-                pclose(pipe);
+                const std::string cmd = "\"" + std::string(argv[2]) + "\" \"" + data + "/..\" campaign \"" + data + "/campaign.json\" " + args + "";
+                capture(cmd, out);
             };
             for (const char* style : {"hasty 1", "thorough 1"}) {
                 std::string first, again;
@@ -1249,7 +1339,7 @@ int main(int argc, char** argv) {
                 for (const auto& u : first["units"]) check(u["hidden"] == false, "Nothing is hidden against the AI");
                 check(!first["reachable"].empty(), "The opening snapshot shows the first stack's reach, as before");
                 plain.acknowledge(reply["ticket"]);
-                check(plain.command("defend", 0, 0, 0, 0, "enemy")["error"] == "The enemy is commanded by the AI.",
+                check(plain.command("defend", 0, 0, 0, 0, "enemy")["error"] == "Fjenden styres af computeren.",
                       "Against the AI nobody orders the enemy side");
                 check(!plain.set_auto("enemy", true).at("ok") && plain.set_auto("player", true).at("ok"), "Only the human side has an auto-battle");
                 plain.set_auto("player", false);
@@ -1259,7 +1349,7 @@ int main(int argc, char** argv) {
                     if (state["active_side"] == "enemy" && state["mad_turn"] == false) {
                         check(state["player_turn"] == false && state["human_turn"] == false && state["ai_turn"] == true,
                               "An AI side's turn is the caller's to play with \"ai\"");
-                        check(plain.command("defend")["error"] == "It is the enemy's turn.", "Orders on the enemy's turn are refused as before");
+                        check(plain.command("defend")["error"] == "Det er fjendens tur.", "Orders on the enemy's turn are refused as before");
                         refusedOnEnemyTurn = true;
                     } else aiOnPlayerTurn = true;
                     reply = plain.command("ai");   // accepted on anyone's turn (the client's own auto-battle), deployment included
@@ -1297,7 +1387,7 @@ int main(int argc, char** argv) {
                     return zone;
                 }();
                 const Json enemySpot = freeIn(opening, enemyZone, opening);
-                check(hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1], "enemy")["error"] == "It is the player's deployment.",
+                check(hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1], "enemy")["error"] == "Det er spillerens opstilling.",
                       "The enemy side cannot deploy during the player's deployment");
                 check(!hot.command("place_unit", enemySpot[0], enemySpot[1], e0[0], e0[1]).at("ok"),
                       "The deploying side cannot move the other side's stacks");
@@ -1316,9 +1406,9 @@ int main(int argc, char** argv) {
                 check(unitByKey(reply["state"], "e0")["hidden"] == false && reply["state"]["reachable"].empty()
                       && reply["state"]["previews"].empty(), "The deploying side sees its own stacks, and still no forecasts");
                 hot.acknowledge(reply["ticket"]);
-                check(hot.command("place_unit", p0[0], p0[1], playerSpot[0], playerSpot[1], "player")["error"] == "It is the enemy's deployment.",
+                check(hot.command("place_unit", p0[0], p0[1], playerSpot[0], playerSpot[1], "player")["error"] == "Det er fjendens opstilling.",
                       "The player side cannot deploy during the enemy's deployment");
-                check(hot.command("place_barricade", 3, 0)["error"] == "Only the player side builds fieldworks.",
+                check(hot.command("place_barricade", 3, 0)["error"] == "Kun spillerens side bygger forhindringer.",
                       "Fieldworks are the player side's");
                 check(!hot.command("place_unit", playerSpot[0], playerSpot[1], e0[0], e0[1], "enemy").at("ok"),
                       "The enemy side deploys only in its own zone");
@@ -1353,11 +1443,11 @@ int main(int argc, char** argv) {
                         continue;
                     }
                     check(state["human_turn"] == true && state["ai_turn"] == false, "A human side's turn waits for its human");
-                    check(hot.command("defend", 0, 0, 0, 0, other)["error"] == "It is the " + side + "'s turn.",
+                    check(hot.command("defend", 0, 0, 0, 0, other)["error"] == std::string("Det er ") + (side == "player" ? "spillerens" : "fjendens") + " tur.",
                           "An order from the side whose turn it is not is refused");
                     check(!hot.use_ability("shove", 0, 0, other).at("ok") && !hot.command_route("move", Json::array({{0, 0}}), 0, 0, other).at("ok"),
                           "So are its abilities and routes");
-                    check(hot.command("ai")["error"] == "It is the " + side + "'s turn, and auto-battle is off for that side.",
+                    check(hot.command("ai")["error"] == std::string("Det er ") + (side == "player" ? "spillerens" : "fjendens") + " tur, og autokamp er slået fra for den side.",
                           "\"ai\" does not play a human's turn unasked");
                     ++refusals[who];
                     Json usable = nullptr;
@@ -1634,6 +1724,156 @@ int main(int argc, char** argv) {
                 check(shields >= battles, "Through the bridge, the AI uses Far Shield in skirmish battles (about once a battle or more)");
             }
             fs::remove_all(dir);
+        }
+
+        {   // The commander's battle spell: an item grants it, the snapshot passes it on, the battle casts it once.
+            const std::filesystem::path dir = std::filesystem::temp_directory_path() / "umm_bridge_spells";
+            std::filesystem::create_directories(dir);
+            for (const auto& entry : std::filesystem::directory_iterator(data))
+                if (entry.is_regular_file())
+                    std::filesystem::copy_file(entry.path(), dir / entry.path().filename(), std::filesystem::copy_options::overwrite_existing);
+            Json spells = Json::parse(std::ifstream(data + "/spells.json"));
+            spells["spells"].push_back({{"id", "fx_stars"}, {"name", "Stjerneskud"}, {"targeting", "all_enemies"}, {"usesPerBattle", 1},
+                                        {"description", "Stjerner over alle fjender."}, {"effects", {{{"type", "damage"}, {"amount", 10}}}}});
+            std::ofstream(dir / "spells.json") << spells.dump();
+            Json items = Json::parse(std::ifstream(data + "/items.json"));
+            items["items"].push_back({{"id", "fx_wand"}, {"name", "Tryllestaven"}, {"slot", "weapon"}, {"grantsSpells", {"fx_stars"}}});
+            std::ofstream(dir / "items.json") << items.dump();
+            const std::string spellData = dir.string();
+
+            AdventureBridge carrier;
+            check(carrier.start(production + ".json", spellData, "", 1).at("ok"), "The spell fixture's adventure starts");
+            check(carrier.snapshot()["army_bonus"]["spells"] == Json::array(), "No wand: army_bonus.spells is empty");
+            const Json carried = carrier.add_item("fx_wand");
+            check(carried["army_bonus"]["spells"] == Json::array({"fx_stars"}), "Carrying the wand puts its spell in army_bonus.spells");
+            const std::string savePath = (dir / "wand.save.json").string();
+            check(carrier.save(savePath, Json::object()).at("ok"), "The wand carrier saves");
+            AdventureBridge reloaded;
+            check(reloaded.start(production + ".json", spellData, "", 1).at("ok"), "A second session starts");
+            check(reloaded.load(savePath)["army_bonus"]["spells"] == Json::array({"fx_stars"}), "The wand's spell survives a save");
+
+            const Json nisser = {{{"id", "levy_spearman"}, {"count", 30}}};
+            Json band = {{"guards", {{{"id", "grey_wolf"}, {"count", 6}}, {{"id", "grey_wolf"}, {"count", 5}}}}, {"seed", 9}};
+            CombatSession bare;
+            auto reply = bare.start(spellData, nisser, band);
+            check(reply.at("ok") && reply["state"]["spells"] == Json::array(), "Without the wand the snapshot lists no spells");
+            bare.acknowledge(reply["ticket"]);
+            check(!bare.cast_spell("fx_stars").at("ok"), "Without the wand there is nothing to cast");
+
+            band["spells"] = carried["army_bonus"]["spells"];
+            CombatSession fight;
+            reply = fight.start(spellData, nisser, band);
+            check(reply.at("ok") && reply["state"]["spells"].size() == 1, "The encounter's spells are the player side's");
+            check(!fight.cast_spell("fx_stars").at("ok"), "A cast waits for the animation like any order");
+            // Play the enemy's opening turns, if it has them, until a player stack is up.
+            for (int n = 0; n < 20 && reply["state"]["player_turn"] == false && reply["state"]["result"] == "ongoing"; ++n) {
+                check(reply["state"]["spells"][0]["usable"] == false && reply["state"]["spells"][0]["reason"] == "Det er fjendens tur.",
+                      "On the enemy's turn the spell says why it cannot be cast");
+                fight.acknowledge(reply["ticket"]);
+                check(fight.cast_spell("fx_stars")["error"] == "Det er fjendens tur.", "No cast on the enemy's turn");
+                reply = fight.command("ai");
+            }
+            check(reply["state"]["result"] == "ongoing" && reply["state"]["player_turn"] == true, "A player stack is up");
+            const Json before = reply["state"];
+            const Json listed = before["spells"][0];
+            check(listed["id"] == "fx_stars" && listed["name"] == "Stjerneskud" && listed["side"] == "player" && listed["damage"] == 10
+                  && listed["uses"] == 1 && listed["uses_left"] == 1 && listed["usable"] == true && listed["reason"] == ""
+                  && listed["targeting"] == "all_enemies", "The snapshot offers the spell on the player's turn");
+            std::map<std::string, Json> was;
+            int living = 0;
+            for (const auto& u : before["units"]) { was[u["key"]] = u; living += u["player"] == false && u["count"].get<int>() > 0; }
+            check(static_cast<int>(listed["targets"].size()) == living && living >= 1, "Its targets are the living enemy stacks");
+            fight.acknowledge(reply["ticket"]);
+            reply = fight.cast_spell("fx_stars");
+            check(reply.at("ok"), "The cast is accepted");
+            const Json cast = reply["events"][0];
+            check(cast["type"] == "spell" && cast["spell"] == "fx_stars" && cast["spell_name"] == "Stjerneskud" && cast["side"] == "player"
+                  && cast["unit"] == "" && static_cast<int>(cast["hits"].size()) == living, "The first event is the spell, with a hit per enemy stack");
+            int damageEvents = 0;
+            for (const auto& event : reply["events"])
+                if (event["type"] == "damage") { ++damageEvents; check(event["spell"] == "fx_stars", "The damage it did names the spell"); }
+            check(damageEvents == living, "One damage event per stack hit follows");
+            for (const auto& hit : cast["hits"]) {
+                const Json& old = was.at(hit["unit"]);
+                Json now;
+                for (const auto& u : reply["state"]["units"]) if (u["key"] == hit["unit"]) now = u;
+                check(hit["damage"] == 10 && old["hp"].get<int>() - now["hp"].get<int>() == std::min(10, old["hp"].get<int>()),
+                      "Every enemy stack lost ten hit points");
+                check(hit["kills"] == old["count"].get<int>() - now["count"].get<int>() && hit["remaining"] == now["count"]
+                      && hit["cell"] == old["cell"] && hit["died"] == (now["count"] == 0), "A hit says what it did to its stack");
+            }
+            for (const auto& u : reply["state"]["units"])
+                if (u["player"] == true) check(u["hp"] == was.at(u["key"])["hp"], "The caster's side is untouched");
+            check(reply["state"]["active"] == before["active"] && reply["state"]["player_turn"] == true,
+                  "The cast does not spend the stack's turn");
+            const Json spent = reply["state"]["spells"][0];
+            check(spent["uses_left"] == 0 && spent["usable"] == false && spent["reason"] == "Stjerneskud er brugt i denne kamp.",
+                  "Once cast, it is spent for the battle and says so");
+            fight.acknowledge(reply["ticket"]);
+            check(!fight.cast_spell("fx_stars").at("ok"), "A second cast is refused");
+            check(fight.command("defend").at("ok"), "The stack still takes its turn after the cast");
+
+            // Auto-battle casts it for the player, once.
+            CombatSession autoFight;
+            reply = autoFight.start(spellData, nisser, band);
+            int casts = 0;
+            for (int turn = 0; turn < 400 && reply["state"]["result"] == "ongoing"; ++turn) {
+                autoFight.acknowledge(reply["ticket"]);
+                reply = autoFight.command("ai");
+                for (const auto& event : reply["events"]) casts += event["type"] == "spell";
+            }
+            check(casts == 1, "Auto-battle casts the commander's spell exactly once");
+
+            // Stjerneskud itself (data/spells.json): no limit on casts, five rounds between them.
+            Json starBand = band;
+            starBand["spells"] = {"stjerneskud"};
+            starBand["control"] = {{"enemy", "human"}};   // hotseat: both sides only defend, so the battle lasts
+            CombatSession cool;
+            reply = cool.start(spellData, nisser, starBand);
+            for (int n = 0; n < 2; ++n) {   // the player side deploys, then the enemy side
+                cool.acknowledge(reply["ticket"]);
+                reply = cool.command("deploy_done");
+            }
+            for (int n = 0; n < 20 && reply["state"]["player_turn"] == false && reply["state"]["result"] == "ongoing"; ++n) {
+                cool.acknowledge(reply["ticket"]);
+                reply = cool.command("defend");
+            }
+            check(reply["state"]["result"] == "ongoing" && reply["state"]["player_turn"] == true, "Stjerneskud: a player stack is up");
+            const Json ready = reply["state"]["spells"][0];
+            check(ready["id"] == "stjerneskud" && ready["uses"] == 0 && ready["uses_left"] == -1 && ready["cooldown"] == 5
+                  && ready["cooldown_left"] == 0 && ready["usable"] == true && ready["reason"] == "",
+                  "Stjerneskud is offered with no limit on uses (uses_left -1) and a five-round cooldown, ready at the start");
+            const int castRound = reply["state"]["round"];
+            cool.acknowledge(reply["ticket"]);
+            reply = cool.cast_spell("stjerneskud");
+            check(reply.at("ok") && reply["events"][0]["type"] == "spell" && reply["events"][0]["cooldown"] == 5,
+                  "The spell event carries the cooldown");
+            const Json waiting = reply["state"]["spells"][0];
+            check(waiting["cooldown_left"] == 5 && waiting["uses_left"] == -1 && waiting["usable"] == false
+                  && waiting["reason"] == "Stjerneskud er klar igen om 5 runder.", "After a cast it says how many rounds it waits");
+            int seenRound = castRound, laterRounds = 0;
+            for (int n = 0; n < 400 && reply["state"]["result"] == "ongoing" && seenRound < castRound + 5; ++n) {
+                cool.acknowledge(reply["ticket"]);
+                reply = cool.command("defend");
+                const Json& st = reply["state"];
+                if (st["result"] != "ongoing" || st["player_turn"] != true || st["round"].get<int>() == seenRound) continue;
+                seenRound = st["round"];
+                ++laterRounds;
+                const int left = castRound + 5 - seenRound;
+                const Json spell = st["spells"][0];
+                if (left > 0)
+                    check(spell["cooldown_left"] == left && spell["usable"] == false
+                          && spell["reason"] == "Stjerneskud er klar igen om " + std::to_string(left) + (left == 1 ? " runde." : " runder."),
+                          "Each round the countdown drops by one, in Danish");
+                else
+                    check(spell["cooldown_left"] == 0 && spell["usable"] == true && spell["reason"] == "",
+                          "Five rounds after the cast Stjerneskud is ready again");
+            }
+            check(laterRounds == 5, "The cooldown battle reaches the round Stjerneskud is ready again");
+            Json wrong = band;
+            wrong["spells"] = {"no_such_spell"};
+            check(!CombatSession().start(spellData, nisser, wrong).at("ok"), "An unknown spell id refuses the battle");
+            std::filesystem::remove_all(dir);
         }
 
         CombatSession invalid;

@@ -23,21 +23,21 @@ func _ready() -> void:
 
 func show_quests(quests: Array, lore: Array = [], progress: Dictionary = {}) -> void:
     for child in _list.get_children(): child.queue_free()
-    _list.add_child(_label("QUEST LOG   ·   Q to close", 12, Color("ad854a")))
+    _list.add_child(_label("OPGAVER   ·   tryk Q for at lukke", 12, Color("ad854a")))
     var ordered := quests.duplicate()
     ordered.sort_custom(func(a, b): return a.main and not b.main)
     if ordered.is_empty():
-        _list.add_child(_label("No quests yet.", 14, Color("c8b08a")))
+        _list.add_child(_label("Du har ingen opgaver endnu.", 14, Color("c8b08a")))
     for quest in ordered:
-        var kind := "MAIN QUEST" if quest.main else "OPTIONAL"
-        var title := "%s   ·   %s%s" % [quest.title, kind, "   ·   DONE" if quest.done else ""]
+        var kind := "HOVEDOPGAVE" if quest.main else "EKSTRA"
+        var title := "%s   ·   %s%s" % [quest.title, kind, "   ·   KLARET" if quest.done else ""]
         _list.add_child(_label(title, 16, Color("7c7060") if quest.done else Color("f0c870")))
         _list.add_child(_label(str(quest.text), 14, Color("7c7060") if quest.done else Color("e8d8b8")))
         if progress.has(str(quest.id)):
             _list.add_child(_label(str(progress[ str(quest.id) ]), 13, Color("b99a67") if not quest.done else Color("7c7060")))
     if not lore.is_empty():
         # What the expedition has learned: the mythos, one entry per discovery.
-        _list.add_child(_label("LORE   ·   what you have learned", 12, Color("ad854a")))
+        _list.add_child(_label("DAGBOG   ·   det, du har fundet ud af", 12, Color("ad854a")))
         for entry in lore:
             _list.add_child(_label(str(entry.title), 15, Color("b9a6e0")))
             _list.add_child(_label(str(entry.text), 13, Color("d8cce8")))

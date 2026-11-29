@@ -14,7 +14,9 @@ unavoidable (the red banner at the bridge, the guards on the east road) the land
 pinched so the road runs through that one cell; chapter1_story.py's check proves it.
 
 Writes version-1 maps (WorldMap::saveJson format) to DIR/ch1_*.json. The story
-(triggers, encounters, campaign.json) comes from scripts/chapter1_story.py.
+(triggers, encounters) comes from scripts/chapter1_story.py. This script also runs
+scripts/gen_chapter_jul.py's writer (the map of "Julemandens nisser"), so one command,
+and verify.sh's drift stage, regenerates every generated map.
 
 Coordinates: axial (q, r), flat-top hexes. Screen row Y = r + q/2. Shapes are
 drawn in (q, Y); X = 0.866 q makes them round on screen.
@@ -672,6 +674,8 @@ def main():
         qs = [t["q"] for t in m["tiles"]]
         print(f"Wrote {path.name}: {len(m['tiles'])} tiles ({walk_n} walkable), "
               f"{len(m['objects'])} objects, {max(qs) - min(qs) + 1} columns wide")
+    import gen_chapter_jul                  # "Julemandens nisser": its one map, into the same DIR
+    gen_chapter_jul.write(args.out)
 
 
 if __name__ == "__main__":

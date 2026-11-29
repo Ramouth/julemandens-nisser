@@ -5,6 +5,14 @@ extends Control
 signal finished(result: Dictionary)
 
 const SceneStills = preload("res://scripts/scene_stills.gd")
+const SnowNight = preload("res://scripts/snow_night.gd")
+## On a snow map (desert.gd sets `winter`) the scenes "home" and "road" are the
+## Christmas ones: Nissehytten beside its tree, and a snowy path between the
+## trees. `star_lit`: the tree's star shines (the ending; dark before it).
+const WINTER_SCENES := {"home": SnowNight.HOME, "road": SnowNight.ROAD}
+var winter := false
+var star_lit := false
+var _winter_night: Control
 ## Scene ids this file knows how to draw; any other id gets a neutral backdrop.
 const NIGHT_SCENES := ["home", "horse", "blood", "road", "road_alone", "road_together"]
 const PASSAGE_SCENES := ["passage", "alone", "together", "tunnel"]
@@ -27,12 +35,23 @@ var _commander: Control
 var _next_line: Button
 ## Frame mode: the line above the picture, and the last frame's button.
 var heading := ""
-var close_label := "Continue"
+var close_label := "Videre"
 var _continue: Button
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     mouse_filter = Control.MOUSE_FILTER_STOP
+    if winter:
+        _winter_night = SnowNight.new()
+        _winter_night.name = "WinterNight"
+        _winter_night.focus = 0.57          # the band shows the hut, the whole tree and its star
+        _winter_night.star_lit = star_lit
+        _winter_night.visible = false
+        _winter_night.clip_contents = true
+        add_child(_winter_night)
+        _winter_night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        _winter_night.anchor_bottom = 464.0 / 720.0   # the picture band, as the other scenes use it
+        _winter_night.offset_bottom = 0.0
     var margin := MarginContainer.new()
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     margin.add_theme_constant_override("margin_left", 100)
@@ -89,14 +108,14 @@ func _ready() -> void:
             face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
             face.texture = Art.texture("hero.portrait")
             _commander.add_child(face)
-            var caption := _label("YOU  ·  HOUSE VAREN", 16, Color("a9ccb7"))
+            var caption := _label("DIG  ·  ALMA", 16, Color("a9ccb7"))
             _commander.add_child(caption)
             portraits.add_child(_commander)
             _speaker = _label("", 18, Color("a9ccb7"))
             column.add_child(_speaker)
             column.move_child(_speaker, _words.get_index())
             _next_line = Button.new()
-            _next_line.text = "Continue"
+            _next_line.text = "Videre"
             _next_line.custom_minimum_size.y = 44
             _next_line.pressed.connect(_advance_conversation)
             _buttons.add_child(_next_line)
@@ -112,11 +131,11 @@ func _ready() -> void:
             button.visible = _next_line == null
             # An option whose story condition does not hold yet: shown, not takeable.
             button.disabled = bool(option.get("locked", false))
-            if button.disabled: button.tooltip_text = "Not open to you yet."
+            if button.disabled: button.tooltip_text = "Det kan du ikke vælge endnu."
             button.pressed.connect(select.bind(str(option.id)))
             _buttons.add_child(button)
     else:
-        _heading.text = heading if not heading.is_empty() else "THE OLD PASSAGE  ·  THAT NIGHT"
+        _heading.text = heading if not heading.is_empty() else "JULENAT"
         # A frame may be a spoken line (desert.gd joins lines to their scene): who speaks.
         _speaker = _label("", 18, Color("a9ccb7"))
         column.add_child(_speaker)
@@ -127,7 +146,7 @@ func _ready() -> void:
         # the same Space / Enter a second time on release.
         button.focus_mode = Control.FOCUS_NONE
         button.name = "Continue"
-        button.text = "Continue"
+        button.text = "Videre"
         button.custom_minimum_size.y = 44
         button.pressed.connect(advance)
         _buttons.add_child(button)
@@ -262,7 +281,7 @@ func advance() -> void:
     var speaker := str(frames[frame].get("speaker", ""))
     _speaker.text = speaker.to_upper()
     _words.text = "“%s”" % frames[frame].get("text", "") if not speaker.is_empty() else str(frames[frame].get("text", ""))
-    _continue.text = close_label if frame == frames.size() - 1 else "Continue"
+    _continue.text = close_label if frame == frames.size() - 1 else "Videre"
     _words.modulate.a = 0.0
     if _fade != null: _fade.kill()
     _fade = create_tween()
@@ -295,6 +314,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, size), Color("070b13"))
+    var wintry := winter and WINTER_SCENES.has(_scene)
+    if _winter_night != null:
+        _winter_night.visible = wintry
+        if wintry: _winter_night.scene = WINTER_SCENES[_scene]
+    if wintry: return
     draw_set_transform(Vector2.ZERO, 0.0, size / Vector2(1280, 720))
     var still := SceneStills.texture(_scene)
     if still != null:

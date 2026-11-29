@@ -40,9 +40,7 @@ func _run() -> void:
     game.skip_intro = true
     root.add_child(game)
     await process_frame
-    _button(game._menu_layer, "New expedition").pressed.emit()
-    await process_frame
-    _key(KEY_ESCAPE)   # skip the new-expedition cutscene
+    _button(game._menu_layer, "Nyt spil").pressed.emit()   # straight to the first map: no cutscene in between
     await _until(func(): return game.adventure != null)
     var scene: Node2D = game.adventure
     check(scene != null, "The fixture map starts")

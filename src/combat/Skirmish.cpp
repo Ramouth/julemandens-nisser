@@ -1,6 +1,7 @@
 #include "Skirmish.h"
 #include "core/ResourceManager.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <map>
 #include <random>

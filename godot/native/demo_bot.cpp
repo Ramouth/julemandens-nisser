@@ -17,7 +17,14 @@
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
+#ifdef _WIN32
+#include <io.h>   // the transcript's dup/dup2/fdopen, under their MSVC names
+#define dup _dup
+#define dup2 _dup2
+#define fdopen _fdopen
+#else
 #include <unistd.h>
+#endif
 
 using Stack = AdventureSession::Stack;
 

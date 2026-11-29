@@ -6,12 +6,14 @@ extends Control
 signal finished(result: Dictionary)
 
 const RESOURCES := ["Gold", "Wood", "Stone", "Obsidian", "Crystal"]
+## What the player reads for the engine's resource ids.
+const RESOURCE_NAMES := {"Gold": "guld", "Wood": "træ", "Stone": "sten", "Obsidian": "kul", "Crystal": "iskrystaller"}
 const CARD := Vector2(170, 360)
 
 var host: Node        # desert.gd: provides state, unit_defs, recruit()
 var cell := Vector2i.ZERO
 var view_art := "screen.town_khemret"   # Art id (or data file); dwellings pass their map sprite
-var eyebrow_text := "TOWN"
+var eyebrow_text := "BY"
 var can_build := true   # dwellings on the map only recruit
 var tab := "recruit"
 var _tabs: Dictionary = {}       # name -> Button
@@ -41,7 +43,7 @@ func _ready() -> void:
     if can_build and not str(town.get("title", "")).is_empty(): eyebrow_text = str(town.title).to_upper()   # e.g. "SEAT OF HOUSE VAREN"
     if can_build and not str(town.get("art", "")).is_empty(): view_art = str(town.art)
     _panel(Rect2(24, 18, 1232, 96))
-    var title := _label(str(town.get("name", "Town")).to_upper(), 30, Color("f3dfb0"))
+    var title := _label(str(town.get("name", "By")).to_upper(), 30, Color("f3dfb0"))
     title.position = Vector2(46, 26)
     add_child(title)
     var eyebrow := _label(eyebrow_text, 12, Color("ad854a"))
@@ -68,7 +70,7 @@ func _ready() -> void:
     art.position = Vector2(36, 140)
     art.size = Vector2(276, 420)
     add_child(art)
-    var growth := _label("Recruits gather every 7th day.\nMines and towns pay income each dawn.", 13, Color("c8b08a"))
+    var growth := _label("Hver 7. dag kommer der nye,\ndu kan tage med.", 13, Color("c8b08a"))
     growth.position = Vector2(48, 572)
     growth.size = Vector2(252, 80)
     growth.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -85,7 +87,7 @@ func _ready() -> void:
     for name in (["hall", "recruit", "build", "market"] if _is_home else (["recruit", "build", "market"] if can_build else ["recruit"])):
         var button := Button.new()
         button.name = name.capitalize()
-        button.text = {"hall": "Great Hall   H", "recruit": "Recruit   R", "build": "Build   B", "market": "Market   M"}[name]
+        button.text = {"hall": "Storstuen   H", "recruit": "Hent hjælp   R", "build": "Byg   B", "market": "Marked   M"}[name]
         button.toggle_mode = true
         button.custom_minimum_size = Vector2(130, 30)
         button.pressed.connect(show_tab.bind(name))
@@ -112,7 +114,7 @@ func _ready() -> void:
     add_child(_message)
 
     _panel(Rect2(24, 662, 1232, 120))
-    _army_heading = _label("YOUR ARMY", 13, Color("ad854a"))
+    _army_heading = _label("DIN FLOK", 13, Color("ad854a"))
     _army_heading.name = "ArmyHeading"
     _army_heading.position = Vector2(46, 672)
     add_child(_army_heading)
@@ -122,7 +124,7 @@ func _ready() -> void:
     add_child(_army)
     var leave := Button.new()
     leave.name = "Leave"
-    leave.text = "Leave town   Esc"
+    leave.text = "Tilbage til kortet   Esc"
     leave.position = Vector2(1036, 712)
     leave.size = Vector2(200, 46)
     leave.pressed.connect(func(): finished.emit({}))
@@ -412,14 +414,14 @@ func _card(unit: Dictionary) -> Control:
     sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
     box.add_child(sprite)
-    box.add_child(_wrapped("%s  ·  T%d" % [unit.name, unit.tier], 14, Color("f3dfb0")))
-    var ranged := "  ·  %d shots" % unit.shots if int(unit.shots) > 0 else ""
-    box.add_child(_wrapped("ATK %d  DEF %d  HP %d\nDMG %d–%d  SPD %d%s" % [unit.attack, unit.defense, unit.hitPoints,
+    box.add_child(_wrapped("%s  ·  trin %d" % [unit.name, unit.tier], 14, Color("f3dfb0")))
+    var ranged := "  ·  %d skud" % unit.shots if int(unit.shots) > 0 else ""
+    box.add_child(_wrapped("Angreb %d  Forsvar %d  Liv %d\nSkade %d–%d  Fart %d%s" % [unit.attack, unit.defense, unit.hitPoints,
         unit.minDamage, unit.maxDamage, unit.speed, ranged], 12, Color("c8b08a")))
     var costs: Array[String] = []
     for r in RESOURCES:
-        if int(unit.cost.get(r, 0)) > 0: costs.append("%d %s" % [unit.cost[r], r])
-    box.add_child(_wrapped("Cost: " + ", ".join(costs), 12, Color("e8d8b8")))
+        if int(unit.cost.get(r, 0)) > 0: costs.append("%d %s" % [unit.cost[r], RESOURCE_NAMES[r]])
+    box.add_child(_wrapped("Pris: " + ", ".join(costs), 12, Color("e8d8b8")))
     var available := _wrapped("", 12, Color("9fc79a"))
     available.name = "Available"
     box.add_child(available)
@@ -431,13 +433,13 @@ func _card(unit: Dictionary) -> Control:
     row.add_child(amount)
     _amounts[unit.id] = amount
     var max_button := Button.new()
-    max_button.text = "Max"
+    max_button.text = "Flest"
     max_button.pressed.connect(func(): amount.value = amount.max_value)
     row.add_child(max_button)
     box.add_child(row)
     var hire := Button.new()
     hire.name = "Recruit"
-    hire.text = "Recruit"
+    hire.text = "Tag med"
     hire.pressed.connect(func(): recruit(unit.id, int(amount.value)))
     box.add_child(hire)
     if _town().get("locked", []).has(unit.id):   # its dwelling is not built yet
@@ -448,19 +450,19 @@ func _card(unit: Dictionary) -> Control:
         var dwelling := ""
         for def in _building_defs():
             if str(def.get("unlocks", "")) == str(unit.id): dwelling = _building_name(def)
-        hire.text = "Build the %s" % dwelling if not dwelling.is_empty() else "Locked"
+        hire.text = "Byg %s" % dwelling if not dwelling.is_empty() else "Låst"
     return card
 
 ## Recruits through the native session; returns true on success.
 func recruit(unit_id: String, count: int) -> bool:
     if count <= 0:
-        _message.text = "Choose how many to recruit."
+        _message.text = "Vælg, hvor mange du vil have med."
         return false
     var reply: Dictionary = host.recruit(cell, unit_id, count)
     if not reply.get("ok", false):
-        _message.text = str(reply.get("error", "Could not recruit."))
+        _message.text = str(reply.get("error", "Det kunne ikke lade sig gøre."))
         return false
-    _message.text = "%d %s join the expedition." % [count, host.unit_defs[unit_id].name]
+    _message.text = "%d %s går med i din flok." % [count, host.unit_defs[unit_id].name]
     refresh()
     return true
 
@@ -468,7 +470,7 @@ func refresh() -> void:
     var state: Dictionary = host.state
     if _is_home: _refresh_home()
     var parts: Array[String] = []
-    for r in RESOURCES: parts.append("%s %d" % [r, state.treasury[r]])
+    for r in RESOURCES: parts.append("%s %d" % [str(RESOURCE_NAMES[r]).capitalize(), state.treasury[r]])
     _treasury.text = "    ".join(parts)
     var pool: Dictionary = _town().get("pool", {})
     for id in _amounts:
@@ -480,9 +482,9 @@ func refresh() -> void:
             if price > 0: afford = mini(afford, int(state.treasury[r]) / price)
         var card: Control = _cards.get_node(NodePath(id))
         if _town().get("locked", []).has(id):
-            card.find_child("Available", true, false).text = "Not recruitable here yet"
+            card.find_child("Available", true, false).text = "Kan ikke hentes her endnu"
             continue
-        card.find_child("Available", true, false).text = "Available %d · can afford %d" % [have, afford]
+        card.find_child("Available", true, false).text = "Der er %d · du har råd til %d" % [have, afford]
         _amounts[id].max_value = afford
         _amounts[id].value = mini(int(_amounts[id].value), afford)
     if _buildings != null:
@@ -514,8 +516,8 @@ func refresh() -> void:
     # The column's limit (the engine's max_stacks): a sixth kind of soldier has no room.
     var stacks: int = state.get("army", []).size()
     var most := int(state.get("max_stacks", 5))
-    _army_heading.text = "YOUR ARMY   ·   STACKS %d/%d%s" % [stacks, most,
-        "   ·   FULL: only troops you already lead can be recruited" if stacks >= most else ""]
+    _army_heading.text = "DIN FLOK   ·   GRUPPER %d/%d%s" % [stacks, most,
+        "   ·   FULDT: du kan kun hente flere af dem, du allerede har med" if stacks >= most else ""]
     for stack in state.get("army", []):
         var slot := VBoxContainer.new()
         slot.custom_minimum_size = Vector2(120, 0)

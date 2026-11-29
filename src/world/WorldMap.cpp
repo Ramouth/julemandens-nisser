@@ -1,5 +1,6 @@
 #include "WorldMap.h"
 #include <nlohmann/json.hpp>
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <iostream>
 #include <algorithm>
@@ -249,7 +250,7 @@ std::optional<std::string> WorldMap::saveJson(const std::string& path) const {
             j["skirmish"] = {{"sides", std::move(sides)}};
         }
 
-        std::ofstream f(path);
+        std::ofstream f(utf8Path(path));
         if (!f.is_open())
             return "Cannot open file for writing: " + path;
 
@@ -263,7 +264,7 @@ std::optional<std::string> WorldMap::saveJson(const std::string& path) const {
 
 std::optional<std::string> WorldMap::loadJson(const std::string& path) {
     try {
-        std::ifstream f(path);
+        std::ifstream f(utf8Path(path));
         if (!f.is_open())
             return "Cannot open file for reading: " + path;
 

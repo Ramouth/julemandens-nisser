@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <functional>
@@ -23,6 +24,11 @@
 inline int g_passed = 0;
 inline int g_failed = 0;
 inline std::string g_currentSuite;
+
+// A scratch file in the system's temp folder (/tmp on Linux and macOS, %TEMP% on Windows).
+inline std::string scratchPath(const std::string& name) {
+    return (std::filesystem::temp_directory_path() / name).string();
+}
 
 #define CHECK(expr) \
     do { \

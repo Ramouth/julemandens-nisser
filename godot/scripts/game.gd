@@ -99,24 +99,10 @@ func open_skirmish() -> Control:
 func skirmish_screen() -> Control:
     return _skirmish_layer.get_node_or_null("Skirmish") if is_instance_valid(_skirmish_layer) else null
 
+## A new game goes straight to the first map: the opening intro has told the
+## story so far, and the map's own first lines carry it on.
 func _start_new_expedition() -> void:
-    var layer := CanvasLayer.new()
-    layer.layer = 10
-    add_child(layer)
-    var cutscene: Control = Intro.new()
-    cutscene.slides = [
-        {"image": "slide.09_fold", "lines": [
-            "Sheep are dying in the folds at night, killed by dogs gone wrong.",
-            "They foam at the mouth, and they no longer run from people."]},
-        {"image": "slide.11_brothers", "lines": [
-            "Your father sends his sons to hunt them down: Aldren, the heir, and you.",
-            "At first light you ride out to the herdsman's fold."]}
-    ]
-    cutscene.show_title = false
-    layer.add_child(cutscene)
-    cutscene.finished.connect(func():
-        layer.queue_free()
-        new_campaign())
+    new_campaign()
 
 ## Loads the campaign from its first map and starts that map.
 func new_campaign() -> bool:
@@ -127,7 +113,7 @@ func new_campaign() -> bool:
     if resolved.is_empty(): return _campaign_failed(campaign_error)
     var reply: Dictionary = JSON.parse_string(bridge.campaign_load(resolved, ProjectSettings.globalize_path("res://content/data")))
     if not reply.get("ok", false):
-        return _campaign_failed("The campaign could not be loaded: %s" % str(reply.get("error", "unknown error")))
+        return _campaign_failed("Spillet kunne ikke starte: %s" % str(reply.get("error", "ukendt fejl")))
     _start_map(false, true)
     return true
 
@@ -138,9 +124,9 @@ func continue_campaign() -> bool:
     if bridge == null: return false
     var reply: Dictionary = JSON.parse_string(bridge.campaign_load_save(ProjectSettings.globalize_path(campaign_save_path())))
     if not reply.get("ok", false):
-        return _campaign_failed("The saved campaign could not be loaded: %s" % str(reply.get("error", "unknown error")))
+        return _campaign_failed("Det gemte spil kunne ikke hentes: %s" % str(reply.get("error", "ukendt fejl")))
     if reply.campaign.get("finished", false):
-        return _campaign_failed("That campaign is already complete. Start a new expedition.")
+        return _campaign_failed("Det gemte spil er allerede klaret. Start et nyt spil.")
     _read_campaign_source()
     _start_map(true)
     return true
@@ -192,7 +178,7 @@ func _start_map(resume: bool, announce_quest := false) -> void:
     var current: Dictionary = JSON.parse_string(bridge.campaign_current())
     var map: Dictionary = current.get("campaign", {}).get("map", {}) if current.get("campaign", {}).get("map") is Dictionary else {}
     if map.is_empty():
-        _campaign_failed("The campaign has no map to start.")
+        _campaign_failed("Spillet har ikke noget kort at starte på.")
         return
     adventure = Adventure.instantiate()
     adventure.screens = screens
@@ -209,7 +195,7 @@ func _start_map(resume: bool, announce_quest := false) -> void:
     if announce_quest and adventure.adventure != null:
         var quests: Array = adventure.state.get("quests", [])
         if not quests.is_empty():
-            adventure.notice.text = "Quest log updated: %s. Press Q to view." % str(quests[0].get("title", "a new task"))
+            adventure.notice.text = "Ny opgave: %s. Tryk Q for at se den." % str(quests[0].get("title", "en ny opgave"))
 
 func _leave_map() -> void:
     screens.clear()
@@ -221,7 +207,7 @@ func _leave_map() -> void:
 
 func _new_bridge() -> RefCounted:
     if not ClassDB.class_exists("UmmAdventure"):
-        _campaign_failed("Native adventure rules are missing. Rebuild with ./scripts/run_godot.sh.")
+        _campaign_failed("Spillets regler mangler. Byg spillet igen med ./scripts/run_godot.sh.")
         return null
     campaign_error = ""
     return ClassDB.instantiate("UmmAdventure")
@@ -238,11 +224,11 @@ func _campaign_failed(message: String) -> bool:
 ## lives in content/data while the maps are staged to content/maps.
 func _resolve_campaign(path: String) -> String:
     if not FileAccess.file_exists(path):
-        campaign_error = "The campaign file %s is missing. Run ./scripts/run_godot.sh to stage data/campaign.json." % path
+        campaign_error = "Filen %s mangler. Kør ./scripts/run_godot.sh, så bliver data/campaign.json lagt på plads." % path
         return ""
     var source: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
     if not source is Dictionary:
-        campaign_error = "The campaign file %s is not valid JSON." % path
+        campaign_error = "Filen %s er ikke gyldig JSON." % path
         return ""
     _campaign_source = source.duplicate(true)
     var base := path.get_base_dir()
@@ -259,7 +245,7 @@ func _resolve_campaign(path: String) -> String:
     var resolved := save_dir.path_join("campaign.resolved.json")
     var out := FileAccess.open(resolved, FileAccess.WRITE)
     if out == null:
-        campaign_error = "Cannot write %s." % resolved
+        campaign_error = "Kan ikke skrive %s." % resolved
         return ""
     out.store_string(JSON.stringify(source, "  "))
     out.close()

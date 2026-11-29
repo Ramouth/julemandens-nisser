@@ -19,7 +19,7 @@ func check(condition: bool, message: String) -> void:
 func _idle(battle: Control) -> void:
     while battle.busy or (battle.state.result == "ongoing" and (battle._deploying() or not battle.state.player_turn)):
         if not battle.busy and battle._deploying():
-            check(battle.begin_button.visible and "Finish placement" in battle.begin_button.text, "Every battle opens with deployment and a Finish placement button")
+            check(battle.begin_button.visible and "Færdig" in battle.begin_button.text, "Every battle opens with deployment and a Finish placement button")
             battle.begin_button.pressed.emit()
         await process_frame
 
@@ -79,21 +79,21 @@ func _run() -> void:
     if capture: await _capture("combat")
     # Clarity UI: turn order, inspector, hover forecast.
     check(battle.initiative.get_child_count() >= 4, "Turn-order bar shows every stack")
-    check(battle.inspection.get_parsed_text().contains("ACTING NOW"), "Inspector describes the active stack")
+    check(battle.inspection.get_parsed_text().contains("HAR TUR NU"), "Inspector describes the active stack")
     var target: Array = battle.state.attackable[0]
     battle._cell_hovered(Vector2i(target[0], target[1]), true)
-    check(battle.board.hover_kind == "attack" and "slain" in battle.board.hover_label, "Hovering a target shows the damage forecast on the board")
-    check("damage, kills" in battle.status.get_parsed_text(), "Status bar spells out damage and kills")
+    check(battle.board.hover_kind == "attack" and " ud" in battle.board.hover_label, "Hovering a target shows the damage forecast on the board")
+    check("skade, slår" in battle.status.get_parsed_text(), "Status bar spells out damage and kills")
     if capture: await _capture("combat_hover_attack")
     var enemy_far: Dictionary = {}
     for unit in battle.state.units:
         if not unit.player and not (unit.cell in battle.state.attackable): enemy_far = unit
     if not enemy_far.is_empty() and not battle.state.units[0].ranged:
         battle._cell_hovered(Vector2i(enemy_far.cell[0], enemy_far.cell[1]), true)
-        check("out of reach" in battle.status.get_parsed_text(), "Unreachable melee target is explained")
+        check("langt væk" in battle.status.get_parsed_text(), "Unreachable melee target is explained")
     var walk: Array = battle.state.reachable[0]
     battle._cell_hovered(Vector2i(walk[0], walk[1]), true)
-    check(battle.board.hover_kind == "move" and "ends" in battle.status.get_parsed_text(), "Movement hover explains that moving ends the turn")
+    check(battle.board.hover_kind == "move" and "turen slut" in battle.status.get_parsed_text(), "Movement hover explains that moving ends the turn")
     battle._cell_right_clicked(Vector2i(battle.state.units[3].cell[0], battle.state.units[3].cell[1]))
     battle._cell_hovered(Vector2i.ZERO, false)
     check(battle.inspection.get_parsed_text().contains(battle.state.units[3].name), "Right-click pins a stack in the inspector")
@@ -101,10 +101,10 @@ func _run() -> void:
     check(battle.busy, "Actual battlefield click starts an attack animation")
     check(not battle.issue("defend"), "Rapid follow-up command is blocked during animation")
     await _idle(battle)
-    check(battle.history.any(func(line: String): return "damage" in line), "Native damage events reach the combat log")
+    check(battle.history.any(func(line: String): return "skade" in line), "Native damage events reach the combat log")
     var defender_key: String = battle.state.active
     battle.defend.mouse_entered.emit()
-    check("Defend" in battle.status.get_parsed_text() and "→" in battle.status.get_parsed_text(), "Hovering Defend explains the stance in numbers")
+    check("Forsvar" in battle.status.get_parsed_text() and "→" in battle.status.get_parsed_text(), "Hovering Defend explains the stance in numbers")
     if capture: await _capture("combat_defend_hover")
     battle.defend.mouse_exited.emit()
     battle.defend.pressed.emit()
@@ -116,7 +116,7 @@ func _run() -> void:
     if battle.state.active != defender_key:
         check(still_defending and "D+" in battle.board.chip_texts(defender_key), "A defending stack carries the defence chip on the board")
         battle._cell_hovered(Vector2i(battle.units[defender_key].cell[0], battle.units[defender_key].cell[1]), true)
-        check("DEFENDING: +25% defence" in battle.inspection.get_parsed_text(), "Pointing at it says the chip is the Defend stance")
+        check("FORSVARER SIG: +25% forsvar" in battle.inspection.get_parsed_text(), "Pointing at it says the chip is the Defend stance")
         battle._cell_hovered(Vector2i.ZERO, false)
     var destination: Array = battle.state.reachable[0]
     var moving_key: String = battle.state.active
@@ -136,8 +136,8 @@ func _run() -> void:
         for stack in battle.state.survivors: remaining += int(stack.count)
         if remaining < 20 and turn >= 1: break
     check(remaining < 20, "Enemy melee inflicts real expedition casualties")
-    check(battle.history.any(func(line: String): return "retaliation" in line), "Retaliation events are presented")
-    check(battle.history.any(func(line: String): return "Round 2" in line), "Round changes are logged")
+    check(battle.history.any(func(line: String): return "slår igen" in line), "Retaliation events are presented")
+    check(battle.history.any(func(line: String): return "Runde 2" in line), "Round changes are logged")
     if capture: await _capture("combat_log")
     # Retreat through the real confirmation dialog; preserve casualties exactly.
     var survivors: Array = battle.state.survivors.duplicate(true)
@@ -228,7 +228,7 @@ func _run() -> void:
         for option in walk_target.options:
             if option.pinned: pinning.append(option.from)
         check(battle.board.pin_spots == pinning, "Every side that would pin the target is marked")
-        check("attack" in battle.status.get_parsed_text() and "damage, kills" in battle.status.get_parsed_text(), "Forecast is shown for the chosen side")
+        check("ngrib" in battle.status.get_parsed_text() and "skade, slår" in battle.status.get_parsed_text(), "Forecast is shown for the chosen side")
         if capture: await _capture("combat_hover_strike")
         var mover: String = battle.state.active
         var hp_before := 0
@@ -282,7 +282,7 @@ func _run() -> void:
         battle._pointer_moved(centre + (battle.board.cell_point(pin_option.from) - centre).normalized() * 20.0)
         check(battle.board.pin_spots.has(pin_option.from), "The pinning side is marked")
         check(not battle.board.pin_ally.is_empty(), "The pincer line reaches the ally on the far side")
-        check(battle.board.hover_label.begins_with("PINNED"), "The forecast box says PINNED")
+        check(battle.board.hover_label.begins_with("KLEMT"), "The forecast box says PINNED")
         if capture: await _capture("combat_pin")
     battle.retreat.pressed.emit()
     battle.confirm_retreat.confirmed.emit()
@@ -308,7 +308,7 @@ func _run() -> void:
     check(not volley_cell.is_empty(), "Moving toward the brigands is marked as drawing fire")
     if not volley_cell.is_empty():
         battle._cell_hovered(Vector2i(volley_cell[0], volley_cell[1]), true)
-        check("close in" in battle.status.get_parsed_text(), "The move forecast names the volley and its damage")
+        check("kommer nærmere" in battle.status.get_parsed_text(), "The move forecast names the volley and its damage")
         check(not battle.board.reaction_lines.is_empty(), "Lines run from each reacting shooter")
         if capture: await _capture("combat_reaction")
         var hp_before := 0
@@ -316,7 +316,7 @@ func _run() -> void:
             if unit.player: hp_before = int(unit.hp)
         battle._cell_clicked(Vector2i(volley_cell[0], volley_cell[1]))
         await _idle(battle)
-        check(battle.history.any(func(line: String): return "fires at the approaching" in line), "The log records the reaction shot")
+        check(battle.history.any(func(line: String): return "skyder på den fremstormende" in line), "The log records the reaction shot")
         var hp_after := hp_before
         for unit in battle.state.units:
             if unit.player: hp_after = int(unit.hp)
@@ -362,12 +362,12 @@ func _run() -> void:
         var target_key: String = blocked_preview.key
         battle._cell_hovered(Vector2i(blocked_preview.cell[0], blocked_preview.cell[1]), true)
         check(battle.board.shot_line.size() == 2 and battle.board.shot_blocked, "The line of fire is drawn as blocked")
-        check("BLOCKED SHOT" in battle.status.get_parsed_text(), "The status line explains the blocked shot")
-        check("blocked" in battle.board.hover_label, "The forecast box marks the shot as blocked")
+        check("SPÆRRET SKUD" in battle.status.get_parsed_text(), "The status line explains the blocked shot")
+        check("spærret" in battle.board.hover_label, "The forecast box marks the shot as blocked")
         if capture: await _capture("combat_blocked_shot")
         if not clear_preview.is_empty():
             battle._cell_hovered(Vector2i(clear_preview.cell[0], clear_preview.cell[1]), true)
-            check(not battle.board.shot_blocked and "clear line of sight" in battle.status.get_parsed_text(), "A clear shot says so")
+            check(not battle.board.shot_blocked and "frit skud" in battle.status.get_parsed_text(), "A clear shot says so")
         var hp_before := 0
         for unit in battle.state.units:
             if unit.key == target_key: hp_before = int(unit.hp)
@@ -379,7 +379,7 @@ func _run() -> void:
             if unit.key == target_key: hp_after = int(unit.hp)
         var dealt := hp_before - hp_after
         check(dealt >= int(blocked_preview.damage_min) and dealt <= int(blocked_preview.damage_max), "The blocked shot deals what the forecast said (%d in %d–%d)" % [dealt, int(blocked_preview.damage_min), int(blocked_preview.damage_max)])
-        check(battle.history.any(func(line: String): return "blocked shot" in line), "The log records the blocked shot")
+        check(battle.history.any(func(line: String): return "skuddet er spærret" in line), "The log records the blocked shot")
     battle.retreat.pressed.emit()
     battle.confirm_retreat.confirmed.emit()
     battle.confirm_retreat.hide()
@@ -417,7 +417,7 @@ func _run() -> void:
     var route: Array = battle._route_to(dest)
     check(route.has(waypoint) and route.size() <= int(knight.move), "The route runs through the waypoint within the move range")
     battle._cell_hovered(Vector2i(dest[0], dest[1]), true)
-    check(battle.board.move_path == route and "route" in battle.status.get_parsed_text(), "Hovering shows the routed walk")
+    check(battle.board.move_path == route and "rute" in battle.status.get_parsed_text(), "Hovering shows the routed walk")
     if capture: await _capture("combat_route")
     battle._cell_clicked(Vector2i(dest[0], dest[1]))
     await _idle(battle)
@@ -483,7 +483,7 @@ func _run() -> void:
         battle._cell_hovered(Vector2i(aim[0], aim[1]), true)
         check(battle.board.shot_line.size() == 2, "Hovering a shot draws the line of fire")
         var said: String = battle.status.get_parsed_text()
-        check("line of sight" in said or "BLOCKED SHOT" in said, "The forecast says whether the shot is clear")
+        check("frit skud" in said or "SPÆRRET SKUD" in said, "The forecast says whether the shot is clear")
         if capture: await _capture("combat_line_of_sight")
     else:
         check(false, "An archer gets a shot during the companion fixture")

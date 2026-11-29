@@ -27,7 +27,7 @@ func _run() -> void:
     var count := 0
     for stack in scene._encounters_for(scene.data.objects[castle]): count += int(stack.count)
     check(count == 53, "Castle inspection includes the actual lord and garrison")
-    check(scene.map_view.anchors[castle].get_node("GuardCount").text == "53 guards", "Castle badge uses live defenders")
+    check(scene.map_view.anchors[castle].get_node("GuardCount").text == "53 fjender", "Castle badge uses live defenders")
     var saved: Dictionary = JSON.parse_string(scene.adventure.save_game(SAVE, "{}"))
     check(saved.ok, "Fixture begins from the production save format")
     var fixture: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))

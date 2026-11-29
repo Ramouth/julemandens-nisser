@@ -37,8 +37,8 @@ func _run() -> void:
     var guards := {"guards": [{"id": "grey_wolf", "count": 12}], "reward": "", "tactics": 2, "seed": 5}
     check(view.begin(army, guards, "Tactics test"), "The battle starts")
     while view.busy: await process_frame
-    check(view.state.deploying and view.begin_button.visible and "Finish placement" in view.begin_button.text, "Every battle opens with deployment")
-    check("DEPLOYMENT" in view.status.text, "The status line explains deployment")
+    check(view.state.deploying and view.begin_button.visible and "Færdig" in view.begin_button.text, "Every battle opens with deployment")
+    check("STIL DIG OP" in view.status.text, "The status line explains deployment")
     check(not view._marshal_panel.visible, "The Marshal picker waits until placement is finished")
     click_button(view.begin_button)
     while view.busy: await process_frame
@@ -52,7 +52,7 @@ func _run() -> void:
     check("green hexes" in view._marshal_help.text, "The picker explains when to move")
     check(view.auto_button.disabled, "Auto-battle cannot silently skip Marshal orders")
     check("MARSHAL" in view.inspection.text and "green hexes" in view.inspection.text, "The panel explains both opening selection and later movement")
-    check("speed" in view.order_caption.text and "ties" in view.order_caption.text, "Initiative rules are visible")
+    check("speed" in view.order_caption.text and "lige" in view.order_caption.text, "Initiative rules are visible")
     var initial_history: int = view.history.size()
     var initial_active: String = view.state.active
     view.auto_battle = true
@@ -135,7 +135,7 @@ func _ambush() -> void:
     while view.busy: await process_frame
     check(view.state.get("layout", "") == "corridor_ambush" and int(view.state.get("width", 0)) == 13 and int(view.state.get("height", 0)) == 9, "The battle uses the 13 x 9 corridor layout")
     check(view.state.deploying and view.state.get("unit_placement", false), "The ambush opens with deployment")
-    check(view.state.get("enemy_first", false) and "ENEMY MOVES FIRST" in view.turn_label.text, "The player is told the enemy acts first")
+    check(view.state.get("enemy_first", false) and "FJENDEN STARTER" in view.turn_label.text, "The player is told the enemy acts first")
     var trees: Array = view.state.get("obstacles", []).filter(func(piece): return piece.kind == "tree")
     check(trees.size() > 20, "The lane is walled with trees")
     # The whole 13 x 9 board fits its panel.
@@ -160,7 +160,7 @@ func _ambush() -> void:
         if view._unit_at(cell).is_empty() and view._obstacle_at(cell).is_empty(): spot = cell
     check(not spot.is_empty(), "The zone has a free hex")
     view._cell_hovered(Vector2i(spot[0], spot[1]), true)
-    check("Stand" in view.status.text and view.board.hover_kind == "move", "Hovering a free zone hex says the stack will stand there")
+    check("Stil" in view.status.text and view.board.hover_kind == "move", "Hovering a free zone hex says the stack will stand there")
     click_cell(view, spot)
     while view.busy: await process_frame
     check(view.units[runner.key].cell == spot, "place_unit moves the stack inside the zone")
@@ -189,13 +189,13 @@ func _ambush() -> void:
     if not tree_cell.is_empty():
         var before := int(view._obstacle_at(tree_cell).hp)
         view._cell_hovered(Vector2i(tree_cell[0], tree_cell[1]), true)
-        check(view.board.hover_kind == "attack" and "the tree" in view.status.text, "Hovering a tree forecasts the damage")
+        check(view.board.hover_kind == "attack" and "træet" in view.status.text, "Hovering a tree forecasts the damage")
         click_cell(view, tree_cell)
         await process_frame
         check(view.busy, "Clicking the tree orders the attack")
         while view.busy: await process_frame
         var after: int = int(view._obstacle_at(tree_cell).get("hp", 0))
         check(after < before, "The tree loses hit points (%d -> %d)" % [before, after])
-        check(view.history.any(func(line): return "the tree" in line), "The log records the blow on the tree")
+        check(view.history.any(func(line): return "træet" in line), "The log records the blow on the tree")
     view.queue_free()
     await process_frame

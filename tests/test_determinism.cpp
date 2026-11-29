@@ -28,7 +28,7 @@ AdventureSession fieldSession(uint32_t seed) {
     WorldMap map;
     map.clear(6);
     map.placeObject({{-4, 0}, ObjType::Town, "Home", 1});
-    const std::string path = "/tmp/raids_test_determinism_map.json";
+    const std::string path = scratchPath("raids_test_determinism_map.json");
     CHECK(!map.saveJson(path));
     AdventureSession s;
     CHECK(!s.start(path, "data", "", seed));

@@ -1,6 +1,8 @@
 #include "AdventureSession.h"
+#include "core/Random.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <iostream>
 #include <queue>
@@ -54,7 +56,7 @@ std::string describe(const ResourcePool& pool) {
     for (int i = 0; i < RESOURCE_COUNT; ++i) {
         if (pool.amounts[i] <= 0) continue;
         if (!out.empty()) out += ", ";
-        out += "+" + std::to_string(pool.amounts[i]) + " " + std::string(resourceName(static_cast<Resource>(i)));
+        out += "+" + std::to_string(pool.amounts[i]) + " " + std::string(resourceLabel(static_cast<Resource>(i)));
     }
     return out;
 }
@@ -209,7 +211,7 @@ std::optional<std::string> AdventureSession::startMap(WorldMap map, const std::s
     // One old mine hides the passage; the others alternate loot / collapse.
     if (!oldMines.empty()) {
         std::mt19937 rng(seed);
-        size_t pick = std::uniform_int_distribution<size_t>(0, oldMines.size() - 1)(rng);
+        size_t pick = UniformInt<size_t>(0, oldMines.size() - 1)(rng);
         if (!m_scenario.surveySite().empty()) {
             auto it = std::find_if(oldMines.begin(), oldMines.end(), [&](const HexCoord& c) {
                 return m_map.objectAt(c)->name == m_scenario.surveySite();
@@ -343,11 +345,12 @@ CampaignState AdventureSession::carryOut() const {
 
 // Format: { "defaults": { "guard": E, "old_mine": E }, "objects": { "<name>": E } }
 // E = { "guards": [{"id","count"}...], "reward": {"Gold": 500, ..., "items": ["id", ...]}, "item": "id",
-//       "layout": "corridor_ambush" (combat_layouts.json id; default "field") }
+//       "layout": "corridor_ambush" (combat_layouts.json id; default "field"),
+//       "hidden": true (guards only: an ambush nobody sees coming, hiddenGuardAt) }
 std::optional<std::string> AdventureSession::loadEncounters(const std::string& path) {
     using json = nlohmann::json;
     try {
-        std::ifstream f(path);
+        std::ifstream f(utf8Path(path));
         if (!f.is_open()) return "Cannot open encounters: " + path;
         json root = json::parse(f);
         auto parse = [](const json& e) {
@@ -361,6 +364,7 @@ std::optional<std::string> AdventureSession::loadEncounters(const std::string& p
             out.item = e.value("item", "");
             for (const auto& id : reward.value("items", json::array())) out.items.push_back(id.get<std::string>());
             out.layout = e.value("layout", std::string("field"));
+            out.hidden = e.value("hidden", false);
             return out;
         };
         const json defaults = root.value("defaults", json::object());
@@ -371,6 +375,7 @@ std::optional<std::string> AdventureSession::loadEncounters(const std::string& p
             const char* typeKey = obj->type == ObjType::OldMine ? "old_mine" : "guard";
             if (objects.contains(obj->name))  enc = parse(objects.at(obj->name));
             else if (defaults.contains(typeKey)) enc = parse(defaults.at(typeKey));
+            if (enc.hidden && obj->type != ObjType::Guard) return "Encounters: '" + obj->name + "': only a guard may be \"hidden\"";
         }
         // "pickups": { "<name>": { "reward": {...}, "item": "id", "xp": 500 } }
         const json pickups = root.value("pickups", json::object());
@@ -434,11 +439,18 @@ std::vector<AdventureSession::Step> AdventureSession::travel(const HexCoord& to)
     if (m_won || m_lost || m_scenario.blocksAdventure()) return steps;
     if (m_versus && (winner() >= 0 || cur().heroBeaten)) return steps;   // the war is over, or no hero to ride
     m_pending.reset();
+    m_pendingAmbush = false;
     m_pendingZone = false;
     if (m_pendingChest) claimChest(true);  // walked away from the choice: take the gold
     auto path = route(to);
     int  n    = affordableSteps(path);
     for (int i = 0; i < n; ++i) {
+        if (hiddenGuardAt(path[i])) {   // out of the trees: they fall on the hero as it steps in
+            fireNear(path[i]);          // a warning that only this step reaches comes first
+            m_pending       = path[i];
+            m_pendingAmbush = true;
+            break;
+        }
         if (isEncounter(path[i])) {   // attack from the neighbouring hex
             const bool sideFight = enemyHeroAt(path[i]) >= 0 || (m_versus && hostileGarrison(path[i]));
             if (sideFight && cur().hero.armySize() == 0) break;   // no troops: no attack on another side
@@ -458,6 +470,7 @@ std::vector<AdventureSession::Step> AdventureSession::travel(const HexCoord& to)
         for (const auto& c : sortedCells(cur().explored))
             if (!before.count(c)) step.revealed.push_back(c);
         m_scenario.fire(*this, "enter_q", {{"q", path[i].q}});
+        const bool warned = fireNear(path[i]);
         fireSightings(step.revealed);
         if (!step.capture.empty()) {
             m_scenario.fire(*this, "capture", {{"name", step.capture}});
@@ -476,6 +489,7 @@ std::vector<AdventureSession::Step> AdventureSession::travel(const HexCoord& to)
             m_pendingZone = *guard != to;
             break;
         }
+        if (warned) break;   // a warning was given: the player decides whether to walk on
     }
     if (m_pending)                    // a fight is about to start: last words first
         if (const MapObjectDef* obj = m_map.objectAt(*m_pending))
@@ -567,18 +581,19 @@ std::string AdventureSession::collect(const HexCoord& cell, bool gold) {
     std::string text = obj ? obj->name + ": " : std::string();
     if (p.chest && !gold) {
         grantXp(p.xp);
-        text += "+" + std::to_string(p.xp) + " experience";
+        text += "+" + std::to_string(p.xp) + " erfaring";
     } else {
         give(p.reward);
         text += describe(p.reward);
         if (!p.chest && p.xp > 0) {                  // a tome: read, and remembered
             grantXp(p.xp);
-            text += (describe(p.reward).empty() ? "" : ", ") + std::string("+") + std::to_string(p.xp) + " experience";
+            text += (describe(p.reward).empty() ? "" : ", ") + std::string("+") + std::to_string(p.xp) + " erfaring";
         }
     }
     if (!p.item.empty()) {
         addItem(p.item);
-        text += (text.back() == ' ' ? "" : ", ") + std::string("found ") + p.item;
+        const WondrousItem* found = m_resources->item(p.item);   // the player reads its name, not its id
+        text += (text.back() == ' ' ? "" : ", ") + std::string("fandt ") + (found ? found->name : p.item);
     }
     return text;
 }
@@ -684,7 +699,7 @@ std::string AdventureSession::enter(const HexCoord& cell) {
 std::optional<HexCoord> AdventureSession::guardZoneAt(const HexCoord& c) const {
     for (int d = 0; d < 6; ++d) {
         HexCoord nb = c.neighbor(d);
-        if (!m_encounters.count(nb)) continue;
+        if (!m_encounters.count(nb) || hiddenGuardAt(nb)) continue;
         if (const MapObjectDef* obj = m_map.objectAt(nb); obj && obj->type == ObjType::Guard) return nb;
     }
     return std::nullopt;
@@ -719,8 +734,14 @@ const std::vector<AdventureSession::Stack>* AdventureSession::hostileGarrison(co
     return hostile ? garrison(c) : nullptr;
 }
 
+bool AdventureSession::hiddenGuardAt(const HexCoord& c) const {
+    auto it = m_encounters.find(c);
+    return it != m_encounters.end() && it->second.hidden;
+}
+
 bool AdventureSession::isEncounter(const HexCoord& c) const {
-    if (m_encounters.count(c) > 0 || rivalAt(c) != nullptr || hostileGarrison(c)) return true;
+    if (auto it = m_encounters.find(c); it != m_encounters.end() && !it->second.hidden) return true;
+    if (rivalAt(c) != nullptr || hostileGarrison(c)) return true;
     const int foe = enemyHeroAt(c);
     return foe >= 0 && m_sides[foe].hero.armySize() > 0;   // a hero with no troops is no fight
 }
@@ -964,7 +985,7 @@ std::vector<AdventureSession::Stack> AdventureSession::startingArmy(const std::s
 void AdventureSession::fireSightings(const std::vector<HexCoord>& revealed) {
     for (const auto& c : revealed) {
         const MapObjectDef* obj = m_map.objectAt(c);
-        if (!obj) continue;
+        if (!obj || hiddenGuardAt(c)) continue;   // an ambush is not seen coming
         m_scenario.fire(*this, "see", {{"name", obj->name}});
         std::string type = obj->type == ObjType::OldMine ? "old_mine"
                          : obj->type == ObjType::QuestGiver ? "quest_giver"
@@ -972,6 +993,16 @@ void AdventureSession::fireSightings(const std::vector<HexCoord>& revealed) {
                          : obj->type == ObjType::Obelisk ? "obelisk" : "other";
         m_scenario.fire(*this, "see_type", {{"type", type}});
     }
+}
+
+bool AdventureSession::fireNear(const HexCoord& at) {
+    std::vector<std::string> waiting;
+    for (const auto& id : m_scenario.nearStops())
+        if (m_scenario.firedOn(id) < 0) waiting.push_back(id);
+    for (const auto& name : m_scenario.nearNames())
+        for (const auto& obj : m_map.objects())
+            if (obj.name == name) m_scenario.fire(*this, "near", {{"name", name}, {"distance", at.distanceTo(obj.pos)}});
+    return std::any_of(waiting.begin(), waiting.end(), [&](const std::string& id) { return m_scenario.firedOn(id) >= 0; });
 }
 
 void AdventureSession::revealArea(const HexCoord& center, int radius) {
@@ -1056,7 +1087,7 @@ std::optional<std::string> AdventureSession::acceptOffer(const std::string& id) 
     const MapObjectDef* here = m_map.objectAt(cur().hero.pos);
     if (!here || here->name != offer->at) return "You must be at " + offer->at + ".";
     ResourcePool& treasury = coffers();
-    if (!treasury.canAfford(offer->cost)) return "You cannot afford it.";
+    if (!treasury.canAfford(offer->cost)) return "Det har du ikke råd til.";
     if (!offer->item.empty() && !hasItem(offer->item)) return "You do not carry what is asked for.";
     treasury -= offer->cost;
     if (!offer->item.empty()) releaseItem(offer->item, "");   // a regalia piece paid away is lost to the hero
@@ -1144,7 +1175,7 @@ std::string AdventureSession::turnDay() {
     m_active = 0;
     std::string event = m_turns.lastEvent();
     if (event.empty() && dayOfWeek() == 7)
-        event = "Recruits gather in the towns for the coming week.";
+        event = "Nye hjælpere er klar i byerne til den nye uge.";
     return event;
 }
 
@@ -1183,7 +1214,7 @@ std::string AdventureSession::endDay() {
     std::string event = m_turns.lastEvent();
     // TurnManager ticks weekly growth on day 7, 14, 21 …
     if (event.empty() && dayOfWeek() == 7)
-        event = "Recruits gather in the towns for the coming week.";
+        event = "Nye hjælpere er klar i byerne til den nye uge.";
     if (const std::string note = tendBitten(); !note.empty())
         event = event.empty() ? note : event + " " + note;
     m_scenario.fire(*this, "night", {{"day", day()}});
@@ -1237,26 +1268,26 @@ const std::vector<AdventureSession::Stack>* AdventureSession::garrison(const Hex
 
 std::optional<std::string> AdventureSession::transfer(const HexCoord& site, const std::string& unitId,
                                                       int count, bool toGarrison) {
-    if (owner(site) != cur().faction) return "You can only garrison mines and towns you hold.";
-    if (cur().heroBeaten)               return "Your hero has fallen.";
-    if (cur().hero.pos != site)             return "Your hero must be there to move troops.";
-    if (count <= 0)                     return "Choose how many to move.";
+    if (owner(site) != cur().faction) return "Du kan kun sætte vagter i miner og byer, du selv holder.";
+    if (cur().heroBeaten)               return "Din helt er faldet.";
+    if (cur().hero.pos != site)             return "Din helt skal være der for at flytte tropper.";
+    if (count <= 0)                     return "Vælg, hvor mange der skal flyttes.";
     auto& held = m_garrisons[site];
     auto inGarrison = std::find_if(held.begin(), held.end(), [&](const Stack& s) { return s.id == unitId; });
     if (toGarrison) {
         ArmySlot* slot = cur().hero.findStack(unitId);
-        if (!slot || slot->count < count) return "Your army does not have that many.";
-        if (cur().hero.armySize() == 1 && slot->count == count) return "The hero cannot travel without an army.";
-        if (inGarrison == held.end() && (int)held.size() >= 5) return "The garrison has no free slot.";
+        if (!slot || slot->count < count) return "Din hær har ikke så mange.";
+        if (cur().hero.armySize() == 1 && slot->count == count) return "Helten kan ikke rejse uden en hær.";
+        if (inGarrison == held.end() && (int)held.size() >= 5) return "Garnisonen har ingen ledig plads.";
         slot->count -= count;
         if (slot->count == 0) { *slot = ArmySlot{}; cur().bitten.erase(unitId); }
         if (inGarrison == held.end()) held.push_back({unitId, count});
         else inGarrison->count += count;
     } else {
-        if (inGarrison == held.end() || inGarrison->count < count) return "The garrison does not have that many.";
+        if (inGarrison == held.end() || inGarrison->count < count) return "Garnisonen har ikke så mange.";
         const UnitType* u = m_resources->unit(unitId);
-        if (!u) return "Unknown unit.";
-        if (!cur().hero.findStack(unitId) && cur().hero.armyFull()) return "Your army has no free slot.";
+        if (!u) return "Ukendt enhed.";
+        if (!cur().hero.findStack(unitId) && cur().hero.armyFull()) return "Din hær har ingen ledig plads.";
         cur().hero.addUnit(u, count);
         inGarrison->count -= count;
         if (inGarrison->count == 0) held.erase(inGarrison);
@@ -1401,6 +1432,17 @@ AdventureSession::ArmyBonus AdventureSession::armyBonus() const {
                 else if (e.stat == "defense") out.defense += e.amount;
                 else if (e.stat == "speed")   out.speed   += e.amount;
             }
+    out.spells = battleSpells();
+    return out;
+}
+
+std::vector<std::string> AdventureSession::battleSpells() const {
+    std::vector<std::string> out;
+    for (const auto& id : cur().items)
+        if (const WondrousItem* item = m_resources->item(id))
+            for (const auto& spell : item->grantsSpells)
+                if (std::find(out.begin(), out.end(), spell) == out.end()) out.push_back(spell);
+    std::sort(out.begin(), out.end());
     return out;
 }
 
@@ -1452,8 +1494,8 @@ std::optional<std::string> AdventureSession::unequip(const std::string& slot) {
 std::string AdventureSession::buildBlocker(const HexCoord& c, const std::string& id) const {
     const TownState* t = town(c);
     const MapObjectDef* obj = m_map.objectAt(c);
-    if (!t || !obj || obj->type != ObjType::Town) return "There is no town here.";
-    if (owner(c) != cur().faction) return "This town does not answer to you.";
+    if (!t || !obj || obj->type != ObjType::Town) return "Her er ingen by.";
+    if (owner(c) != cur().faction) return "Den by hører ikke til dig.";
     const BuildingDef* b = m_resources->building(id);
     if (!b || b->faction != townRoster(c)) return "Unknown building.";
     if (t->buildings.count(id)) return "Already built.";
@@ -1466,7 +1508,7 @@ std::string AdventureSession::buildBlocker(const HexCoord& c, const std::string&
         const BuildingDef* today = m_resources->building(t->lastBuilt);
         return "Tomorrow: " + (today ? today->name : std::string("a building")) + " went up here today.";
     }
-    if (!treasury().canAfford(b->cost)) return "You cannot afford it.";
+    if (!treasury().canAfford(b->cost)) return "Det har du ikke råd til.";
     return "";
 }
 
@@ -1536,23 +1578,23 @@ const TownState* AdventureSession::town(const HexCoord& c) const {
 
 std::optional<std::string> AdventureSession::recruit(const HexCoord& at, const std::string& unitId, int count) {
     auto it = m_towns.find(at);
-    if (it == m_towns.end())            return "There is no town here.";
-    if (owner(at) != cur().faction)     return "This town does not answer to you.";
-    if (cur().heroBeaten)               return "Your hero has fallen.";
-    if (cur().hero.pos != at)               return "Your hero must be in the town to recruit.";
+    if (it == m_towns.end())            return "Her er ingen by.";
+    if (owner(at) != cur().faction)     return "Den by hører ikke til dig.";
+    if (cur().heroBeaten)               return "Din helt er faldet.";
+    if (cur().hero.pos != at)               return "Din helt skal være i byen for at hverve.";
     const UnitType* u = m_resources->unit(unitId);
-    if (!u || count <= 0)               return "Unknown unit.";
+    if (!u || count <= 0)               return "Ukendt enhed.";
     if (!canRecruitHere(at, unitId)) {
         const BuildingDef* d = m_resources->dwellingFor(unitId);
-        return "Build the " + (d ? d->name : std::string("dwelling")) + " to recruit them.";
+        return "Byg " + (d ? d->name : std::string("deres bolig")) + " for at hverve dem.";
     }
     int& available = it->second.recruitPool[unitId];
-    if (count > available)              return "Not enough recruits available this week.";
+    if (count > available)              return "Der er ikke så mange at hverve i denne uge.";
     ResourcePool cost;
     for (int i = 0; i < RESOURCE_COUNT; ++i) cost.amounts[i] = u->cost.amounts[i] * count;
     ResourcePool& treasury = coffers();
-    if (!treasury.canAfford(cost))      return "You cannot afford that many.";
-    if (!cur().hero.findStack(unitId) && cur().hero.armyFull()) return "Your army has no free slot.";
+    if (!treasury.canAfford(cost))      return "Du har ikke råd til så mange.";
+    if (!cur().hero.findStack(unitId) && cur().hero.armyFull()) return "Din hær har ingen ledig plads.";
     cur().hero.addUnit(u, count);
     treasury -= cost;
     available -= count;

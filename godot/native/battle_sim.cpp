@@ -32,6 +32,9 @@
 //          --abilities <file> --classes <file>   read on top of the data dir
 //          --layouts <file>   layouts read instead of the data dir's (same schema)
 //          --repeats N (worth)
+//          --spells id[,id]   the commander of the first army carries these battle
+//                             spells (spells.json; CombatAI casts them): plain runs,
+//                             --swap, mirror (both sides then) and abilities
 // Default runs: 200 (each way with --swap or worth).
 #include "combat_session.h"
 #include "combat/BattleLab.h"
@@ -49,6 +52,7 @@ namespace {
 
 int usage() {
     std::cerr << "usage: battle_sim <data_dir> '<army>' '<guards>' [runs] [--swap] [--seed N] [--layout id]\n"
+                 "                  [--spells id,id]\n"
                  "                  [--abilities file] [--classes file]\n"
                  "                  [--layouts file]\n"
                  "       battle_sim <data_dir> mirror '<army>' [runs] [...]\n"
@@ -104,7 +108,7 @@ int holdRun(const ResourceManager& resources, const ArmySpec& a, const ArmySpec&
 
 int main(int argc, char** argv) {
     std::vector<std::string> args;
-    std::string layoutId = "field", abilitiesFile, classesFile, layoutsFile;
+    std::string layoutId = "field", abilitiesFile, classesFile, layoutsFile, spellIds;
     uint32_t seed = 1;
     int repeats = 5;
     bool swap = false;
@@ -118,6 +122,7 @@ int main(int argc, char** argv) {
             else if (a == "--abilities") abilitiesFile = value();
             else if (a == "--classes") classesFile = value();
             else if (a == "--layouts") layoutsFile = value();
+            else if (a == "--spells") spellIds = value();
             else if (a == "--repeats") repeats = std::max(1, std::stoi(value()));
             else args.push_back(a);
         }
@@ -144,6 +149,13 @@ int main(int argc, char** argv) {
         if (!shape && layoutId != "field") { std::cerr << "Unknown combat layout: " << layoutId << "\n"; return 1; }
         const CombatLayout layout = shape ? *shape : CombatLayout::field();
         std::string error;
+        // The first army as its JSON says, plus the commander's spells.
+        auto firstArmy = [&](const std::string& text) {
+            ArmySpec spec = CombatSession::army_spec(Json::parse(text));
+            std::stringstream list(spellIds);
+            for (std::string id; std::getline(list, id, ',');) if (!id.empty()) spec.spells.push_back(id);
+            return spec;
+        };
 
         if (worthMode) {
             const ArmySpec base = CombatSession::army_spec(Json::parse(args[2]));
@@ -175,7 +187,7 @@ int main(int argc, char** argv) {
         }
 
         if (abilityMode) {
-            const ArmySpec army = CombatSession::army_spec(Json::parse(args[2]));
+            const ArmySpec army = firstArmy(args[2]);
             const ArmySpec guards = CombatSession::army_spec(Json::parse(args[3]));
             const int runs = args.size() > 4 ? std::stoi(args[4]) : 200;
             const AbilityTally t = BattleLab::abilityUse(resources, army, guards, layout, runs, seed, &error);
@@ -195,7 +207,7 @@ int main(int argc, char** argv) {
         }
 
         if (mirrorMode) {
-            const ArmySpec army = CombatSession::army_spec(Json::parse(args[2]));
+            const ArmySpec army = firstArmy(args[2]);
             const int runs = args.size() > 3 ? std::stoi(args[3]) : 1000;
             const MatchTally t = BattleLab::playMatch(resources, army, army, layout, runs, seed, &error);
             if (!error.empty()) { std::cerr << error << "\n"; return 1; }
@@ -210,7 +222,7 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        const ArmySpec army = CombatSession::army_spec(Json::parse(args[1]));
+        const ArmySpec army = firstArmy(args[1]);
         const ArmySpec guards = CombatSession::army_spec(Json::parse(args[2]));
         const int runs = args.size() > 3 ? std::stoi(args[3]) : 200;
         if (std::getenv("HOLD") && !swap) return holdRun(resources, army, guards, layout, runs, seed);

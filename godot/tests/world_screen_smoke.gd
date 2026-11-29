@@ -32,13 +32,12 @@ func _run() -> void:
     game.skip_intro = true
     root.add_child(game)
     await process_frame
-    _button(game._menu_layer, "New expedition").pressed.emit()
-    await process_frame
-    _key(KEY_ESCAPE)   # skip the new-expedition cutscene
+    _button(game._menu_layer, "Nyt spil").pressed.emit()   # straight to the first map: no cutscene in between
     await _until(func(): return game.adventure != null)
     var scene: Node2D = game.adventure
     check(scene != null, "Map %s starts" % START_MAP)
     if scene == null: return _finish()
+    scene.show_realm = true   # Julemandens nisser hides the realm (button and M); the screen itself is kept
     await _until(func():
         if scene.dialogue.is_speaking(): scene.dialogue.skip_all()
         return not scene.turn_busy and game.screens.depth() == 0 and not scene.dialogue.is_speaking())
@@ -98,9 +97,9 @@ func _run() -> void:
         check(game.screens.depth() == 0, "Escape closes it again")
     _finish()
 
-## The real campaign, with its first chapter starting at `map_id`.
+## The old Marches campaign (kept as a test fixture), with its first chapter starting at `map_id`.
 func _campaign_from(map_id: String) -> String:
-    var source: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/data/campaign.json"))
+    var source: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/marches_campaign.json"))
     if not source is Dictionary: return ""
     for chapter in source.get("chapters", []):
         var maps: Array = chapter.get("maps", [])

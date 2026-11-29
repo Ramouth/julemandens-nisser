@@ -285,7 +285,7 @@ SUITE("WorldMap — variant index survives save/load") {
     map.clear(3);
     paintTile(map, {0, 0}, Terrain::Grass, 7);
 
-    const std::string path = "/tmp/raids_test_variant.json";
+    const std::string path = scratchPath("raids_test_variant.json");
     CHECK(!map.saveJson(path).has_value());
 
     WorldMap loaded;
@@ -308,7 +308,7 @@ SUITE("WorldMap — mixed terrain variants all survive save/load") {
     paintTile(map, {0, 1}, Terrain::Sand,     1);
     paintTile(map, {1, 1}, Terrain::Dune,     2);
 
-    const std::string path = "/tmp/raids_test_multi_variant.json";
+    const std::string path = scratchPath("raids_test_multi_variant.json");
     CHECK(!map.saveJson(path).has_value());
 
     WorldMap loaded;
@@ -340,7 +340,7 @@ SUITE("WorldMap — variant=0 default is preserved on save/load") {
     CHECK(orig != nullptr);
     if (orig) CHECK_EQ((int)orig->variant, 0);
 
-    const std::string path = "/tmp/raids_test_variant_zero.json";
+    const std::string path = scratchPath("raids_test_variant_zero.json");
     CHECK(!map.saveJson(path).has_value());
     WorldMap loaded;
     CHECK(!loaded.loadJson(path).has_value());
@@ -366,7 +366,7 @@ SUITE("Terrain — Snow is walkable, costs 1.5, and survives save/load") {
     WorldMap map;
     map.clear(2);
     paintTile(map, {1, 0}, Terrain::Snow, 0);
-    const std::string path = "/tmp/raids_test_snow.json";
+    const std::string path = scratchPath("raids_test_snow.json");
     CHECK(!map.saveJson(path).has_value());
     {
         // Written as "snow", not silently as the "sand" fallback.

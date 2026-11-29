@@ -1,5 +1,6 @@
 #include "ResourceManager.h"
 #include <nlohmann/json.hpp>
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <algorithm>
 #include <iterator>
@@ -40,9 +41,9 @@ std::optional<std::string> ResourceManager::load(const std::string& dataDir) {
     if (auto err = loadCombatLayouts(dataDir + "/combat_layouts.json")) return err;
     if (auto err = loadWorld(dataDir + "/world.json")) return err;
     // Optional, and after the layouts (place_obstacle names their obstacle kinds).
-    if (std::ifstream(dataDir + "/abilities.json").is_open())
+    if (std::ifstream(utf8Path(dataDir + "/abilities.json")).is_open())
         if (auto err = loadAbilitiesFile(dataDir + "/abilities.json")) return err;
-    if (std::ifstream(dataDir + "/sc_classes.json").is_open())
+    if (std::ifstream(utf8Path(dataDir + "/sc_classes.json")).is_open())
         if (auto err = loadScClassesFile(dataDir + "/sc_classes.json")) return err;
 
     rebuildViews();
@@ -91,7 +92,7 @@ const WondrousItem* ResourceManager::item(const std::string& id) const {
 // Optional: a data dir without combat_tips.json has no tips. Every tip's "when"
 // (and every key the file's when_keys documents) must be one the engine evaluates.
 std::optional<std::string> ResourceManager::loadCombatTips(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return std::nullopt;
     json root;
     try { root = json::parse(f); }
@@ -135,7 +136,7 @@ std::optional<std::string> ResourceManager::loadCombatTips(const std::string& pa
 // Optional: a data dir without combat_layouts.json fights every battle on the
 // default field. Every layout is validated as it loads (see validateCombatLayout).
 std::optional<std::string> ResourceManager::loadCombatLayouts(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return std::nullopt;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     if (auto err = parseCombatLayouts(text, m_combatLayouts)) return path + ": " + *err;
@@ -153,14 +154,14 @@ const SCClassDef* ResourceManager::scClass(const std::string& id) const {
 }
 
 std::optional<std::string> ResourceManager::loadAbilitiesFile(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return "ResourceManager: cannot open " + path;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     return parseAbilities(text, path, &m_combatLayouts.kinds, m_abilities);
 }
 
 std::optional<std::string> ResourceManager::loadScClassesFile(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return "ResourceManager: cannot open " + path;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     std::map<std::string, SCClassDef> read;
@@ -176,7 +177,7 @@ std::optional<std::string> ResourceManager::loadScClassesFile(const std::string&
 // Optional: a data dir without world.json has no realms and no regalia. Every
 // regalia piece must name an item loaded from items.json (see parseWorldDef).
 std::optional<std::string> ResourceManager::loadWorld(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return std::nullopt;
     const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     auto known = [this](const std::string& id) { return m_items.count(id) > 0; };
@@ -185,7 +186,7 @@ std::optional<std::string> ResourceManager::loadWorld(const std::string& path) {
 }
 
 std::optional<std::string> ResourceManager::loadItems(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open())
         return "ResourceManager: cannot open " + path;
 
@@ -215,6 +216,20 @@ std::optional<std::string> ResourceManager::loadItems(const std::string& path) {
         }
 
         if (it.isKeepsake()) { it.slot.clear(); it.passiveEffects.clear(); }   // read, never worn
+        else if (j.contains("grantsSpells")) {
+            // Spells load before items: a granted spell must exist and be one a battle can cast.
+            if (!j["grantsSpells"].is_array()) return path + ": item '" + it.id + "': grantsSpells: must be a list of spell ids";
+            for (const auto& sj : j["grantsSpells"]) {
+                if (!sj.is_string()) return path + ": item '" + it.id + "': grantsSpells: must be a list of spell ids";
+                const std::string spellId = sj.get<std::string>();
+                const SpellDef* granted = spell(spellId);
+                if (!granted) return path + ": item '" + it.id + "': grantsSpells: unknown spell '" + spellId + "'";
+                if (!granted->battleCast())
+                    return path + ": item '" + it.id + "': grantsSpells: spell '" + spellId
+                           + "' cannot be cast in battle (it needs targeting \"all_enemies\", a damage effect with an amount, and usesPerBattle 1 or more or a cooldownRounds)";
+                it.grantsSpells.push_back(spellId);
+            }
+        }
 
         if (!it.id.empty())
             m_items.emplace(it.id, std::move(it));
@@ -223,7 +238,7 @@ std::optional<std::string> ResourceManager::loadItems(const std::string& path) {
 }
 
 std::optional<std::string> ResourceManager::loadUnits(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open())
         return "ResourceManager: cannot open " + path;
 
@@ -296,7 +311,7 @@ std::optional<std::string> ResourceManager::loadUnits(const std::string& path) {
 }
 
 std::optional<std::string> ResourceManager::loadSpells(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open())
         return "ResourceManager: cannot open " + path;
 
@@ -316,6 +331,8 @@ std::optional<std::string> ResourceManager::loadSpells(const std::string& path) 
         s.targeting   = j.value("targeting",   "");
         s.radius      = j.value("radius",      0);
         s.description = j.value("description", "");
+        s.usesPerBattle = j.value("usesPerBattle", 1);
+        s.cooldownRounds = j.value("cooldownRounds", 0);
 
         if (j.contains("effects") && j["effects"].is_array()) {
             for (const auto& ej : j["effects"]) {
@@ -331,6 +348,13 @@ std::optional<std::string> ResourceManager::loadSpells(const std::string& path) 
             }
         }
 
+        // The battle limits: never negative, and a spell a battle can cast with no
+        // limit on its uses (usesPerBattle 0) must wait between casts.
+        if (s.usesPerBattle < 0 || s.cooldownRounds < 0)
+            return path + ": spell '" + s.id + "': usesPerBattle and cooldownRounds must not be negative";
+        if (s.targeting == "all_enemies" && s.battleDamage() > 0 && s.usesPerBattle == 0 && s.cooldownRounds <= 0)
+            return path + ": spell '" + s.id + "': usesPerBattle 0 (no limit) needs a cooldownRounds of 1 or more";
+
         if (!s.id.empty())
             m_spells.emplace(s.id, std::move(s));
     }
@@ -338,7 +362,7 @@ std::optional<std::string> ResourceManager::loadSpells(const std::string& path) 
 }
 
 std::optional<std::string> ResourceManager::loadBuildings(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open())
         return "ResourceManager: cannot open " + path;
 

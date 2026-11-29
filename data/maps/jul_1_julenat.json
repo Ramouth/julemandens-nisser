@@ -1,0 +1,8373 @@
+{
+  "version": 1,
+  "name": "Julenat",
+  "radius": 28,
+  "ground": "grass",
+  "start": {
+    "q": -15,
+    "r": 11
+  },
+  "tiles": [
+    {
+      "q": -28,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -28,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -28,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -28,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -28,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -28,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -27,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -26,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -25,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -24,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -23,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 16,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 17,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -22,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 17,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 18,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -21,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 17,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 18,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -20,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 17,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 18,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -19,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -18,
+      "r": 19,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -17,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -16,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -15,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -14,
+      "r": 18,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -13,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -12,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": -1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -11,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": -1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -10,
+      "r": 17,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 9,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 10,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 11,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 12,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 13,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 14,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 15,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -9,
+      "r": 16,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 1,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 2,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 3,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 4,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 5,
+      "terrain": "river",
+      "passable": true,
+      "moveCost": 0.5,
+      "variant": 0,
+      "road": true
+    },
+    {
+      "q": -8,
+      "r": 6,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 7,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 8,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -8,
+      "r": 16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -8,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -7,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -6,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -5,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -4,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -3,
+      "terrain": "river",
+      "passable": true,
+      "moveCost": 0.5,
+      "variant": 0,
+      "road": true
+    },
+    {
+      "q": -7,
+      "r": -2,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": -1,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 0,
+      "terrain": "river",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -7,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -6,
+      "r": 15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -5,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -4,
+      "r": 14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": -1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -3,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -2,
+      "r": 13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 5,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 6,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": -1,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 5,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 6,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 0,
+      "r": 12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 3,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 5,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 6,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 1,
+      "r": 11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 2,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 3,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 4,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 5,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 2,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 2,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 3,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 4,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 5,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 3,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": -1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 1,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 2,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 3,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 4,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 4,
+      "r": 10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 1,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 2,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 3,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 5,
+      "r": 9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 1,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 2,
+      "terrain": "lake",
+      "passable": false,
+      "moveCost": 0.0,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 6,
+      "r": 8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -2,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": -1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 7,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 0,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 8,
+      "r": 7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 9,
+      "r": 6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 1,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 10,
+      "r": 5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -16,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 11,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -16,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 12,
+      "r": 4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -16,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 13,
+      "r": 3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -16,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -15,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -14,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -13,
+      "terrain": "mountain",
+      "passable": false,
+      "moveCost": 1.8,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 14,
+      "r": 2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 15,
+      "r": 1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 16,
+      "r": 0,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -3,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 17,
+      "r": -1,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -4,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -3,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 18,
+      "r": -2,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -15,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -13,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -12,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -11,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -10,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -9,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -8,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -7,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -6,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -5,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 19,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -16,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -14,
+      "terrain": "snow",
+      "passable": true,
+      "moveCost": 1.0,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -5,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 20,
+      "r": -4,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -14,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 21,
+      "r": -6,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -15,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -13,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -12,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -9,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -8,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 22,
+      "r": -7,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 23,
+      "r": -11,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    },
+    {
+      "q": 23,
+      "r": -10,
+      "terrain": "forest",
+      "passable": false,
+      "moveCost": 1.5,
+      "variant": 0
+    }
+  ],
+  "objects": [
+    {
+      "q": -16,
+      "r": 11,
+      "type": "quest_giver",
+      "name": "Nissehytten"
+    },
+    {
+      "q": -15,
+      "r": 12,
+      "type": "dwelling",
+      "name": "Nisseboet",
+      "kind": "nisse"
+    },
+    {
+      "q": -14,
+      "r": 11,
+      "type": "mill",
+      "name": "Julemandens pengekiste",
+      "kind": "watermill"
+    },
+    {
+      "q": -10,
+      "r": 3,
+      "type": "guard",
+      "name": "Gavetyvene"
+    },
+    {
+      "q": -12,
+      "r": 0,
+      "type": "dwelling",
+      "name": "Bukkestalden",
+      "kind": "julebuk"
+    },
+    {
+      "q": -11,
+      "r": 2,
+      "type": "pickup",
+      "name": "Tabt gavesæk",
+      "kind": "gave"
+    },
+    {
+      "q": -23,
+      "r": 13,
+      "type": "dwelling",
+      "name": "Snefortet",
+      "kind": "snebold_nisse"
+    },
+    {
+      "q": -23,
+      "r": 14,
+      "type": "pickup",
+      "name": "Glemt gave",
+      "kind": "gave"
+    },
+    {
+      "q": -22,
+      "r": 9,
+      "type": "guard",
+      "name": "Isvogterne"
+    },
+    {
+      "q": -23,
+      "r": 7,
+      "type": "crystal_mine",
+      "name": "Isgrotten"
+    },
+    {
+      "q": -24,
+      "r": 7,
+      "type": "pickup",
+      "name": "Løse iskrystaller",
+      "kind": "crystal"
+    },
+    {
+      "q": -22,
+      "r": 17,
+      "type": "guard",
+      "name": "Kulsvierne"
+    },
+    {
+      "q": -20,
+      "r": 18,
+      "type": "pickup",
+      "name": "Istapper",
+      "kind": "crystal"
+    },
+    {
+      "q": -21,
+      "r": 18,
+      "type": "pickup",
+      "name": "Kulsviernes bytte",
+      "kind": "gave"
+    },
+    {
+      "q": -17,
+      "r": 6,
+      "type": "guard",
+      "name": "Stjernetyvene"
+    },
+    {
+      "q": -17,
+      "r": 3,
+      "type": "pickup",
+      "name": "Stjernetyvenes sæk",
+      "kind": "gave"
+    },
+    {
+      "q": -7,
+      "r": 5,
+      "type": "guard",
+      "name": "Den gamle bro"
+    },
+    {
+      "q": -6,
+      "r": -3,
+      "type": "guard",
+      "name": "Isbroen"
+    },
+    {
+      "q": -5,
+      "r": 4,
+      "type": "pickup",
+      "name": "Tabte gaver",
+      "kind": "gave"
+    },
+    {
+      "q": -5,
+      "r": 3,
+      "type": "quest_giver",
+      "name": "Vejskiltet"
+    },
+    {
+      "q": -2,
+      "r": 8,
+      "type": "pickup",
+      "name": "Forladt bål",
+      "kind": "campfire"
+    },
+    {
+      "q": 2,
+      "r": 0,
+      "type": "guard",
+      "name": "Den smalle kløft"
+    },
+    {
+      "q": 2,
+      "r": -7,
+      "type": "guard",
+      "name": "Kuldyngen"
+    },
+    {
+      "q": 0,
+      "r": -8,
+      "type": "pickup",
+      "name": "Julemandens pung",
+      "kind": "gave"
+    },
+    {
+      "q": 6,
+      "r": -2,
+      "type": "dwelling",
+      "name": "Nisselejren",
+      "kind": "nisse"
+    },
+    {
+      "q": 8,
+      "r": -3,
+      "type": "mill",
+      "name": "Gavelageret",
+      "kind": "watermill"
+    },
+    {
+      "q": 10,
+      "r": 1,
+      "type": "pickup",
+      "name": "Væltet kane",
+      "kind": "gave"
+    },
+    {
+      "q": 8,
+      "r": 0,
+      "type": "guard",
+      "name": "Kanetyvene"
+    },
+    {
+      "q": 1,
+      "r": 4,
+      "type": "guard",
+      "name": "Isfiskerne"
+    },
+    {
+      "q": 10,
+      "r": -6,
+      "type": "guard",
+      "name": "Værkstedsporten"
+    },
+    {
+      "q": 12,
+      "r": -6,
+      "type": "dwelling",
+      "name": "Bukkefolden",
+      "kind": "julebuk"
+    },
+    {
+      "q": 13,
+      "r": -8,
+      "type": "pickup",
+      "name": "Gaver i sneen",
+      "kind": "gave"
+    },
+    {
+      "q": 14,
+      "r": -6,
+      "type": "quest_giver",
+      "name": "Gavepakkerne"
+    },
+    {
+      "q": 16,
+      "r": -3,
+      "type": "guard",
+      "name": "Grantyvene"
+    },
+    {
+      "q": 19,
+      "r": -6,
+      "type": "guard",
+      "name": "Livvagterne"
+    },
+    {
+      "q": -19,
+      "r": 15,
+      "type": "guard",
+      "name": "Granerne ved stien"
+    },
+    {
+      "q": 19,
+      "r": -8,
+      "type": "pickup",
+      "name": "Kongens gavebunke",
+      "kind": "gave"
+    },
+    {
+      "q": 19,
+      "r": -11,
+      "type": "guard",
+      "name": "Grimlingekongen"
+    },
+    {
+      "q": 19,
+      "r": -14,
+      "type": "quest_giver",
+      "name": "Julemandens værksted"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 #include "CombatAI.h"
 #include "CombatEngine.h"
 #include "CombatUnit.h"
+#include "core/Random.h"
 #include <algorithm>
 #include <array>
 #include <climits>
@@ -761,7 +762,7 @@ CombatAI::Candidate CombatAI::chooseAction(CombatEngine& engine) {
         pool.push_back(&a);
         weights.push_back(std::exp((a.score - best) / (kTemperature * scale)));
     }
-    std::discrete_distribution<int> pick(weights.begin(), weights.end());
+    const DiscreteIndex pick(weights.begin(), weights.end());
     return *pool[pick(engine.aiRng())];
 }
 
@@ -922,6 +923,21 @@ void CombatAI::takeTurn(CombatEngine& engine) {
     if (engine.doMadTurn()) return;   // a mad stack goes for whatever is nearest
     // A reckless stack charges, whoever commands its side.
     if (engine.activeUnit().type->isReckless()) { charge(engine); return; }
+    // The commander's spells (CombatEngine::castSpell) cost no turn: cast each as
+    // soon as it can be, again each time its cooldown is over, while it would hit
+    // a living enemy stack.
+    {
+        const bool side = engine.currentTurn().isPlayer;
+        std::vector<std::string> ready;
+        for (const auto& s : engine.spells(side))
+            if (engine.canCastSpell(s.def->id)) ready.push_back(s.def->id);
+        for (const auto& id : ready) {
+            const auto& foes = (side ? engine.enemyArmy() : engine.playerArmy()).stacks;
+            if (std::none_of(foes.begin(), foes.end(), [](const CombatUnit& u) { return !u.isDead(); })) break;
+            engine.castSpell(id);
+            if (engine.isOver()) return;
+        }
+    }
     // Abilities that leave the turn open come first, best first, each once
     // (a use puts it on cooldown for the turn, so this cannot go round).
     const int serial = engine.lastTurn().serial;

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
-chapter1_story.py — the story of Chapter 1, "The Marches": triggers, encounters and
-data/campaign.json for the four maps gen_chapter1.py draws.
+chapter1_story.py — the story of Chapter 1, "The Marches": triggers and encounters for
+the four maps gen_chapter1.py draws. data/campaign.json no longer lists these maps: it is
+written by scripts/chapter_jul_story.py ("Julemandens nisser"), which this script runs
+last, so one command (and verify.sh's drift stage) regenerates every story file. The
+Marches' own campaign is still built in memory (campaign()) and checked.
 
 This docstring is the single source of the Chapter 1 story. Keep it true when a beat
 changes. Play tells, talk decides: dialogue only where a choice is made, three lines
@@ -154,8 +157,9 @@ give it." (take or leave again, a second choice). Taken: Drest, dying: "Give it 
 him, if you find him." The hilt is the first link of the mark chain (hilt, banner, tomb
 door, crown, 4.3).
 
-Writes DIR/ch1_*.triggers.json and DIR/ch1_*.encounters.json, and campaign.json in the
-data dir (default: the parent of DIR), then checks the result against the maps in DIR.
+Writes DIR/ch1_*.triggers.json and DIR/ch1_*.encounters.json, checks them against the
+maps in DIR, then runs chapter_jul_story.py's writer for its map and campaign.json (in
+the data dir; default: the parent of DIR).
 
 Usage:  python3 scripts/chapter1_story.py [--out DIR] [--data-out DIR]
         (defaults data/maps and data; run gen_chapter1.py first)
@@ -868,12 +872,15 @@ def combat_layout_ids():
     return {k for k in body if not k.startswith("_")}
 
 
-def check(stories, lands, out, data_out):
+def check(stories, lands, out, data_out, camp=None, tips=True):
+    """camp: the campaign these stories belong to (default: the file in data_out).
+    tips: also check data/combat_tips.json against these stories' parties."""
     units = {u["id"]: u for u in json.loads((ROOT / "data/units.json").read_text())["units"]}
     items = {i["id"] for i in json.loads((ROOT / "data/items.json").read_text())["items"]}
     problems, report = [], []
     layouts = combat_layout_ids()
-    camp = json.loads((data_out / "campaign.json").read_text())
+    if camp is None:
+        camp = json.loads((data_out / "campaign.json").read_text())
     for entry in camp["chapters"][0]["maps"]:
         for key in ("map", "encounters", "triggers"):
             if not (data_out / entry[key]).exists():
@@ -1007,7 +1014,8 @@ def check(stories, lands, out, data_out):
     for cid, stems in choice_ids.items():
         if len(stems) > 1:
             problems.append(f"choice id {cid} is used on several maps: {sorted(stems)}")
-    problems += check_tips(stories, units)
+    if tips:
+        problems += check_tips(stories, units)
     return problems, report
 
 
@@ -1096,9 +1104,8 @@ def main():
         print(f"Wrote {s.stem}.triggers.json: {len(s.root['quests'])} quests, {len(s.root['triggers'])} triggers, "
               f"{n_lines} dialogue lines; {s.stem}.encounters.json: {len(s.encounters['objects'])} guards")
     maps_rel = Path(args.out).resolve().relative_to(Path(data_out).resolve()).as_posix()
-    (data_out / "campaign.json").write_text(json.dumps(campaign(stories, maps_rel), indent=2) + "\n")
-    print(f"Wrote campaign.json: chapter 'The Marches', {len(stories)} maps")
-    problems, report = check(stories, lands, args.out, data_out)
+    # The Marches are not the campaign on disk any more (see the header): checked here in memory.
+    problems, report = check(stories, lands, args.out, data_out, camp=campaign(stories, maps_rel))
     print("\n".join(report))
     if problems:
         print("CHECK FAILED:\n  " + "\n  ".join(problems))
@@ -1108,6 +1115,10 @@ def main():
                   for s in stories for t in s.root["triggers"])
     print(f"Check passed: every named object exists, every site is reachable, chokes hold, campaign paths exist, "
           f"{n_conds} condition trees are well formed and name only things that exist.")
+    # Last: "Julemandens nisser" writes its story and the campaign.json the game starts from.
+    import chapter_jul_story
+    if not chapter_jul_story.write(args.out, data_out):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

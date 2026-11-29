@@ -38,6 +38,21 @@ inline std::string_view resourceName(Resource r) {
     return RESOURCE_NAMES[idx];
 }
 
+// What the player reads ("+1000 guld"); RESOURCE_NAMES stay the keys of data and saves.
+constexpr std::array<std::string_view, RESOURCE_COUNT> RESOURCE_LABELS = {{
+    "guld",
+    "træ",
+    "sten",
+    "kul",
+    "iskrystaller"
+}};
+
+inline std::string_view resourceLabel(Resource r) {
+    int idx = static_cast<int>(r);
+    if (idx < 0 || idx >= RESOURCE_COUNT) return "ukendt";
+    return RESOURCE_LABELS[idx];
+}
+
 /*
  * ResourcePool — holds one amount per resource type.
  */

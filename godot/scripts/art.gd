@@ -53,7 +53,17 @@ static func reload() -> void:
     _ids = {}
     var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGISTRY)) if FileAccess.file_exists(REGISTRY) else null
     if parsed is Dictionary and parsed.get("ids") is Dictionary:
-        _ids = parsed.ids
+        _ids = parsed.ids.duplicate()
+        # "optional": art that may not have been delivered yet. Same entries as "ids"
+        # ({file, fallback?, ...}); until the file exists the fallback id is shown
+        # (or a placeholder). An optional entry for an id that "ids" also lists is a
+        # newer picture for it: used once its file exists, the "ids" entry until then.
+        # art_smoke only demands files for "ids".
+        if parsed.get("optional") is Dictionary:
+            for id: String in parsed.optional:
+                var entry: Variant = parsed.optional[id]
+                var file := str(entry) if entry is String else str(entry.get("file", ""))
+                if not _ids.has(id) or _exists(file): _ids[id] = entry
     else:
         push_warning("Art: %s is missing or unreadable; every image will be a placeholder." % REGISTRY)
     _cache.clear()
@@ -85,6 +95,12 @@ static func path(id: String) -> String:
 ## True when this id (or its fallback) has a real image on disk.
 static func has_art(id: String) -> bool:
     return not _resolve(id, 0).is_empty()
+
+## True when this id's own file is on disk (no fallback counted): has the art
+## an "optional" entry is waiting for been delivered?
+static func has_own_art(id: String) -> bool:
+    var file := str(_entry(id).get("file", ""))
+    return not file.is_empty() and _exists(file)
 
 ## The image for `id`, never null. `id` may also be a file under content/textures
 ## (data such as buildings.json names files). An id art.json does not list uses

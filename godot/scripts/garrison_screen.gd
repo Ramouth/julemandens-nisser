@@ -15,16 +15,16 @@ func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     theme = host.get_node("HUD/Layout").theme
     _panel(Rect2(140, 90, 1000, 620))
-    var heading := _label("GARRISON  ·  " + title.to_upper(), 24, Color("f3dfb0"))
+    var heading := _label("VAGTHOLD  ·  " + title.to_upper(), 24, Color("f3dfb0"))
     heading.position = Vector2(170, 110)
     add_child(heading)
-    var hint := _label("Troops left here defend it when trouble comes. Stronger garrisons scare raiders off.", 14, Color("c8b08a"))
+    var hint := _label("Dem, du lader blive her, passer på stedet, hvis der kommer fjender. Et stærkt vagthold skræmmer dem væk.", 14, Color("c8b08a"))
     hint.position = Vector2(170, 150)
     add_child(hint)
-    var left := _label("YOUR ARMY", 13, Color("ad854a"))
+    var left := _label("DIN FLOK", 13, Color("ad854a"))
     left.position = Vector2(170, 196)
     add_child(left)
-    var right := _label("GARRISON", 13, Color("ad854a"))
+    var right := _label("VAGTHOLD", 13, Color("ad854a"))
     right.position = Vector2(660, 196)
     add_child(right)
     _army = VBoxContainer.new()
@@ -40,7 +40,7 @@ func _ready() -> void:
     add_child(_message)
     var done := Button.new()
     done.name = "Done"
-    done.text = "Done   Esc"
+    done.text = "Færdig   Esc"
     done.position = Vector2(930, 640)
     done.size = Vector2(180, 44)
     done.pressed.connect(func(): finished.emit({}))
@@ -67,7 +67,7 @@ func refresh() -> void:
     var held: Array = []
     for g in host.state.get("garrisons", []):
         if g.cell[0] == cell.x and g.cell[1] == cell.y: held = g.army
-    if held.is_empty(): _held.add_child(_label("Empty. Raiders will take it freely.", 14, Color("9a8468")))
+    if held.is_empty(): _held.add_child(_label("Tomt. Fjender kan bare tage stedet.", 14, Color("9a8468")))
     for stack in held:
         _held.add_child(_row(stack, false))
 
@@ -86,12 +86,12 @@ func _row(stack: Dictionary, in_army: bool) -> Control:
     row.add_child(name)
     var count := int(stack.count)
     var half := Button.new()
-    half.text = "Half →" if in_army else "← Half"
+    half.text = "Halvdelen →" if in_army else "← Halvdelen"
     half.disabled = count < 2
     half.pressed.connect(func(): move(str(stack.id), count / 2, in_army))
     row.add_child(half)
     var all := Button.new()
-    all.text = "All →" if in_army else "← All"
+    all.text = "Alle →" if in_army else "← Alle"
     all.pressed.connect(func(): move(str(stack.id), count, in_army))
     row.add_child(all)
     return row

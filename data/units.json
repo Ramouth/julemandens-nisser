@@ -1,7 +1,8 @@
 {
   "factions": [
     {"id": "cruths", "name": "Cruths"},
-    {"id": "symmachy", "name": "Symmachy"}
+    {"id": "symmachy", "name": "Symmachy"},
+    {"id": "nisser", "name": "Nisserne"}
   ],
   "units": [
     {
@@ -1092,6 +1093,191 @@
       "abilities": [
         "companion"
       ]
+    },
+    {
+      "id": "nisse",
+      "name": "Nisser",
+      "description": "Små, hurtige og flere, end man tror. De har røde huer, kolde næser og mod nok til en hel flok.",
+      "tier": 1,
+      "faction": "nisser",
+      "attack": 5,
+      "defense": 3,
+      "minDamage": 1,
+      "maxDamage": 3,
+      "hitPoints": 8,
+      "speed": 8,
+      "moveRange": 5,
+      "shots": 0,
+      "weeklyGrowth": 12,
+      "cost": {
+        "Gold": 40,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "physical",
+      "abilities": [],
+      "meshId": "nisse",
+      "textureId": "nisse"
+    },
+    {
+      "id": "snebold_nisse",
+      "name": "Sneboldkastere",
+      "description": "De rammer en grankogle på halvtreds skridt. Hold dem bag de andre, så kaster de i fred.",
+      "tier": 2,
+      "faction": "nisser",
+      "attack": 6,
+      "defense": 2,
+      "minDamage": 2,
+      "maxDamage": 4,
+      "hitPoints": 10,
+      "speed": 6,
+      "moveRange": 4,
+      "shots": 14,
+      "weeklyGrowth": 7,
+      "cost": {
+        "Gold": 70,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 2
+      },
+      "attackType": "piercing",
+      "abilities": [],
+      "meshId": "snebold_nisse",
+      "textureId": "snebold_nisse"
+    },
+    {
+      "id": "julebuk",
+      "name": "Julebukke",
+      "description": "Store bukke af halm og stædighed. De løber langt, stanger hårdt og tåler en hel del.",
+      "tier": 3,
+      "faction": "nisser",
+      "attack": 9,
+      "defense": 8,
+      "minDamage": 4,
+      "maxDamage": 6,
+      "hitPoints": 32,
+      "speed": 7,
+      "moveRange": 5,
+      "shots": 0,
+      "weeklyGrowth": 4,
+      "cost": {
+        "Gold": 240,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "physical",
+      "abilities": [],
+      "meshId": "julebuk",
+      "textureId": "julebuk"
+    },
+    {
+      "id": "grimling",
+      "name": "Grimlinger",
+      "description": "Små grå skarnsknægte med lange fingre. Én er ikke farlig. De kommer bare aldrig alene.",
+      "tier": 1,
+      "attack": 4,
+      "defense": 2,
+      "minDamage": 1,
+      "maxDamage": 2,
+      "hitPoints": 6,
+      "speed": 6,
+      "moveRange": 4,
+      "shots": 0,
+      "weeklyGrowth": 14,
+      "cost": {
+        "Gold": 35,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "physical",
+      "abilities": [],
+      "meshId": "grimling",
+      "textureId": "grimling"
+    },
+    {
+      "id": "kul_grimling",
+      "name": "Kulkastere",
+      "description": "Grimlinger med lommerne fulde af kul. De kaster langt og løber, når nogen kommer tæt på.",
+      "tier": 2,
+      "attack": 5,
+      "defense": 2,
+      "minDamage": 1,
+      "maxDamage": 3,
+      "hitPoints": 6,
+      "speed": 5,
+      "moveRange": 3,
+      "shots": 10,
+      "weeklyGrowth": 8,
+      "cost": {
+        "Gold": 80,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "piercing",
+      "abilities": [],
+      "meshId": "kul_grimling",
+      "textureId": "kul_grimling"
+    },
+    {
+      "id": "stor_grimling",
+      "name": "Store grimlinger",
+      "description": "Langsomme, brede og sure. De slår sjældent, men det kan mærkes.",
+      "tier": 3,
+      "attack": 8,
+      "defense": 7,
+      "minDamage": 4,
+      "maxDamage": 7,
+      "hitPoints": 30,
+      "speed": 4,
+      "moveRange": 3,
+      "shots": 0,
+      "weeklyGrowth": 4,
+      "cost": {
+        "Gold": 240,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "physical",
+      "abilities": [],
+      "meshId": "stor_grimling",
+      "textureId": "stor_grimling"
+    },
+    {
+      "id": "grimlingekonge",
+      "name": "Grimlingekongen",
+      "description": "Den største grimling af dem alle, med Julemandens kanebjælde om halsen og en krone af kagedåser.",
+      "tier": 4,
+      "attack": 11,
+      "defense": 8,
+      "minDamage": 12,
+      "maxDamage": 18,
+      "hitPoints": 180,
+      "speed": 5,
+      "moveRange": 4,
+      "shots": 0,
+      "weeklyGrowth": 1,
+      "cost": {
+        "Gold": 1500,
+        "Wood": 0,
+        "Stone": 0,
+        "Obsidian": 0,
+        "Crystal": 0
+      },
+      "attackType": "physical",
+      "abilities": [],
+      "meshId": "grimlingekonge",
+      "textureId": "grimlingekonge"
     }
   ]
 }

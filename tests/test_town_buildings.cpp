@@ -125,7 +125,7 @@ SUITE("Town buildings — buildings and today's build survive a save") {
     WorldMap map;
     map.clear(8);
     map.placeObject({{-6, 0}, ObjType::Town, "Home", 1});
-    const std::string path = "/tmp/raids_test_buildings_map.json";
+    const std::string path = scratchPath("raids_test_buildings_map.json");
     CHECK(!map.saveJson(path));
     CHECK(!a.start(path, "data"));
     rich(a);

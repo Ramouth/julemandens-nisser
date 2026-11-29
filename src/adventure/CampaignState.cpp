@@ -1,5 +1,6 @@
 // CampaignState.cpp — the carried state and the chapter/map sequence.
 #include "CampaignState.h"
+#include "core/Utf8Path.h"
 #include <fstream>
 
 using Json = nlohmann::json;
@@ -71,7 +72,7 @@ CampaignState CampaignState::fromJson(const Json& j) {
 
 std::optional<std::string> Campaign::load(const std::string& path, const std::string& dataDir) {
     try {
-        std::ifstream f(path);
+        std::ifstream f(utf8Path(path));
         if (!f.is_open()) return "Cannot open campaign: " + path;
         Json root = Json::parse(f);
         std::vector<Chapter> chapters;
@@ -188,7 +189,7 @@ Json Campaign::saveJson() const {
 
 std::optional<std::string> Campaign::saveFile(const std::string& path) const {
     if (!loaded()) return "No campaign is loaded.";
-    std::ofstream f(path);
+    std::ofstream f(utf8Path(path));
     if (!f.is_open()) return "Cannot write " + path;
     f << saveJson().dump(2);
     return std::nullopt;
@@ -208,7 +209,7 @@ std::optional<std::string> Campaign::loadSave(const Json& save) {
 }
 
 std::optional<std::string> Campaign::loadFile(const std::string& path) {
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return "No campaign save: " + path;
     Json save = Json::parse(f, nullptr, false);
     if (save.is_discarded()) return "Campaign save is damaged.";

@@ -159,7 +159,7 @@ func _victory() -> void:
     if report == null or report.get_script() != BattleReport:
         scene.queue_free()
         return
-    check(report.kind == "result" and _text(report.find_child("Heading", true, false)) == "Victory", "The result screen is headed Victory")
+    check(report.kind == "result" and _text(report.find_child("Heading", true, false)) == "Sejr", "The result screen is headed Sejr (victory)")
     var enemy: Control = report.find_child("EnemyLosses", true, false)
     for loss in record.losses.enemy:
         var cell: Control = enemy.find_child("Loss_" + str(loss.id), true, false)
@@ -170,10 +170,10 @@ func _victory() -> void:
         check(mine.find_child("None", true, false) != null, "No losses of your own reads None")
     else:
         check(mine.find_child("Loss_" + str(record.losses.player[0].id), true, false) != null, "Your losses are listed")
-    check(xp > 0 and _text(report.find_child("Experience", true, false)) == "Experience gained:  +%d XP" % xp, "Victory shows the XP the guards were worth (%d)" % xp)
+    check(xp > 0 and _text(report.find_child("Experience", true, false)) == "Erfaring:  +%d XP" % xp, "Victory shows the XP the guards were worth (%d)" % xp)
     var hit: Dictionary = record.max_hit
-    check(int(hit.amount) > 0 and _text(report.find_child("MaxDamage", true, false)).begins_with("Max damage:  %d by %s" % [int(hit.amount), hit.name]), "Max damage names the biggest hit and who dealt it")
-    check(_text(report.find_child("TotalDamage", true, false)) == "Damage dealt:  %d by you   ·   %d by the enemy" % [int(record.total_damage.player), int(record.total_damage.enemy)], "Total damage for each side")
+    check(int(hit.amount) > 0 and _text(report.find_child("MaxDamage", true, false)).begins_with("Hårdeste slag:  %d fra %s" % [int(hit.amount), hit.name]), "Max damage names the biggest hit and who dealt it")
+    check(_text(report.find_child("TotalDamage", true, false)) == "Skade i alt:  %d fra dig   ·   %d fra fjenden" % [int(record.total_damage.player), int(record.total_damage.enemy)], "Total damage for each side")
     check(report.continue_button.focus_mode == Control.FOCUS_NONE, "Continue never takes focus (no double close on key release)")
     await _shot("result_victory.png")
 
@@ -185,7 +185,7 @@ func _victory() -> void:
         scene.queue_free()
         return
     var gold: Control = spoils.find_child("Gold", true, false)
-    check(gold != null and _text(gold.get_node("Amount")) == "+150 Gold", "Spoils list the 150 gold")
+    check(gold != null and _text(gold.get_node("Amount")) == "+150 guld", "Spoils list the 150 gold")
     var tag: Control = spoils.find_child("Item_dog_tag", true, false)
     check(tag != null and _text(tag.find_child("Name", true, false)) == "Dog Tag", "Spoils list the Dog Tag")
     check(tag != null and _text(tag.find_child("Text", true, false)) == KEEPSAKE_TEXT, "The keepsake's words are readable on the spoils screen")
@@ -205,7 +205,7 @@ func _victory() -> void:
     if _top_is(scene, ChapterScene): spoken.advance()
     await process_frame
     check(scene.screens.depth() == 0, "Back on the map after the scene")
-    var repeated: bool = scene.dialogue._queue.any(func(line): return "You found" in str(line.get("text", "")))
+    var repeated: bool = scene.dialogue._queue.any(func(line): return "Du fandt" in str(line.get("text", "")))
     check(not repeated, "Items the spoils screen showed are not announced again")
     scene.dialogue.skip_all()
 
@@ -214,7 +214,7 @@ func _victory() -> void:
     check(keepsakes.size() == 1 and keepsakes[0].id == "dog_tag", "The session keeps the Dog Tag as a keepsake")
     check(not scene.state.backpack.has("dog_tag"), "A keepsake is not in the backpack")
     check(not scene.loot().any(func(item): return item.id == "dog_tag"), "A keepsake is not loot")
-    check("Keepsakes: Dog Tag" in scene._army_label.text, "The sidebar names the keepsake")
+    check("Minder: Dog Tag" in scene._army_label.text, "The sidebar names the keepsake")
     await _press_key(KEY_H)
     check(_top_is(scene, HeroScreen), "H opens the Hero screen")
     var hero_screen: Control = scene.screens.top()
@@ -248,7 +248,7 @@ func _defeat() -> void:
     var report: Control = scene.screens.top()
     check(_top_is(scene, BattleReport) and report.kind == "result", "A defeat opens the result screen first, before the lost expedition")
     if _top_is(scene, BattleReport):
-        check(_text(report.find_child("Heading", true, false)) == "Defeat", "Headed Defeat")
+        check(_text(report.find_child("Heading", true, false)) == "Nederlag", "Headed Nederlag (defeat)")
         check(report.find_child("Experience", true, false) == null, "A defeat earns no XP line")
         check(report.find_child("Loss_woad_runner", true, false) != null, "Your losses show the fallen runner")
         await _press_key(KEY_SPACE)
@@ -276,7 +276,7 @@ func _retreat() -> void:
     battle.return_button.pressed.emit()
     await process_frame
     var report: Control = scene.screens.top()
-    check(_top_is(scene, BattleReport) and _text(report.find_child("Heading", true, false)) == "Retreat", "A retreat opens its result screen")
+    check(_top_is(scene, BattleReport) and _text(report.find_child("Heading", true, false)) == "Tilbagetog", "A retreat opens its result screen")
     if _top_is(scene, BattleReport):
         report.continue_button.pressed.emit()
         await process_frame

@@ -30,3 +30,9 @@ godot/native/build/
 
 # Local OpenAI API credential
 /openai_key
+
+# Local API keys (never commit)
+api-key.txt
+api-openai.txt
+*.key
+.env

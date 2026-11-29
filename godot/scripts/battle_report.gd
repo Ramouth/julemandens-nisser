@@ -54,7 +54,7 @@ func _ready() -> void:
     column.add_child(row)
     continue_button = Button.new()
     continue_button.name = "Continue"
-    continue_button.text = ("Take it all" if kind == "spoils" else "Continue") + "   Enter"
+    continue_button.text = ("Tag det hele" if kind == "spoils" else "Videre") + "   Enter"
     continue_button.custom_minimum_size = Vector2(240, 46)
     continue_button.focus_mode = Control.FOCUS_NONE
     continue_button.pressed.connect(close)
@@ -76,15 +76,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_result(column: VBoxContainer) -> void:
     var result := str(record.get("result", "victory"))
     var won := result == "victory"
-    var eyebrow := "BATTLE" if title.is_empty() else title.to_upper() + "  ·  BATTLE"
+    var eyebrow := "KAMP" if title.is_empty() else title.to_upper() + "  ·  KAMP"
     column.add_child(_label(eyebrow, 13, EYEBROW, true))
-    var heading := _label({"victory": "Victory", "defeat": "Defeat", "retreat": "Retreat"}.get(result, result.capitalize()), 36, HEAD_WON if won else HEAD_LOST, true)
+    var heading := _label({"victory": "Sejr", "defeat": "Nederlag", "retreat": "Tilbagetog"}.get(result, result.capitalize()), 36, HEAD_WON if won else HEAD_LOST, true)
     heading.name = "Heading"
     column.add_child(heading)
     column.add_child(_label({
-        "victory": "The field is yours.",
-        "defeat": "Your army is broken. Those who fell stay on the field.",
-        "retreat": "Your survivors fall back. The enemy still holds the field, and remembers who ran.",
+        "victory": "I vandt kampen!",
+        "defeat": "Din flok er slået. De, der faldt, kommer ikke med videre.",
+        "retreat": "I trak jer tilbage. Fjenden står der stadig.",
     }.get(result, ""), 16, TEXT, true))
     var sides := HBoxContainer.new()
     sides.name = "Losses"
@@ -92,11 +92,11 @@ func _build_result(column: VBoxContainer) -> void:
     sides.add_theme_constant_override("separation", 20)
     column.add_child(sides)
     var losses: Dictionary = record.get("losses", {})
-    sides.add_child(_losses_panel("YOUR LOSSES", losses.get("player", []), result, "PlayerLosses"))
-    sides.add_child(_losses_panel("ENEMY LOSSES", losses.get("enemy", []), result, "EnemyLosses"))
+    sides.add_child(_losses_panel("DINE TAB", losses.get("player", []), result, "PlayerLosses"))
+    sides.add_child(_losses_panel("FJENDENS TAB", losses.get("enemy", []), result, "EnemyLosses"))
     var xp := int(record.get("xp", 0))
     if won and xp > 0:
-        var gained := _label("Experience gained:  +%d XP" % xp, 20, GOLD, true)
+        var gained := _label("Erfaring:  +%d XP" % xp, 20, GOLD, true)
         gained.name = "Experience"
         column.add_child(gained)
     column.add_child(_stats())
@@ -115,7 +115,7 @@ func _losses_panel(heading: String, stacks: Array, result: String, node_name: St
     grid.add_theme_constant_override("v_separation", 6)
     box.add_child(grid)
     if stacks.is_empty():
-        var none := _label("None", 18, DIM, true)
+        var none := _label("Ingen", 18, DIM, true)
         none.name = "None"
         none.custom_minimum_size = Vector2(440, 150)
         none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -140,7 +140,7 @@ func _losses_panel(heading: String, stacks: Array, result: String, node_name: St
         var name := str(stack.get("name", unit_names.get(str(stack.get("id", "")), str(stack.get("id", "")))))
         if bool(stack.get("companion", false)):
             var heals := int(wounded_until.get(str(stack.get("id", "")), 0))
-            name += "\n(lost)" if result == "defeat" else ("\n(wounded until day %d)" % heals if heals > 0 else "\n(wounded)")
+            name += "\n(tabt)" if result == "defeat" else ("\n(såret til dag %d)" % heals if heals > 0 else "\n(såret)")
         var caption := _label(name, 12, DIM, true)
         caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         caption.custom_minimum_size = Vector2(102, 0)
@@ -154,15 +154,15 @@ func _stats() -> Control:
     var box := VBoxContainer.new()
     box.add_theme_constant_override("separation", 4)
     panel.add_child(box)
-    box.add_child(_label("BATTLE", 13, EYEBROW, true))
+    box.add_child(_label("KAMPEN", 13, EYEBROW, true))
     var hit: Dictionary = record.get("max_hit", {})
     if int(hit.get("amount", 0)) > 0:
-        var whose := " (yours)" if str(hit.get("side", "")) == "player" else (" (the enemy's)" if str(hit.get("side", "")) == "enemy" else "")
-        var line := _label("Max damage:  %d by %s%s" % [int(hit.amount), str(hit.get("name", "")), whose], 16, TEXT, true)
+        var whose := " (din)" if str(hit.get("side", "")) == "player" else (" (fjendens)" if str(hit.get("side", "")) == "enemy" else "")
+        var line := _label("Hårdeste slag:  %d fra %s%s" % [int(hit.amount), str(hit.get("name", "")), whose], 16, TEXT, true)
         line.name = "MaxDamage"
         box.add_child(line)
     var total: Dictionary = record.get("total_damage", {})
-    var dealt := _label("Damage dealt:  %d by you   ·   %d by the enemy" % [int(total.get("player", 0)), int(total.get("enemy", 0))], 16, TEXT, true)
+    var dealt := _label("Skade i alt:  %d fra dig   ·   %d fra fjenden" % [int(total.get("player", 0)), int(total.get("enemy", 0))], 16, TEXT, true)
     dealt.name = "TotalDamage"
     box.add_child(dealt)
     return panel
@@ -170,9 +170,9 @@ func _stats() -> Control:
 # --- Spoils ---------------------------------------------------------------
 
 func _build_spoils(column: VBoxContainer) -> void:
-    var eyebrow := "SPOILS" if title.is_empty() else title.to_upper() + "  ·  SPOILS"
+    var eyebrow := "FUND" if title.is_empty() else title.to_upper() + "  ·  FUND"
     column.add_child(_label(eyebrow, 13, EYEBROW, true))
-    var heading := _label("Among the fallen, you find", 32, HEAD_WON, true)
+    var heading := _label("Efter kampen finder du", 32, HEAD_WON, true)
     heading.name = "Heading"
     column.add_child(heading)
     var resources: Dictionary = spoils.get("resources", {})
@@ -193,13 +193,13 @@ func _build_spoils(column: VBoxContainer) -> void:
             icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
             icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
             cell.add_child(icon)
-            var amount := _label("%+d %s" % [int(resources[resource]), str(resource)], 20, GOLD)
+            var amount := _label("%+d %s" % [int(resources[resource]), str({"Gold": "guld", "Wood": "træ", "Stone": "sten", "Obsidian": "kul", "Crystal": "iskrystaller"}.get(str(resource), str(resource)))], 20, GOLD)
             amount.name = "Amount"
             amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
             amount.custom_minimum_size.y = 48
             cell.add_child(amount)
             row.add_child(cell)
-        column.add_child(_label("Added to your treasury.", 13, DIM, true))
+        column.add_child(_label("Lagt i din kasse.", 13, DIM, true))
     var items: Array = spoils.get("items", [])
     if items.is_empty(): return
     var scroll := ScrollContainer.new()
@@ -235,8 +235,9 @@ func _item_card(item: Dictionary) -> Control:
     name.name = "Name"
     words.add_child(name)
     var keepsake := str(item.get("kind", "")) == "keepsake"
-    var note := _label("A keepsake: it is not worn. Read it again any time under Keepsakes in the Hero screen (H)." if keepsake
-        else "Commander item: wear it from the Hero screen (H) and every troop stack feels it.", 13, EYEBROW)
+    var note := _label("Et minde: Det kan ikke tages på. Læs det igen under Minder på Almas side (H)." if keepsake
+        else str(item.get("note", "En ting til Alma: Tag den på fra Almas side (H), så hjælper den hele flokken.")), 17 if item.has("note") and not keepsake else 13, GOLD if item.has("note") and not keepsake else EYEBROW)
+    note.name = "Note"
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     words.add_child(note)
     var text := _label(str(item.get("text", "")), 16, TEXT)

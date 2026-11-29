@@ -81,6 +81,8 @@ var place_key := ""
 ## Chips are drawn this much larger than the board, so they stay readable when
 ## a large field is scaled down to fit its panel (set by the combat screen).
 var mark_scale := 1.0
+## A winter battle (the jul map): the field's trees carry snow on every tier.
+var snowy := false
 var _obstacle_hp: Dictionary = {}
 ## Obstacles an ability raised or removed during an animation, until the next sync.
 var _raised: Array = []          # [{cell, kind}]
@@ -194,6 +196,11 @@ func _draw_tree(at: Vector2) -> void:
         var shape := PackedVector2Array([Vector2(at.x, top), Vector2(at.x + half, base), Vector2(at.x - half, base)])
         draw_colored_polygon(shape, Color("2f4a2c"))
         draw_colored_polygon(PackedVector2Array([Vector2(at.x, top), Vector2(at.x - half * 0.25, base), Vector2(at.x - half, base)]), Color("46683c"))
+        if snowy:   # a cap of snow on the tier, a lip of it along the bough's edge
+            var cap := (base - top) * 0.5
+            draw_colored_polygon(PackedVector2Array([Vector2(at.x, top), Vector2(at.x + half * 0.5, top + cap), Vector2(at.x + half * 0.15, top + cap - 2.0),
+                Vector2(at.x - half * 0.2, top + cap + 1.0), Vector2(at.x - half * 0.5, top + cap)]), Color("e9f1fa"))
+            draw_line(Vector2(at.x - half + 2.0, base - 1.0), Vector2(at.x + half - 2.0, base - 1.0), Color("d3e2f2"), 2.0)
         shape.append(shape[0])
         draw_polyline(shape, ink, 1.0)
 
@@ -924,9 +931,12 @@ func animate(event: Dictionary, speed: float) -> void:
                     tween.tween_property(actor, "position", start.lerp(target.position, 0.35), duration * 0.5)
                     tween.tween_property(actor, "position", start, duration * 0.5)
                     await tween.finished
+        "spell":
+            await animate_spell(event, speed)
         "damage":
             # Damage events identify the damaged stack as `unit`, not `target`.
-            if actor:
+            # A spell's damage was shown by its "spell" event: the numbers are not shown twice.
+            if actor and not event.has("spell"):
                 var hp := maxi(0, int(actor.get_meta("hp")) - int(event.damage))
                 actor.set_meta("hp", hp)
                 var unit_hp := int(actor.get_meta("unit_hp"))
@@ -1041,3 +1051,168 @@ func animate(event: Dictionary, speed: float) -> void:
                 await tween.finished
         _:
             await get_tree().process_frame
+
+# ── Spells ────────────────────────────────────────────────────────────────────
+
+## How many spell animations have played on this board (the smoke counts them).
+var spells_played := 0
+## True while a spell's stars are falling or bursting.
+var spell_playing := false
+
+## A commander's spell ("spell" event): for "all_enemies" damage, a shooting
+## star (with two small ones beside it) falls diagonally from above the field
+## onto every stack it hits, bursts in sparkles, the field flashes and shakes,
+## and each stack shows its loss once. About 1.2 to 1.8 seconds at speed 1.
+func animate_spell(event: Dictionary, speed: float) -> void:
+    var hits: Array = event.get("hits", [])
+    spell_playing = true
+    var layer := Control.new()   # clips the stars to the field: they come in over its top edge
+    layer.name = "SpellLayer"
+    layer.z_index = 20
+    layer.clip_contents = true
+    layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    layer.size = size
+    add_child(layer)
+    var fall := 0.55 * speed
+    var stagger := minf(0.12, 0.6 / maxf(1.0, float(hits.size()))) * speed
+    var flash := ColorRect.new()
+    flash.name = "SpellFlash"
+    flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    flash.size = size
+    flash.color = Color(0.75, 0.85, 1.0, 0.0)
+    layer.add_child(flash)
+    var dim := create_tween()
+    dim.tween_property(flash, "color:a", 0.18, 0.2 * speed)   # the night sky darkens a little as the stars come
+    for index in hits.size():
+        var hit: Dictionary = hits[index]
+        _drop_star(layer, hit, index * stagger, fall, speed)
+    var last := (maxi(0, hits.size() - 1)) * stagger + fall
+    await get_tree().create_timer(maxf(0.01, last)).timeout
+    # The impacts: a bright flash and a short shake of the whole field.
+    flash.color = Color(1.0, 0.97, 0.85, 0.5)
+    var fade := create_tween()
+    fade.tween_property(flash, "color:a", 0.0, 0.35 * speed)
+    var home := position
+    var shake := create_tween()
+    for step in 6:
+        var push := Vector2(randf_range(-6, 6), randf_range(-5, 5)) * (1.0 - step / 6.0)
+        shake.tween_property(self, "position", home + push, 0.04 * speed)
+    shake.tween_property(self, "position", home, 0.04 * speed)
+    await get_tree().create_timer(maxf(0.01, 0.6 * speed)).timeout
+    position = home
+    layer.queue_free()
+    spell_playing = false
+    spells_played += 1
+
+## One shooting star (and two little ones) onto `hit.cell`, starting after `delay`.
+func _drop_star(layer: Control, hit: Dictionary, delay: float, fall: float, speed: float) -> void:
+    if delay > 0.0: await get_tree().create_timer(delay).timeout
+    if not is_instance_valid(layer): return
+    var aim: Vector2 = cell_point(hit.get("cell", [0, 0])) + Vector2(0, -20)
+    var actor: Node2D = actors.get(str(hit.get("unit", "")))
+    if actor: aim = actor.position + Vector2(0, -20)
+    var start := Vector2(aim.x - 0.55 * (aim.y + 90.0), -90.0)   # from above the field, falling right and down
+    for extra in [[Vector2(-26, 18), 0.55, 0.08], [Vector2(22, 10), 0.45, 0.16]]:
+        _star(layer, start + extra[0], aim + extra[0] * 0.8, fall + extra[2] * speed, float(extra[1]), false)
+    await _star(layer, start, aim, fall, 1.0, true)
+    if not is_instance_valid(layer): return
+    _burst(layer, aim, speed)
+    if actor:
+        var hp := maxi(0, int(actor.get_meta("hp", 0)) - int(hit.get("damage", 0)))
+        actor.set_meta("hp", hp)
+        var unit_hp := maxi(1, int(actor.get_meta("unit_hp", 1)))
+        actor.get_node("Count").text = _badge(actor.get_meta("companion", false), hp, unit_hp, ceili(float(hp) / float(unit_hp)))
+        actor.modulate = Color(1.9, 1.8, 1.2)
+        create_tween().tween_property(actor, "modulate", Color.WHITE, 0.3 * speed)
+    var kills := int(hit.get("kills", 0))
+    var lost := ""
+    if actor and actor.get_meta("companion", false): lost = "\nfalder" if hit.get("died", false) else ""
+    elif kills > 0: lost = "\n%d ud" % kills
+    float_at(aim + Vector2(0, 20), "−%d%s" % [int(hit.get("damage", 0)), lost], Color("fff1a8"), 0.9 * speed)
+
+## A five-pointed star with a glowing tail, from `from` to `to` in `seconds`.
+func _star(layer: Control, from: Vector2, to: Vector2, seconds: float, scale_by: float, bright: bool) -> void:
+    var star := Node2D.new()
+    star.position = from
+    layer.add_child(star)
+    var glow := CanvasItemMaterial.new()
+    glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+    var tail := Line2D.new()
+    tail.name = "Tail"
+    tail.width = 10.0 * scale_by
+    var taper := Curve.new()
+    taper.add_point(Vector2(0, 0))
+    taper.add_point(Vector2(1, 1))
+    tail.width_curve = taper
+    var gradient := Gradient.new()
+    gradient.set_color(0, Color(0.55, 0.7, 1.0, 0.0))
+    gradient.set_color(1, Color(1.0, 0.95, 0.7, 0.9))
+    tail.gradient = gradient
+    tail.material = glow
+    tail.begin_cap_mode = Line2D.LINE_CAP_ROUND
+    tail.end_cap_mode = Line2D.LINE_CAP_ROUND
+    var back := (from - to).normalized() * 70.0 * scale_by
+    tail.points = PackedVector2Array([back, Vector2.ZERO])
+    star.add_child(tail)
+    var halo := Polygon2D.new()
+    halo.polygon = _star_points(13.0 * scale_by, 6.0 * scale_by)
+    halo.color = Color(1.0, 0.85, 0.4, 0.45)
+    halo.material = glow
+    star.add_child(halo)
+    var core := Polygon2D.new()
+    core.name = "Star"
+    core.polygon = _star_points(8.0 * scale_by, 3.4 * scale_by)
+    core.color = Color("fffbe6") if bright else Color("ffe9a0")
+    star.add_child(core)
+    var tween := create_tween().set_parallel()
+    tween.tween_property(star, "position", to, maxf(0.01, seconds)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+    tween.tween_property(core, "rotation", TAU, maxf(0.01, seconds))
+    await tween.finished
+    if is_instance_valid(star): star.queue_free()
+
+static func _star_points(outer: float, inner: float) -> PackedVector2Array:
+    var points := PackedVector2Array()
+    for corner in 10:
+        var angle := -PI / 2.0 + corner * PI / 5.0
+        var radius := outer if corner % 2 == 0 else inner
+        points.append(Vector2(cos(angle), sin(angle)) * radius)
+    return points
+
+## Sparkles and a ring where a star lands.
+func _burst(layer: Control, at: Vector2, speed: float) -> void:
+    var sparks := CPUParticles2D.new()
+    sparks.name = "Sparkles"
+    sparks.position = at
+    sparks.one_shot = true
+    sparks.explosiveness = 1.0
+    sparks.amount = 26
+    sparks.lifetime = maxf(0.05, 0.6 * speed)
+    sparks.direction = Vector2(0, -1)
+    sparks.spread = 180.0
+    sparks.initial_velocity_min = 60.0
+    sparks.initial_velocity_max = 150.0
+    sparks.gravity = Vector2(0, 160)
+    sparks.scale_amount_min = 2.0
+    sparks.scale_amount_max = 4.0
+    var colours := Gradient.new()
+    colours.set_color(0, Color("fffbe6"))
+    colours.set_color(1, Color(0.6, 0.8, 1.0, 0.0))
+    sparks.color_ramp = colours
+    var glow := CanvasItemMaterial.new()
+    glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+    sparks.material = glow
+    layer.add_child(sparks)
+    sparks.emitting = true
+    var ring := Line2D.new()
+    ring.name = "Ring"
+    ring.width = 3.0
+    ring.default_color = Color(1.0, 0.92, 0.6, 0.9)
+    ring.material = glow
+    var circle := PackedVector2Array()
+    for corner in 25: circle.append(Vector2(cos(corner * TAU / 24.0) * 14.0, sin(corner * TAU / 24.0) * 8.0))
+    ring.points = circle
+    ring.position = at + Vector2(0, 18)
+    layer.add_child(ring)
+    var grow := create_tween().set_parallel()
+    grow.tween_property(ring, "scale", Vector2.ONE * 3.0, maxf(0.01, 0.45 * speed))
+    grow.tween_property(ring, "modulate:a", 0.0, maxf(0.01, 0.45 * speed))

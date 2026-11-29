@@ -65,6 +65,19 @@
       "effects": [
         { "type": "heal", "formula": "spellpower * 3" }
       ]
+    },
+    {
+      "id": "stjerneskud",
+      "name": "Stjerneskud",
+      "school": "jul",
+      "level": 1,
+      "manaCost": 0,
+      "targeting": "all_enemies",
+      "radius": 0,
+      "usesPerBattle": 0,
+      "cooldownRounds": 5,
+      "description": "Stjerneskud regner ned over hele kamppladsen. Hver fjendeflok tager 10 skade. Klar igen efter 5 runder.",
+      "effects": [ { "type": "damage", "amount": 10 } ]
     }
   ]
 }

@@ -11,13 +11,22 @@ var body := ""
 var stats := ""
 var victory := false
 var illustration := ""   # Art id shown above the text; "" for none
+## On a snow map: Nissehytten in the snowy night behind the words, the star lit after a win.
+var winter := false
 var eyebrow := ""        # e.g. "THE LAST HUNT  ·  MAP COMPLETE"; "" = the old demo's line
 ## [label, action] pairs, in order; the first takes focus.
-var actions: Array = [["New expedition", "new"], ["Quit", "quit"]]
+var actions: Array = [["Nyt spil", "new"], ["Afslut", "quit"]]
 const BUTTON_NAMES := {"new": "NewExpedition", "quit": "Quit", "continue": "Continue", "retry": "Retry", "menu": "MainMenu"}
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    if winter:
+        var night: Control = preload("res://scripts/snow_night.gd").new()
+        night.name = "WinterNight"
+        night.scene = 4          # SnowNight.HOME
+        night.star_lit = victory
+        night.modulate = Color(0.55, 0.55, 0.62)   # dimmed, so the words stay readable
+        add_child(night)
     var box := VBoxContainer.new()
     box.custom_minimum_size = Vector2(900, 0)
     box.position = Vector2(190, 24)
@@ -27,11 +36,12 @@ func _ready() -> void:
         var art := TextureRect.new()
         art.name = "Illustration"
         art.texture = Art.texture(illustration)
+        art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # pixel art stays crisp
         art.custom_minimum_size = Vector2(900, 440)
         art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
         art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         box.add_child(art)
-    var line := eyebrow if not eyebrow.is_empty() else "THE OLD PASSAGE  ·  " + ("SCENARIO COMPLETE" if victory else "EXPEDITION LOST")
+    var line := eyebrow if not eyebrow.is_empty() else "JULEMANDENS NISSER  ·  " + ("KLARET" if victory else "TABT")
     box.add_child(_label(line, 13, Color("ad854a")))
     box.add_child(_label(heading, 32, Color("f3dfb0") if victory else Color("d98a6a")))
     box.add_child(_label(body, 16, Color("e8d8b8")))

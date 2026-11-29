@@ -1,0 +1,138 @@
+# Builds the native library on Linux, Windows and macOS with each platform's own
+# launcher, then runs the game headless in the official Godot build for that OS.
+# Windows and macOS are checked here and nowhere else: nobody plays them by hand.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+            godot_zip: Godot_v4.7.2-stable_linux.x86_64.zip
+            godot_sha512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+            godot: .tools/godot/Godot_v4.7.2-stable_linux.x86_64
+            library: godot/bin/libumm_combat.so
+          - name: windows
+            os: windows-latest
+            godot_zip: Godot_v4.7.2-stable_win64.exe.zip
+            godot_sha512: 83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993
+            # The console wrapper: it prints to the log and returns Godot's exit code.
+            godot: .tools/godot/Godot_v4.7.2-stable_win64_console.exe
+            library: godot/bin/libumm_combat.dll
+          - name: macos
+            os: macos-latest
+            godot_zip: Godot_v4.7.2-stable_macos.universal.zip
+            godot_sha512: 38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca
+            godot: .tools/godot/Godot.app/Contents/MacOS/Godot
+            library: godot/bin/libumm_combat.dylib
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: lukka/get-cmake@latest
+
+      # godot-cpp (FetchContent) and its compiled objects; a changed CMakeLists or
+      # build profile starts a fresh cache, everything else rebuilds incrementally.
+      - name: Cache the native build
+        uses: actions/cache@v4
+        with:
+          path: godot/native/build
+          key: native-${{ matrix.name }}-${{ hashFiles('godot/native/CMakeLists.txt', 'godot/native/build_profile.json') }}-${{ github.sha }}
+          restore-keys: native-${{ matrix.name }}-${{ hashFiles('godot/native/CMakeLists.txt', 'godot/native/build_profile.json') }}-
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: .tools/godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ matrix.name }}
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools/godot
+          cd .tools/godot
+          curl -fsSL -o "${{ matrix.godot_zip }}" \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${{ matrix.godot_zip }}"
+          sum="$( (sha512sum "${{ matrix.godot_zip }}" 2>/dev/null || shasum -a 512 "${{ matrix.godot_zip }}") | cut -d' ' -f1)"
+          [[ "$sum" == "${{ matrix.godot_sha512 }}" ]] || { echo "SHA-512 mismatch: $sum"; exit 1; }
+          if command -v unzip >/dev/null; then unzip -q "${{ matrix.godot_zip }}"; else cmake -E tar xf "${{ matrix.godot_zip }}"; fi
+          rm "${{ matrix.godot_zip }}"
+          ls -la
+
+      - name: Prepare (Linux)
+        if: runner.os == 'Linux'
+        run: ./scripts/run_godot.sh --prepare
+      - name: Prepare (macOS)
+        if: runner.os == 'macOS'
+        run: ./scripts/run_godot.sh --prepare
+      - name: Prepare (Windows, through run_godot.bat)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: run_godot.bat --prepare
+
+      - name: The library is where umm_combat.gdextension looks
+        run: ls -la godot/bin && test -f "${{ matrix.library }}"
+
+      - name: Native tests (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: ctest --test-dir godot/native/build -C Debug --output-on-failure
+
+      - name: Import the Godot project
+        timeout-minutes: 15
+        run: '"${{ matrix.godot }}" --headless --path godot --editor --import --quiet'
+
+      - name: Smoke jul_theme_smoke
+        timeout-minutes: 10
+        run: '"${{ matrix.godot }}" --headless --audio-driver Dummy --path godot --script res://tests/jul_theme_smoke.gd'
+
+      - name: Smoke jul_finish_smoke
+        timeout-minutes: 10
+        run: |
+          [[ -f godot/tests/jul_finish_smoke.gd ]] || { echo "no jul_finish_smoke yet"; exit 0; }
+          "${{ matrix.godot }}" --headless --audio-driver Dummy --path godot --script res://tests/jul_finish_smoke.gd
+
+      # verify.sh's engine stage builds the SDL desktop build (CMakeLists.txt at the root).
+      - name: Desktop build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev libglm-dev nlohmann-json3-dev libgl-dev zlib1g-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - name: scripts/verify.sh quick (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GODOT_BIN: ${{ github.workspace }}/${{ matrix.godot }}
+        run: ./scripts/verify.sh quick
+
+      - name: Upload the native library
+        uses: actions/upload-artifact@v4
+        with:
+          name: libumm_combat-${{ matrix.name }}
+          path: godot/bin/
+          if-no-files-found: error
+
+      - name: Upload the verify logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.name }}
+          path: |
+            build/verify/
+            godot/native/build/Testing/Temporary/
+          if-no-files-found: ignore

@@ -10,6 +10,12 @@ const NO_CELL := Vector2i(9999, 9999)
 
 var data: UmmMapData
 var _dragging := false
+## The camera follows Alma: when she walks into the outer quarter of the map
+## view it pans smoothly to bring her back to the middle. A hand pan (drag,
+## arrow keys) holds it still until she sets off again.
+const FOLLOW_MARGIN := 0.25
+var follow_paused := false
+var _following := false
 var _hover := NO_CELL
 var _preview: Array[Vector2i] = []
 const ZOOM_MIN := 0.10
@@ -33,6 +39,7 @@ var data_dir := "res://content/data"
 var unit_names: Dictionary = {}
 var unit_defs: Dictionary = {}
 var item_defs: Dictionary = {}
+var spell_defs: Dictionary = {}   # spells.json by id: the names an item's grantsSpells give
 var _xp_title: Label
 var _xp_bar: ProgressBar
 var _xp_detail: Label
@@ -81,6 +88,15 @@ var _quest_count := 0
 const CombatView = preload("res://scripts/combat.gd")
 const FogOverlay = preload("res://scripts/fog_overlay.gd")
 const RESOURCES := ["Gold", "Wood", "Stone", "Obsidian", "Crystal"]
+## What the player reads for the engine's ids (the ids themselves never change).
+## The engine's resource labels (Resources.h): guld, træ, sten, kul, iskrystaller.
+const RESOURCE_NAMES := {"Gold": "Guld", "Wood": "Træ", "Stone": "Sten", "Obsidian": "Kul", "Crystal": "Iskrystaller"}
+## Always in the top bar; the others only once there is some, or some coming in.
+const RESOURCES_SHOWN := ["Gold", "Crystal"]
+const PICKUP_NAMES := {"gold": "guld", "wood": "træ", "stone": "sten", "obsidian": "kul", "crystal": "iskrystaller", "gave": "en julegave"}
+const TERRAIN_NAMES := {"snow": "Sne", "grass": "Græs", "forest": "Skov", "mountain": "Bjerg", "highland": "Højland",
+    "swamp": "Sump", "sand": "Sand", "dune": "Klit", "river": "Flod", "lake": "Sø", "oasis": "Oase", "rock": "Klippe",
+    "ruins": "Ruiner", "wall": "Mur", "obsidian": "Obsidian"}
 ## Native rules (calendar, movement points, fog, ownership). Null if the extension is missing.
 var adventure: RefCounted
 var state: Dictionary = {}
@@ -147,6 +163,8 @@ func _ready() -> void:
     fog.z_index = 20
     fog.data = data
     fog.margin = map_view.margin
+    fog.void_colour = map_view.backdrop()
+    fog.shroud_colour = map_view.art_theme.colour_or("shroud", fog.shroud_colour)
     map_view.add_child(fog)
     if not _start_adventure():
         return
@@ -156,6 +174,13 @@ func _ready() -> void:
     sidebar.get_node("Grid").toggled.connect(_toggle_grid)
     sidebar.get_node("Center").pressed.connect(center_hero)
     sidebar.get_node("Overview").pressed.connect(fit_map)
+    # The map's tool bar has the grid, Find Alma and the whole map: the sidebar keeps
+    # the room for the orders, so every button fits at 1920 x 1011 without scrolling.
+    for twin in ["Grid", "Center", "Overview"]: sidebar.get_node(twin).hide()
+    sidebar.add_theme_constant_override("separation", 6)
+    sidebar.get_node("Portrait").custom_minimum_size.y = 76
+    sidebar.get_node("Inspection").custom_minimum_size.y = 62
+    sidebar.get_node("Route").custom_minimum_size.y = 40
     sidebar.get_node("Portrait").texture = Art.texture("hero.portrait")
     encounter = JSON.parse_string(FileAccess.get_file_as_string("res://content_source/dungeon_encounter.json"))
     var units: Variant = JSON.parse_string(FileAccess.get_file_as_string(data_dir.path_join("units.json")))
@@ -166,6 +191,9 @@ func _ready() -> void:
     var items: Variant = JSON.parse_string(FileAccess.get_file_as_string(data_dir.path_join("items.json")))
     if items is Dictionary:
         for item in items.items: item_defs[item.id] = item
+    var spell_list: Variant = JSON.parse_string(FileAccess.get_file_as_string(data_dir.path_join("spells.json")))
+    if spell_list is Dictionary:
+        for spell in spell_list.get("spells", []): spell_defs[spell.id] = spell
     map_view.art_theme.apply_ui($HUD/Layout)
     _build_expedition_controls()
     _build_turn_hud()
@@ -179,14 +207,14 @@ func _ready() -> void:
     _entered_cell(hero.cell)
     fit_map()
     if campaign != null:
-        notice.text = "%s. Press Q for the quest log." % str(campaign_map.get("title", data.title))
+        notice.text = "%s. Tryk Q for at se dine opgaver." % str(campaign_map.get("title", data.title))
         if not resume_save.is_empty() and _map_save_matches(resume_save): _load_map_save(resume_save)
         else: _write_saves()   # each map's start is a Continue point
 
 func _start_adventure() -> bool:
     if campaign != null: return _start_campaign_map()
     if not ClassDB.class_exists("UmmAdventure"):
-        notice.text = "Native adventure rules are missing. Rebuild with ./scripts/run_godot.sh."
+        notice.text = "Spillets regler mangler. Byg spillet igen med ./scripts/run_godot.sh."
         set_process(false)
         set_process_unhandled_input(false)
         return false
@@ -200,7 +228,7 @@ func _start_adventure() -> bool:
         ProjectSettings.globalize_path(triggers) if FileAccess.file_exists(triggers) else ""))
     _quest_count = 0
     if not state.get("ok", false):
-        notice.text = "Could not start the adventure: " + str(state.get("error", "unknown error"))
+        notice.text = "Spillet kunne ikke starte: " + str(state.get("error", "ukendt fejl"))
         set_process(false)
         set_process_unhandled_input(false)
         return false
@@ -218,7 +246,7 @@ func _start_campaign_map() -> bool:
     state = JSON.parse_string(adventure.campaign_start_map(seed))
     _quest_count = 0
     if not state.get("ok", false):
-        notice.text = "Could not start %s: %s" % [str(campaign_map.get("title", "this map")), str(state.get("error", "unknown error"))]
+        notice.text = "%s kunne ikke starte: %s" % [str(campaign_map.get("title", "Kortet")), str(state.get("error", "ukendt fejl"))]
         set_process(false)
         set_process_unhandled_input(false)
         return false
@@ -302,7 +330,7 @@ func open_party() -> bool:
 
 ## The commander's path (K): chosen at level 2; each level adds its next skill.
 func open_tree() -> bool:
-    if hero.moving or is_instance_valid(battle): return false
+    if hero.moving or is_instance_valid(battle) or not _tree_open(): return false
     var screen := TreeScreen.new()
     screen.host = self
     screens.push(screen, func(_result: Dictionary):
@@ -345,11 +373,12 @@ func unequip(slot: String) -> Dictionary:
     return reply
 
 func open_garrison() -> bool:
+    if _is_jul(): return false   # no rival bands on the jul map: R and the button are off
     if hero.moving or is_instance_valid(battle) or not _owned_site(hero.cell): return false
     var screen := GarrisonScreen.new()
     screen.host = self
     screen.cell = hero.cell
-    screen.title = str(data.objects.get(hero.cell, {}).get("name", "Garrison"))
+    screen.title = str(data.objects.get(hero.cell, {}).get("name", "Vagthold"))
     screens.push(screen, func(_result: Dictionary):
         _apply_state(state)
         _update_expedition())
@@ -368,7 +397,7 @@ func open_town() -> bool:
     var landmark: Dictionary = data.objects.get(hero.cell, {})
     if landmark.get("type", "") == "dwelling":
         screen.view_art = map_view.object_texture(landmark)
-        screen.eyebrow_text = "DWELLING  ·  RECRUITS GATHER WEEKLY"
+        screen.eyebrow_text = "HYTTE  ·  NYE VENNER HVER UGE"
         screen.can_build = false
     elif data.ground == "grass" and Art.has_art("screen.town_varenhold"):
         screen.view_art = "screen.town_varenhold"
@@ -385,6 +414,29 @@ func _owned_town(cell: Vector2i) -> bool:
 func _hero_cell() -> Vector2i:
     return Vector2i(state.hero[0], state.hero[1])
 
+## The path screen has something to offer only where the commander can reach
+## level 2 (a path is chosen there); on a map capped at level 1 it stays shut.
+func _tree_open() -> bool:
+    var hp: Dictionary = state.get("hero_progress", {})
+    return int(hp.get("cap", hp.get("max", 10))) >= 2
+
+## True on a snow map (the jul package): Christmas scenes, Christmas wording.
+func _is_jul() -> bool:
+    return map_view.art_theme.config.get("id", "") == "jul"
+
+## The old game's world screen (M) stays in the code and its smoke test, but this
+## game has no realm to show: no button, no key, unless a test turns it on.
+var show_realm := false:
+    set(value):
+        show_realm = value
+        var button: Node = sidebar.get_node_or_null("Realm") if sidebar != null else null
+        if button != null: button.visible = value
+
+## A terrain id as the player reads it; on a snow map the wood is a wood of Christmas trees.
+func _terrain_name(terrain: String) -> String:
+    if terrain == "forest" and map_view.art_theme.config.get("id", "") == "jul": return "Juletræer"
+    return str(TERRAIN_NAMES.get(terrain, terrain.capitalize()))
+
 func _apply_state(next: Dictionary) -> void:
     state = next
     if next.get("army") is Array and not _same_army(next.army, army):   # the story gave or took troops
@@ -399,7 +451,7 @@ func _apply_state(next: Dictionary) -> void:
     _update_offers()
     var quests: Array = state.get("quests", [])
     if quests.size() > _quest_count and _quest_count > 0:
-        notice.text = "New quest: %s  (Q to open the quest log)" % quests[-1].title
+        notice.text = "Ny opgave: %s  (tryk Q for at se dine opgaver)" % quests[-1].title
     _quest_count = quests.size()
     if quest_log != null and quest_log.visible: quest_log.show_quests(quests, state.get("lore", []), _quest_progress())
     var guarded: Dictionary = {}
@@ -423,7 +475,7 @@ func _apply_state(next: Dictionary) -> void:
             var count := 0
             for stack in _encounters_for(data.objects.get(cell, {})):
                 count += int(stack.count)
-            badge.text = "%d guards" % count
+            badge.text = "%d fjender" % count
             badge.visible = guarded.has(cell) and fog.is_explored(cell)
     map_view.remove_objects(state.get("vanished", []))
     map_view.mark_sites(state.get("sites", []))
@@ -447,13 +499,13 @@ func _announce_levels(reply: Dictionary) -> void:
     reply.erase("level_ups")          # the same reply is applied again later
     for up in ups:
         var skill := str(up.get("skill", ""))
-        var spec := {"title": "LEVEL %d" % int(up.level), "picture": "hero.portrait"}
+        var spec := {"title": "NIVEAU %d" % int(up.level), "picture": "hero.portrait"}
         if skill.is_empty() and state.get("tree", {}).get("needs_path", false):
-            spec.flavour = "Your commander has earned a name among the Cruths. Choose a path: Marshal, Siegemaster or Quartermaster. It is chosen for good."
-            spec.buttons = ["Choose a path"]
+            spec.flavour = "Alma er blevet dygtigere. Nu skal du vælge en vej for hende. Valget kan ikke laves om."
+            spec.buttons = ["Vælg en vej"]
             show_popup(spec, func(_choice: int): open_tree.call_deferred())
         elif not skill.is_empty():
-            spec.flavour = "Your commander grows in the %s's craft." % str(state.get("tree", {}).get("chosen", "")).capitalize()
+            spec.flavour = "Alma bliver dygtigere på sin vej: %s." % str(state.get("tree", {}).get("chosen", "")).capitalize()
             spec.reward = "%s: %s" % [skill, str(up.get("text", ""))]
             show_popup(spec)
         else:
@@ -467,8 +519,8 @@ func _show_xp_gain() -> void:
     if _last_xp >= 0 and xp > _last_xp:
         var text := "+%d XP" % (xp - _last_xp)
         if int(hp.level) > _last_level:
-            text += "   LEVEL %d!" % int(hp.level)
-            notice.text = "Level %d reached." % int(hp.level)
+            text += "   NIVEAU %d!" % int(hp.level)
+            notice.text = "Du er nået til niveau %d." % int(hp.level)
         _float_text(text, Color("f0d070") if int(hp.level) == _last_level else Color("ffe9a0"))
     _last_xp = xp
     _last_level = int(hp.level)
@@ -501,7 +553,7 @@ func _xp_at(cell: Vector2i) -> int:
 func _level_note(gain: int) -> String:
     var hp: Dictionary = state.get("hero_progress", {})
     if hp.is_empty(): return ""
-    return "  → level %d!" % (int(hp.level) + 1) if int(hp.xp) + gain >= int(hp.next) else ""
+    return "  → niveau %d!" % (int(hp.level) + 1) if int(hp.xp) + gain >= int(hp.next) else ""
 
 ## The items the commander carries (the session's "items"), keepsakes aside:
 ## those have their own shelf on the Hero screen. [{id, name}]
@@ -530,10 +582,10 @@ func claim_chest(gold: bool) -> bool:
 func _offer_chest(chest: Dictionary) -> void:
     if is_instance_valid(_chest_panel): return
     var landmark: Dictionary = data.objects.get(hero.cell, {})
-    show_popup({"title": str(landmark.get("name", "A chest")),
-        "flavour": "The lid is stiff with frost. Inside: coin, and a soldier's journal that someone kept for a long time.",
+    show_popup({"title": str(landmark.get("name", "En kiste")),
+        "flavour": "Du åbner den forsigtigt. Indeni ligger der guldmønter og en gammel dagbog.",
         "picture": map_view.object_texture(landmark),
-        "buttons": ["Keep the gold  (+%d Gold)" % int(chest.gold), "Read the journal  (+%d XP%s)" % [int(chest.xp), _level_note(int(chest.xp))]]},
+        "buttons": ["Tag guldet  (+%d guld)" % int(chest.gold), "Læs dagbogen  (+%d XP%s)" % [int(chest.xp), _level_note(int(chest.xp))]]},
         func(choice: int): claim_chest(choice == 0))
     _chest_panel = popup
 
@@ -574,20 +626,21 @@ func _site_popup(cell: Vector2i, found: String) -> Dictionary:
     var flavour := ""
     match str(landmark.get("type", "")):
         "pickup":
-            flavour = {"wood": "A stack of cut timber, left to weather under the pines.",
-                "stone": "Dressed stone from a fallen wall, ready to haul.",
-                "gold": "A soldier's purse, dropped in the grass and never missed.",
-                "crystal": "Frost-clear crystals glitter between the roots.",
-                "obsidian": "Black glass, sharp as the day the mountain spat it out.",
-                "campfire": "An abandoned campfire. Whoever sat here left in a hurry, and left their goods."}.get(kind, "Something worth taking lies here.")
-        "artifact": flavour = "Half-buried in the earth, something waits for a hand to lift it."
-        "mill": flavour = "The miller counts out this week's due." if not body.contains("nothing more") else "The miller shakes his head: you have had this week's due."
-        "stables": flavour = "The stable master brings out fresh horses."
-        "watchtower": flavour = "From the top of the tower, the land for leagues around lies open."
-        "learning_stone": flavour = "Runes cut deep into the stone. Your company reads them by torchlight."
-        "obelisk": flavour = "A black obelisk, older than any house in the marches. Veins of light move under its surface."
+            flavour = {"wood": "En stak brænde, pænt stablet under grantræerne.",
+                "stone": "Tilhugne sten fra en gammel mur, lige til at tage med.",
+                "gold": "Noget glimter i sneen. Det er guld!",
+                "crystal": "Iskrystaller glimter i sneen mellem rødderne.",
+                "obsidian": "En sæk kul. Den er tung, men den brænder godt.",
+                "gave": "En julegave med rød sløjfe. Der står ikke noget navn på.",
+                "campfire": "Et forladt bål. Nogen havde travlt med at komme væk og glemte deres ting."}.get(kind, "Her ligger noget, der er værd at tage med.")
+        "artifact": flavour = "Halvt begravet ligger der noget og venter på at blive samlet op."
+        "mill": flavour = "Mølleren tæller ugens betaling op." if not body.contains("nothing more") else "Mølleren ryster på hovedet: Du har fået ugens betaling."
+        "stables": flavour = "Staldmesteren henter friske heste."
+        "watchtower": flavour = "Fra toppen af tårnet kan du se langt ud over landet."
+        "learning_stone": flavour = "Der er ristet runer dybt i stenen. I læser dem i fakkelskær."
+        "obelisk": flavour = "En sort sten, ældre end alle huse her. Der bevæger sig lys under overfladen."
     if not body.is_empty(): body = body.left(1).to_upper() + body.substr(1)
-    return {"title": name if not name.is_empty() else "Found", "flavour": flavour, "reward": body,
+    return {"title": name if not name.is_empty() else "Fundet", "flavour": flavour, "reward": body,
         "picture": map_view.object_texture(landmark) if not landmark.is_empty() else ""}
 
 ## What a site does, for the sidebar (HoMM3 right-click text).
@@ -598,20 +651,21 @@ func _site_text(cell: Vector2i, landmark: Dictionary) -> String:
     match str(landmark.get("type", "")):
         "pickup":
             var kind := str(landmark.get("kind", ""))
-            if kind == "chest": return "A chest: gold, or experience for you and your companions."
-            if kind == "campfire": return "An abandoned camp: gold and timber."
-            return "Resources lying unclaimed: %s." % kind.capitalize()
-        "artifact": return "Something lies half-buried here." + (" (taken)" if used else "")
+            if kind == "chest": return "Her er noget godt gemt: guld, eller XP til dig og dine venner."
+            if kind == "campfire": return "En forladt lejr: guld og træ."
+            if kind == "gave": return "En julegave. Gå hen og pak den op!"
+            return "Noget, du kan samle op: %s." % str(PICKUP_NAMES.get(kind, kind))
+        "artifact": return "Her ligger noget halvt begravet." + (" (taget)" if used else "")
         "mill":
-            var pay := "+500 Gold" if landmark.get("kind", "") == "watermill" else "+2 Wood, +2 Stone"
-            return "Pays %s once a week.%s" % [pay, " Visited this week." if used else ""]
-        "stables": return "Fresh horses: +3 movement until the week ends.%s" % [" Used this week." if used else ""]
-        "watchtower": return "Climb it to see far across the land.%s" % [" Visited." if used else ""]
-        "learning_stone": return "Runes that teach: +400 XP, once.%s%s" % [_level_note(400) if not used else "", " Read." if used else ""]
-        "obelisk": return "A black stone veined with violet. It shows where the passage is not.%s" % [" Read." if used else ""]
+            var pay := "+500 guld" if landmark.get("kind", "") == "watermill" else "+2 træ, +2 sten"
+            return "Giver %s en gang om ugen.%s" % [pay, " Besøgt i denne uge." if used else ""]
+        "stables": return "Friske heste: +3 skridt resten af ugen.%s" % [" Brugt i denne uge." if used else ""]
+        "watchtower": return "Klatr op og se langt ud over landet.%s" % [" Besøgt." if used else ""]
+        "learning_stone": return "Runer, der lærer dig noget: +400 XP, én gang.%s%s" % [_level_note(400) if not used else "", " Læst." if used else ""]
+        "obelisk": return "En sort sten med violette årer. Den viser, hvor gangen ikke er.%s" % [" Læst." if used else ""]
         "dwelling":
             var unit := str(unit_names.get(str(landmark.get("kind", "")), str(landmark.get("kind", "")).capitalize()))
-            return "A dwelling: capture it to recruit %s each week." % unit
+            return "En hytte. Når den er din, kan du hente flere herfra hver uge: %s." % unit
     return ""
 
 ## Shows war-bands the player can currently see; hides the rest.
@@ -671,7 +725,7 @@ func _animate_rivals(moves: Array) -> void:
     for move in moves:
         var sprite: Node2D = _rival_sprites.get(int(move.id))
         if sprite == null:
-            sprite = _make_rival_sprite(str(move.get("name", "Enemy army")), str(move.get("roster", "shariw")))
+            sprite = _make_rival_sprite(str(move.get("name", "Fjendeflok")), str(move.get("roster", "shariw")))
             _rival_sprites[int(move.id)] = sprite
         sprite.visible = true
         sprite.set_meta("moving", true)
@@ -734,6 +788,19 @@ func _joins_scene(entry: Dictionary) -> bool:
     if entry.has("frames"): return true
     return entry.has("line") and not entry.line.has("title") and not str(entry.line.speaker).is_empty()
 
+## What finding a commander's item means for the player, from items.json:
+## a spell it grants ("Nu kan du kaste Stjerneskud i kamp."), or that it must be
+## worn to help ("Tag den på under Alma og ting (H).").
+func item_notice(id: String, name: String) -> String:
+    var def: Dictionary = item_defs.get(id, {})
+    var granted: Array = []
+    for spell in def.get("grantsSpells", []):
+        granted.append(str(spell_defs.get(str(spell), {}).get("name", str(spell).capitalize())))
+    if not granted.is_empty():
+        return "Du fandt %s! Nu kan du kaste %s i kamp. Den virker, bare Alma har den med." % [name, " og ".join(granted)]
+    var plural := name.ends_with("er")   # Julemandens luffer, støvler
+    return "Du fandt %s! Tag %s på under Alma og ting (H), så hjælper %s hele flokken." % [name, "dem" if plural else "den", "de" if plural else "den"]
+
 ## One engine story event as a queue entry ({} = nothing to show).
 func _story_entry(event: Dictionary, skip: Array) -> Dictionary:
     match str(event.get("kind", "")):
@@ -742,23 +809,23 @@ func _story_entry(event: Dictionary, skip: Array) -> Dictionary:
         "scene":
             return {"frames": event.get("frames", [])} if not event.get("frames", []).is_empty() else {}
         "lore":
-            return {"line": {"speaker": "", "title": "Journal", "portrait": "",
-                "text": "New in your journal: %s. Press Q to read it." % str(event.get("title", ""))}}
+            return {"line": {"speaker": "", "title": "Dagbog", "portrait": "",
+                "text": "Nyt i din dagbog: %s. Tryk Q for at læse det." % str(event.get("title", ""))}}
         "item":
             var id := str(event.get("id", ""))
             if id in skip:
                 skip.erase(id)   # the spoils screen showed this one
                 return {}
             var keepsake := str(event.get("item_kind", "")) == "keepsake"
-            return {"line": {"speaker": "", "title": "Found", "portrait": "item." + id,
-                "text": "You found: %s. %s" % [str(event.get("name", id)),
-                    "Read it on the Hero screen (H)." if keepsake else "Wear it from the Hero screen (H)."]}}
+            return {"line": {"speaker": "", "title": "Fundet", "portrait": "item." + id,
+                "text": "Du fandt: %s. Læs det på Almas side (H)." % str(event.get("name", id)) if keepsake
+                    else item_notice(id, str(event.get("name", id)))}}
         "item_lost":
-            return {"line": {"speaker": "", "title": "Given up", "portrait": "item." + str(event.get("id", "")),
-                "text": "You gave up: %s." % str(event.get("name", event.get("id", "")))}}
+            return {"line": {"speaker": "", "title": "Givet væk", "portrait": "item." + str(event.get("id", "")),
+                "text": "Du gav slip på: %s." % str(event.get("name", event.get("id", "")))}}
         "party":
-            return {"line": {"speaker": "", "title": "Companions", "portrait": "portrait.companion." + str(event.get("id", "")),
-                "text": str(event.get("text", "")) + "  (P: companions)"}}
+            return {"line": {"speaker": "", "title": "Venner", "portrait": "portrait.companion." + str(event.get("id", "")),
+                "text": str(event.get("text", "")) + "  (P: venner)"}}
     return {}
 
 ## Shows the next queued story entries: every line up to the next scene goes to
@@ -802,9 +869,10 @@ func _open_story_screen(entry: Dictionary) -> void:
         view.wounded_until = _wounded_days()
     else:
         view = ChapterScene.new()
+        view.winter = _is_jul()
         view.outcome = {"frames": entry.get("frames", [])}
         view.heading = _scene_heading()
-        view.close_label = "Back to the map"
+        view.close_label = "Tilbage til kortet"
     view.theme = $HUD/Layout.theme
     _scene_screen = view
     var epoch := _scene_epoch
@@ -838,6 +906,9 @@ func is_showing_report() -> bool:
 ## spoils screen) ahead of every scene and line the battle set off.
 func _report_battle(record: Dictionary, spoils: Dictionary) -> void:
     if not str(record.get("result", "")) in ["victory", "defeat", "retreat"]: return
+    for item in spoils.get("items", []):   # what the find does for the player, on its card
+        if item is Dictionary and str(item.get("kind", "")) != "keepsake" and not item.has("note"):
+            item["note"] = item_notice(str(item.get("id", "")), str(item.get("name", item.get("id", ""))))
     var entries: Array = [{"report": "result", "record": record}]
     var found: bool = not spoils.get("resources", {}).is_empty() or not spoils.get("items", []).is_empty()
     if record.result == "victory" and found: entries.append({"report": "spoils", "spoils": spoils})
@@ -846,7 +917,7 @@ func _report_battle(record: Dictionary, spoils: Dictionary) -> void:
 ## Where the scene happens: the landmark the hero stands on, else the map.
 func _scene_heading() -> String:
     var place := ""
-    if state.has("hero"): place = str(data.objects.get(_hero_cell(), {}).get("name", ""))
+    if state.has("hero"): place = str(map_view.object_at(_hero_cell()).get("name", ""))
     if place.is_empty(): place = str(campaign_map.get("title", data.title))
     return place.to_upper()
 
@@ -873,7 +944,7 @@ func _update_offers() -> void:
 func accept_offer(id: String) -> bool:
     var reply: Dictionary = JSON.parse_string(adventure.accept_offer(id))
     if not reply.get("ok", false):
-        notice.text = str(reply.get("error", "That offer is not available."))
+        notice.text = str(reply.get("error", "Det tilbud findes ikke længere."))
         return false
     _apply_state(reply)
     _say(reply)
@@ -887,7 +958,7 @@ func save_game() -> bool:
     if adventure == null or hero.moving or is_instance_valid(battle) or turn_busy: return false
     if state.get("won", false): return false   # the map is over; the campaign has moved on
     var reply := _write_saves()
-    notice.text = "Game saved (F9 to load)." if reply.get("ok", false) else str(reply.get("error", "Could not save."))
+    notice.text = "Spillet er gemt (F9 henter det igen)." if reply.get("ok", false) else str(reply.get("error", "Spillet kunne ikke gemmes."))
     return reply.get("ok", false)
 
 ## The map save, and in campaign mode the campaign's position beside it.
@@ -916,7 +987,7 @@ func load_game() -> bool:
 func _load_map_save(path: String) -> bool:
     var reply: Dictionary = JSON.parse_string(adventure.load_game(ProjectSettings.globalize_path(path)))
     if not reply.get("ok", false):
-        notice.text = str(reply.get("error", "Could not load."))
+        notice.text = str(reply.get("error", "Spillet kunne ikke hentes."))
         return false
     _gate_dismissed = false
     var extra: Dictionary = reply.get("extra", {})
@@ -936,7 +1007,7 @@ func _load_map_save(path: String) -> bool:
     hero.place_at(_hero_cell())
     _entered_cell(hero.cell)
     center_hero()
-    notice.text = "Game loaded: day %d of week %d." % [state.day_of_week, state.week]
+    notice.text = "Spillet er hentet: dag %d i uge %d." % [state.day_of_week, state.week]
     _say(reply)   # story still pending when the game was saved
     return true
 
@@ -950,8 +1021,9 @@ func _quest_progress() -> Dictionary:
     var total := 0
     var remaining := 0
     var packs_remaining := 0
-    for cell: Vector2i in data.objects:
-        var landmark: Dictionary = data.objects[cell]
+    var every: Dictionary = map_view.concealed.merged(data.objects)   # beaten packs are off the map, but count
+    for cell: Vector2i in every:
+        var landmark: Dictionary = every[cell]
         if not WOLF_PACKS.has(str(landmark.get("name", ""))): continue
         for stack in _encounter_entry(landmark).get("guards", []):
             total += int(stack.get("count", 0))
@@ -960,7 +1032,7 @@ func _quest_progress() -> Dictionary:
             for stack in _encounters_for(landmark):
                 remaining += int(stack.get("count", 0))
     if total == 0: return {}
-    return {"wolves": "Wolves remaining: %d / %d   ·   Packs remaining: %d / %d" % [remaining, total, packs_remaining, WOLF_PACKS.size()]}
+    return {"wolves": "Ulve tilbage: %d / %d   ·   Flokke tilbage: %d / %d" % [remaining, total, packs_remaining, WOLF_PACKS.size()]}
 
 func _build_turn_hud() -> void:
     dialogue = DialoguePanel.new()
@@ -977,31 +1049,32 @@ func _build_turn_hud() -> void:
     sidebar.move_child(_offer_box, sidebar.get_node("Spacer").get_index())
     var commander := Button.new()
     commander.name = "Hero"
-    commander.text = "Hero & items     H"
+    commander.text = "Alma og ting     H"
     commander.pressed.connect(open_hero)
     sidebar.add_child(commander)
     sidebar.move_child(commander, sidebar.get_node("Grid").get_index())
     var tree := Button.new()
     tree.name = "Tree"
-    tree.text = "Commander's path     K"
+    tree.text = "Almas vej     K"
     tree.pressed.connect(open_tree)
     sidebar.add_child(tree)
     sidebar.move_child(tree, sidebar.get_node("Grid").get_index())
     var party := Button.new()
     party.name = "Party"
-    party.text = "Companions     P"
+    party.text = "Venner     P"
     party.pressed.connect(open_party)
     sidebar.add_child(party)
     sidebar.move_child(party, sidebar.get_node("Grid").get_index())
     var realm := Button.new()
     realm.name = "Realm"
-    realm.text = "The realm     M"
+    realm.text = "Riget     M"
     realm.pressed.connect(open_world)
+    realm.visible = show_realm
     sidebar.add_child(realm)
     sidebar.move_child(realm, sidebar.get_node("Grid").get_index())
     var quests := Button.new()
     quests.name = "Quests"
-    quests.text = "Quest log     Q"
+    quests.text = "Opgaver     Q"
     quests.pressed.connect(toggle_quest_log)
     sidebar.add_child(quests)
     sidebar.move_child(quests, sidebar.get_node("Grid").get_index())
@@ -1047,41 +1120,44 @@ func _build_turn_hud() -> void:
     sidebar.move_child(_xp_detail, _xp_bar.get_index() + 1)
     _end_day_button = Button.new()
     _end_day_button.name = "EndDay"
-    _end_day_button.text = "End day     E"
+    _end_day_button.text = "Afslut dagen     E"
     _end_day_button.pressed.connect(end_day)
     sidebar.add_child(_end_day_button)
     sidebar.move_child(_end_day_button, sidebar.get_node("Grid").get_index())
-    $HUD/Layout/Footer.text = "ARROWS / WASD pan  •  CLICK travel  •  E end day  •  T town  •  R garrison  •  P companions  •  Q quests  •  F5 save  •  F9 load"
+    $HUD/Layout/Footer.text = "PILE / WASD flyt kortet  •  KLIK gå  •  E afslut dagen  •  T gå indenfor  •  %sP venner  •  Q opgaver  •  F5 gem  •  F9 hent" % ("" if _is_jul() else "R vagthold  •  ")
 
 func _update_turn_hud() -> void:
     if not is_instance_valid(_calendar_label): return
-    _calendar_label.text = "DAY %d   ·   WEEK %d   ·   MONTH %d" % [state.day_of_week, state.week, state.month]
+    _calendar_label.text = "DAG %d   ·   UGE %d   ·   MÅNED %d" % [state.day_of_week, state.week, state.month]
     var parts: Array[String] = []
     for resource in RESOURCES:
-        var line := "%s %d" % [resource, state.treasury[resource]]
         var net := int(state.income[resource]) - (int(state.get("upkeep", 0)) if resource == "Gold" else 0)
+        if not resource in RESOURCES_SHOWN and int(state.treasury[resource]) == 0 and net == 0: continue   # Træ, Sten, Kul: nothing to tell
+        var line := "%s %d" % [str(RESOURCE_NAMES.get(resource, resource)), state.treasury[resource]]
         if net != 0:
             line += " (%+d)" % net
         parts.append(line)
     _treasury_label.text = "    ".join(parts)
-    _moves_label.text = "Movement  %.1f / %.0f" % [state.moves, state.moves_max]
+    _moves_label.text = "Skridt  %.1f / %.0f" % [state.moves, state.moves_max]
     var hp: Dictionary = state.get("hero_progress", {})
     if is_instance_valid(_xp_bar) and not hp.is_empty():
         var span := maxi(1, int(hp.next) - int(hp.prev))
         var needs: bool = state.get("tree", {}).get("needs_path", false)
         var cap := int(hp.get("cap", hp.get("max", 10)))
         var capped := cap < int(hp.get("max", 10))   # this map holds the commander back
-        _xp_title.text = "Commander  ·  Level %d%s%s" % [int(hp.level), "  ·  cap %d" % cap if capped else "",
-            "   ·   choose your path (K)" if needs else ""]
+        _xp_title.text = "Alma  ·  Niveau %d%s%s" % [int(hp.level), "  ·  højst %d" % cap if capped else "",
+            "   ·   vælg din vej (K)" if needs else ""]
         _xp_bar.max_value = span
         _xp_bar.value = int(hp.xp) - int(hp.prev)
         if capped and int(hp.level) >= cap:
-            _xp_detail.text = "Level %d is as far as this land can teach you." % cap
+            _xp_detail.text = "Niveau %d er det højeste, du kan nå her." % cap
         elif int(hp.level) >= int(hp.get("max", 10)):
-            _xp_detail.text = "The height of a commander's craft: level %d." % int(hp.level)
+            _xp_detail.text = "Du har nået det højeste niveau: %d." % int(hp.level)
         else:
-            _xp_detail.text = "%d / %d XP  ·  %d to level %d" % [
+            _xp_detail.text = "%d / %d XP  ·  %d til niveau %d" % [
                 int(hp.xp) - int(hp.prev), span, int(hp.next) - int(hp.xp), int(hp.level) + 1]
+    var tree_button := sidebar.get_node_or_null("Tree") as Button
+    if tree_button != null: tree_button.visible = _tree_open()
     _end_day_button.disabled = hero.moving or is_instance_valid(battle) or turn_busy or _story_blocks_exploration() or state.get("won", false)
 
 ## True while the Shariw turn animates; blocks another End Day.
@@ -1096,14 +1172,14 @@ func end_day() -> void:
     _apply_state(next)
     await _day_transition(str(next.get("tended", "")))
     _say(next)
-    var message := "Day %d of week %d dawns. Your expedition is rested." % [state.day_of_week, state.week]
+    var message := "Det er dag %d i uge %d. Din flok er udhvilet." % [state.day_of_week, state.week]
     if state.get("story_choice", {}).get("id", "") == "ushari_at_night":
-        message = "Night falls. Ushari arrives from the west road."
+        message = "Natten falder på. Ushari kommer ad vejen fra vest."
     if not str(next.get("event", "")).is_empty():
         message += " " + str(next.event)
     notice.text = message
     if not str(next.get("tended", "")).is_empty():
-        _float_text("The bitten are cured", Color("b9e0cc"))
+        _float_text("De bidte er raske igen", Color("b9e0cc"))
         _update_expedition()
     _inspect(_hover)
     if _check_lost():
@@ -1132,11 +1208,11 @@ func _day_transition(tended := "") -> void:
     words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     var new_week := int(state.day_of_week) == 1
-    words.text = "WEEK %d\nA new week begins" % int(state.week) if new_week else "DAY %d  ·  WEEK %d\nA new day dawns" % [int(state.day_of_week), int(state.week)]
+    words.text = "UGE %d\nEn ny uge begynder" % int(state.week) if new_week else "DAG %d  ·  UGE %d\nEn ny dag begynder" % [int(state.day_of_week), int(state.week)]
     if state.get("story_choice", {}).get("id", "") == "ushari_at_night":
-        words.text = "NIGHT FALLS\nA rider on the west road"
+        words.text = "NATTEN FALDER PÅ\nEn rytter på vejen fra vest"
     if not tended.is_empty():
-        words.text += "\n\nThe bitten are tended in %s.\nThe sickness has left them." % tended
+        words.text += "\n\nDe bidte bliver passet i %s.\nSygdommen er væk." % tended
     words.add_theme_font_size_override("font_size", 32 if new_week else 26)
     words.add_theme_color_override("font_color", Color("edcf91"))
     overlay.add_child(words)
@@ -1164,6 +1240,8 @@ func _process(delta: float) -> void:
         _stop_zoom()
         camera.position += direction.normalized() * 500.0 * delta / camera.zoom.x
         _clamp_camera()
+        _hand_pan()
+    _follow_hero(delta)
     if _dragging and not (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)):
         _dragging = false
     var screen := get_viewport().get_mouse_position()
@@ -1197,6 +1275,7 @@ func _unhandled_input(event: InputEvent) -> void:
         _stop_zoom()
         camera.position -= event.relative / camera.zoom
         _clamp_camera()
+        _hand_pan()
     elif event is InputEventKey and event.pressed and not event.echo:
         match event.keycode:
             KEY_G:
@@ -1214,7 +1293,7 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_K:
                 open_tree()
             KEY_M:
-                open_world()
+                if show_realm: open_world()
             KEY_F5:
                 save_game()
             KEY_F9:
@@ -1243,19 +1322,19 @@ func _inspect(cell: Vector2i) -> void:
     _preview.clear()
     overlay.reachable = -1
     if map_view.margin.has(cell):
-        sidebar.get_node("Inspection").text = "Beyond this land\nThe country runs on, but your road does not lead there."
-        sidebar.get_node("Route").text = "Out of reach."
+        sidebar.get_node("Inspection").text = "Uden for kortet\nSkoven fortsætter, men din vej går ikke derud."
+        sidebar.get_node("Route").text = "Uden for rækkevidde."
     elif not data.tiles.has(cell):
-        sidebar.get_node("Inspection").text = "Hover over the land to inspect terrain and landmarks."
-        sidebar.get_node("Route").text = "Click a reachable hex to travel."
+        sidebar.get_node("Inspection").text = "Hold musen over kortet for at se, hvad der er."
+        sidebar.get_node("Route").text = "Klik på et felt for at gå derhen."
     elif fog != null and not fog.is_explored(cell):
-        sidebar.get_node("Inspection").text = "Unexplored\n[%d, %d]" % [cell.x, cell.y]
-        sidebar.get_node("Route").text = "Scout closer to chart a course."
+        sidebar.get_node("Inspection").text = "Ukendt\n[%d, %d]" % [cell.x, cell.y]
+        sidebar.get_node("Route").text = "Gå tættere på for at se mere."
     else:
         var tile: Dictionary = data.tiles[cell]
-        var terrain := str(tile.terrain).capitalize()
+        var terrain := _terrain_name(str(tile.terrain))
         if tile.get("road", false):
-            terrain += " · Road"
+            terrain += " · Vej"
         var landmark: Dictionary = data.objects.get(cell, {})
         var heading := str(landmark.get("name", terrain))
         sidebar.get_node("Inspection").text = "%s\n%s · [%d, %d]" % [heading, terrain, cell.x, cell.y]
@@ -1263,39 +1342,39 @@ func _inspect(cell: Vector2i) -> void:
         if not rival.is_empty():
             sidebar.get_node("Inspection").text = "%s\n%s" % [rival.name, _army_text(rival.army)]
         elif _guarded(cell):
-            sidebar.get_node("Inspection").text += "\nGuarded by: " + _army_text(_encounters_for(landmark))
+            sidebar.get_node("Inspection").text += "\nBevogtet af: " + _army_text(_encounters_for(landmark))
             for stack in _encounters_for(landmark):
                 if "rabid" in unit_defs.get(str(stack.id), {}).get("abilities", []):
-                    sidebar.get_node("Inspection").text += "\nRabid: a bite can drive your troops mad."
+                    sidebar.get_node("Inspection").text += "\nGalskab: Et bid kan få dine egne til at gå amok."
                     break
         var xp_here := _xp_at(cell)
         if xp_here > 0:
             var gold := int(_encounter_entry(landmark).get("reward", {}).get("Gold", 0))
-            sidebar.get_node("Inspection").text += "\nVictory: %s+%d XP%s" % [
-                ("%d gold  ·  " % gold) if gold > 0 else "", xp_here, _level_note(xp_here)]
+            sidebar.get_node("Inspection").text += "\nSejr: %s+%d XP%s" % [
+                ("%d guld  ·  " % gold) if gold > 0 else "", xp_here, _level_note(xp_here)]
         var about := _site_text(cell, landmark)
         if not about.is_empty():
             sidebar.get_node("Inspection").text += "\n" + about
         if map_view.is_shut_bridge(cell):
-            sidebar.get_node("Inspection").text = "Bridge · shut\n%s" % _bridge_keeper_text(cell)
-            sidebar.get_node("Route").text = "The gate is barred. No way across yet."
+            sidebar.get_node("Inspection").text = "Bro · lukket\n%s" % _bridge_keeper_text(cell)
+            sidebar.get_node("Route").text = "Porten er spærret. Du kan ikke komme over endnu."
         elif not data.is_passable(cell):
-            sidebar.get_node("Route").text = "Impassable terrain."
+            sidebar.get_node("Route").text = "Her kan du ikke gå."
         elif cell == hero.cell:
-            sidebar.get_node("Route").text = "Your expedition is here."
+            sidebar.get_node("Route").text = "Her står du."
         else:
             var plan: Dictionary = JSON.parse_string(adventure.preview(cell.x, cell.y))
             for c in plan.path: _preview.append(Vector2i(c[0], c[1]))
             overlay.reachable = int(plan.reachable)
             if _preview.is_empty():
-                sidebar.get_node("Route").text = "No route to this hex."
+                sidebar.get_node("Route").text = "Der er ingen vej hertil."
             elif plan.reachable >= _preview.size():
-                var verb := "attack" if _guarded(cell) else "travel"
-                sidebar.get_node("Route").text = "%d hexes · %.1f movement\nClick to %s." % [_preview.size(), plan.cost, verb]
+                var verb := "angribe" if _guarded(cell) else "gå derhen"
+                sidebar.get_node("Route").text = "%d felter · %.1f skridt\nKlik for at %s." % [_preview.size(), plan.cost, verb]
             elif plan.reachable > 0:
-                sidebar.get_node("Route").text = "%d hexes · %.1f movement\nToday you reach %d of them." % [_preview.size(), plan.cost, plan.reachable]
+                sidebar.get_node("Route").text = "%d felter · %.1f skridt\nI dag når du %d af dem." % [_preview.size(), plan.cost, plan.reachable]
             else:
-                sidebar.get_node("Route").text = "%d hexes · %.1f movement\nNo movement left today — end the day (E)." % [_preview.size(), plan.cost]
+                sidebar.get_node("Route").text = "%d felter · %.1f skridt\nDu har ikke flere skridt i dag. Afslut dagen (E)." % [_preview.size(), plan.cost]
     overlay.origin = hero.cell
     overlay.path = _preview.duplicate()
     if _planned != NO_CELL and cell != _planned:   # the planned route stays drawn while you look around
@@ -1304,9 +1383,9 @@ func _inspect(cell: Vector2i) -> void:
         for c in kept.path: overlay.path.append(Vector2i(c[0], c[1]))
         overlay.reachable = int(kept.reachable)
         if not _preview.is_empty(): sidebar.get_node("Route").text += "
-(Click to plan this route instead.)"
+(Klik for at vælge denne rute i stedet.)"
     elif _planned != NO_CELL and cell == _planned and not _preview.is_empty():
-        sidebar.get_node("Route").text = sidebar.get_node("Route").text.split("\n")[0] + "\nClick again (or Enter) to set off · Esc cancels."
+        sidebar.get_node("Route").text = sidebar.get_node("Route").text.split("\n")[0] + "\nKlik igen (eller Enter) for at gå · Esc fortryder."
     overlay.queue_redraw()
 
 ## Who holds a shut bridge: the nearest quest giver within two hexes, named.
@@ -1315,8 +1394,8 @@ func _bridge_keeper_text(cell: Vector2i) -> String:
         var landmark: Dictionary = data.objects[other]
         var d := other - cell
         if landmark.get("type", "") == "quest_giver" and (absi(d.x) + absi(d.y) + absi(d.x + d.y)) / 2 <= 2:
-            return "%s keeps this gate. Speak to %s to learn what opens it." % [landmark.get("name", "A gatekeeper"), landmark.get("name", "the gatekeeper")]
-    return "The gate is barred from the far side."
+            return "%s passer på porten. Tal med %s for at høre, hvad der åbner den." % [landmark.get("name", "En portvagt"), landmark.get("name", "portvagten")]
+    return "Porten er spærret fra den anden side."
 
 ## A left click on the map: plan a route there, or set off if it is the planned one.
 func click_cell(cell: Vector2i) -> bool:
@@ -1330,14 +1409,14 @@ func plan_route(cell: Vector2i) -> bool:
     if _preview.is_empty(): return false
     _planned = cell
     _inspect(cell)
-    var goal := str(data.objects.get(cell, {}).get("name", "there"))
-    notice.text = "Route planned to %s. Click it again (or Enter) to set off; Esc or right-click cancels." % goal
+    var goal := str(data.objects.get(cell, {}).get("name", "feltet"))
+    notice.text = "Ruten til %s er lagt. Klik igen (eller Enter) for at gå. Esc eller højreklik fortryder." % goal
     return true
 
 func cancel_route() -> void:
     if _planned == NO_CELL: return
     _planned = NO_CELL
-    notice.text = "Route cancelled."
+    notice.text = "Ruten er fortrudt."
     _inspect(_hover)
 
 func travel_to(cell: Vector2i) -> bool:
@@ -1355,7 +1434,7 @@ func travel_to(cell: Vector2i) -> bool:
             _say(reply)
             _engage()
             return true
-        notice.text = "Not enough movement left today. End the day (E) to rest."
+        notice.text = "Du har ikke skridt nok i dag. Afslut dagen (E) og hvil dig."
         return false
     _pending_steps = reply.steps
     _destination = cell
@@ -1366,9 +1445,10 @@ func travel_to(cell: Vector2i) -> bool:
         _destination = walked[-1]  # stop beside the guards, then fight
     overlay.path = walked.duplicate()
     overlay.reachable = -1
-    notice.text = "On the march…"
-    sidebar.get_node("Route").text = "Travelling · %d hexes" % walked.size()
+    notice.text = "På vej…"
+    sidebar.get_node("Route").text = "På vej · %d felter" % walked.size()
     state = reply
+    follow_paused = false   # she sets off: the camera goes with her again
     hero.follow(walked)
     _update_turn_hud()
     return true
@@ -1379,17 +1459,17 @@ func _entered_cell(cell: Vector2i) -> void:
         var step: Dictionary = _pending_steps.pop_front()
         fog.reveal(step.revealed)
         if not str(step.capture).is_empty():
-            notice.text = "%s now flies your banner and pays into your treasury every dawn." % step.capture
+            notice.text = "%s er nu din og giver dig noget hver morgen." % step.capture
             var taken: Dictionary = data.objects.get(cell, {})
             if str(taken.get("type", "")) not in ["town", "dwelling"]:   # towns open their own screen
-                show_popup({"title": str(step.capture), "flavour": "Your banner goes up over %s. It will pay into your treasury every dawn while you hold it." % step.capture,
+                show_popup({"title": str(step.capture), "flavour": "Nu er %s din. Så længe du har stedet, giver det dig noget hver morgen." % step.capture,
                     "picture": map_view.object_texture(taken)})
         if not str(step.get("found", "")).is_empty():
             notice.text = str(step.found)
             _found_on_journey = true
             show_popup(_site_popup(cell, str(step.found)))
     var landmark: Dictionary = data.objects.get(cell, {})
-    sidebar.get_node("Location").text = str(landmark.get("name", "%s · [%d, %d]" % [str(data.tiles[cell].terrain).capitalize(), cell.x, cell.y]))
+    sidebar.get_node("Location").text = str(landmark.get("name", "%s · [%d, %d]" % [_terrain_name(str(data.tiles[cell].terrain)), cell.x, cell.y]))
     overlay.origin = cell
     if not overlay.path.is_empty() and overlay.path[0] == cell:
         overlay.path.pop_front()
@@ -1399,6 +1479,8 @@ func _entered_cell(cell: Vector2i) -> void:
 var _found_on_journey := false
 
 func _journey_finished() -> void:
+    if state.get("encounter") != null or not _held_story.is_empty(): focus_hero()   # it happens where she is
+    elif not hero_in_comfort() and not follow_paused: _following = true   # a long walk that ended near the edge
     var captured := notice.text.ends_with("banner.") or _found_on_journey
     _found_on_journey = false
     _apply_state(state)
@@ -1418,28 +1500,31 @@ func _journey_finished() -> void:
     if captured and object.get("type", "") == "dwelling" and hero.cell == _destination:
         open_town.call_deferred()  # a freshly taken dwelling shows its recruits at once
     if hero.cell != _destination:
-        notice.text = "Out of movement — the expedition makes camp. End the day (E) to press on."
+        notice.text = "Du har ikke flere skridt, så I slår lejr. Afslut dagen (E) for at gå videre."
     elif not captured:
         match object.get("type", ""):
             "town":
-                notice.text = "%s · Banners stir above the gates." % object.name
+                notice.text = "%s · Der er lys i vinduerne." % object.name
                 if _owned_town(hero.cell): open_town.call_deferred()
             "dwelling":
-                notice.text = "%s · Its creatures watch your banners." % object.name
+                notice.text = "%s · Nogen kigger nysgerrigt ud." % object.name
                 if _owned_town(hero.cell): open_town.call_deferred()
-            "dungeon": notice.text = "%s · A cold wind rises from the sealed entrance." % object.name
-            "artifact": notice.text = "%s · Only a hollow in the earth remains." % object.name
-            "old_mine": notice.text = "%s · The shaft is empty and cold. Something below is breathing, slowly." % object.name
+            "dungeon": notice.text = "%s · En kold vind kommer fra den lukkede indgang." % object.name
+            "artifact": notice.text = "%s · Der er kun et hul i jorden tilbage." % object.name
+            "old_mine": notice.text = "%s · Skakten er tom og kold. Dybt nede er der noget, der trækker vejret, langsomt." % object.name
             "quest_giver":
-                notice.text = ("%s · An inscription survives here. Its reading is recorded in your journal." if str(object.name).ends_with("Rune Stone") else "%s · An abandoned camp. Check the journal for what you found.") % object.name
-            "guard": notice.text = "%s · Their fires are cold. Nothing here yet." % object.name
-            _: notice.text = "The expedition has arrived. Choose the next stretch of your journey."
+                notice.text = ("%s · Her er en gammel indskrift. Du har skrevet den ned i din dagbog." if str(object.name).ends_with("Rune Stone") else "%s · En forladt lejr. Se i dagbogen, hvad du fandt.") % object.name
+            "guard": notice.text = "%s · Bålet er koldt. Her er ingen lige nu." % object.name
+            _: notice.text = "Du er fremme. Hvor vil du hen nu?"
     _hover = NO_CELL
     _inspect(hero.cell)
     _update_expedition()
 
 func _build_expedition_controls() -> void:
-    sidebar.add_theme_constant_override("separation", 10)
+    sidebar.add_theme_constant_override("separation", 6)
+    sidebar.get_node("Portrait").custom_minimum_size.y = 76
+    sidebar.get_node("Inspection").custom_minimum_size.y = 62
+    sidebar.get_node("Route").custom_minimum_size.y = 40
     sidebar.get_node("Portrait").custom_minimum_size.y = 55
     sidebar.get_node("Inspection").custom_minimum_size.y = 48
     sidebar.get_node("Route").custom_minimum_size.y = 42
@@ -1449,13 +1534,13 @@ func _build_expedition_controls() -> void:
     sidebar.add_child(_army_label)
     sidebar.move_child(_army_label, sidebar.get_node("Separator").get_index())
     _enter_button = Button.new()
-    _enter_button.text = "Enter dungeon"
+    _enter_button.text = "Gå ind i hulen"
     _enter_button.pressed.connect(enter_dungeon)
     sidebar.add_child(_enter_button)
     sidebar.move_child(_enter_button, sidebar.get_node("Spacer").get_index())
     _gate_button = Button.new()
     _gate_button.name = "ReadGate"
-    _gate_button.text = "Read the survey with Ushari"
+    _gate_button.text = "Læs kortet sammen med Ushari"
     _gate_button.pressed.connect(func():
         _gate_dismissed = false
         _present_story())
@@ -1463,22 +1548,22 @@ func _build_expedition_controls() -> void:
     sidebar.move_child(_gate_button, sidebar.get_node("Spacer").get_index())
     _town_button = Button.new()
     _town_button.name = "EnterTown"
-    _town_button.text = "Enter town     T"
+    _town_button.text = "Gå indenfor     T"
     _town_button.pressed.connect(open_town)
     sidebar.add_child(_town_button)
     sidebar.move_child(_town_button, sidebar.get_node("Spacer").get_index())
     _garrison_button = Button.new()
     _garrison_button.name = "Garrison"
-    _garrison_button.text = "Garrison     R"
+    _garrison_button.text = "Vagthold     R"
     _garrison_button.pressed.connect(open_garrison)
     sidebar.add_child(_garrison_button)
     sidebar.move_child(_garrison_button, sidebar.get_node("Spacer").get_index())
     _restart_button = Button.new()
-    _restart_button.text = "New expedition"
-    _restart_button.tooltip_text = "Reset the army, collected loot, and cleared dungeons; return to Varenhold."
+    _restart_button.text = "Nyt spil"
+    _restart_button.tooltip_text = "Start forfra med en ny flok. Alt, du har fundet, bliver nulstillet."
     if campaign != null:
-        _restart_button.text = "Try this land again"
-        _restart_button.tooltip_text = "Start this map over with the army, items and companions you brought into it."
+        _restart_button.text = "Prøv kortet igen"
+        _restart_button.tooltip_text = "Start kortet forfra med den flok, de ting og de venner, du havde med."
     _restart_button.pressed.connect(new_expedition)
     sidebar.add_child(_restart_button)
     sidebar.move_child(_restart_button, sidebar.get_node("Spacer").get_index())
@@ -1490,36 +1575,36 @@ func _update_expedition() -> void:
     var summary: Array[String] = []
     var bitten := false
     for stack in army:
-        summary.append("%d %s%s" % [stack.count, str(stack.id).replace("_", " "), " (bitten)" if stack.get("bitten", false) else ""])
+        summary.append("%d %s%s" % [stack.count, str(unit_names.get(str(stack.id), str(stack.id).replace("_", " "))), " (bidt)" if stack.get("bitten", false) else ""])
         bitten = bitten or stack.get("bitten", false)
-    _army_label.text = ", ".join(summary) if not army.is_empty() else "Your army has fallen. Start a new expedition to fight again."
+    _army_label.text = ", ".join(summary) if not army.is_empty() else "Din flok er slået. Start et nyt spil for at prøve igen."
     if bitten:
-        _army_label.text += "\nBitten stacks may go mad in battle and attack their own side. End the day in a town you hold to cure them."
+        _army_label.text += "\nDe bidte kan gå amok i kamp og angribe deres egne. Afslut dagen i en by, der er din, så bliver de raske."
     var companions: Array[String] = []
     for sc in state.get("specials", []):
-        var note := " (governing)" if sc.stationed != null else (" (wounded until day %d)" % int(sc.wounded_until) if sc.get("wounded", false) else "")
-        companions.append("%s L%d%s" % [sc.name, sc.level, note])
+        var note := " (passer en by)" if sc.stationed != null else (" (såret til dag %d)" % int(sc.wounded_until) if sc.get("wounded", false) else "")
+        companions.append("%s niv. %d%s" % [sc.name, sc.level, note])
     for sc in state.get("departed", []):
-        if sc.get("waiting", false): companions.append("%s (waiting)" % sc.name)
+        if sc.get("waiting", false): companions.append("%s (venter)" % sc.name)
     if not companions.is_empty():
-        _army_label.text += "\nCompanions %d/%d: %s" % [riding_count(), int(state.get("max_riding", 2)), ", ".join(companions)]
+        _army_label.text += "\nVenner %d/%d: %s" % [riding_count(), int(state.get("max_riding", 2)), ", ".join(companions)]
     var carried: Array[String] = []
     for item in loot(): carried.append(str(item.name))
     if not carried.is_empty():
-        _army_label.text += "\nItems: %s  (H to wear)" % ", ".join(carried)
+        _army_label.text += "\nTing: %s  (H for at tage dem på)" % ", ".join(carried)
     var keepsakes: Array[String] = []
     for keepsake in state.get("keepsakes", []): keepsakes.append(str(keepsake.name))
     if not keepsakes.is_empty():
-        _army_label.text += "\nKeepsakes: %s  (H to read)" % ", ".join(keepsakes)
+        _army_label.text += "\nMinder: %s  (H for at læse)" % ", ".join(keepsakes)
     var at_dungeon: bool = data.objects.get(hero.cell, {}).get("type", "") == "dungeon"
     _enter_button.visible = at_dungeon
     _enter_button.disabled = hero.moving or army.is_empty() or cleared_dungeons.has(hero.cell)
-    _enter_button.text = "Dungeon cleared" if cleared_dungeons.has(hero.cell) else "Enter dungeon"
+    _enter_button.text = "Hulen er tom" if cleared_dungeons.has(hero.cell) else "Gå ind i hulen"
     _restart_button.visible = army.is_empty()
     if is_instance_valid(_town_button):
         _town_button.visible = _owned_town(hero.cell)
         _town_button.disabled = hero.moving
-        _garrison_button.visible = _owned_site(hero.cell)
+        _garrison_button.visible = _owned_site(hero.cell) and not _is_jul()   # Julenat has no rival bands: nothing to garrison against
         _garrison_button.disabled = hero.moving
 
 func enter_dungeon() -> bool:
@@ -1530,7 +1615,7 @@ func enter_dungeon() -> bool:
     var entry := _encounter_entry(landmark)
     if not entry.is_empty():
         guards = {"guards": entry.get("guards", []), "reward": entry.get("item", ""), "layout": entry.get("layout", "field")}
-    return start_battle(guards, str(landmark.name) + "  /  Dungeon guards", _dungeon_finished.bind(hero.cell))
+    return start_battle(guards, str(landmark.name) + "  /  Hulens vogtere", _dungeon_finished.bind(hero.cell))
 
 ## Pushes a combat screen. on_result receives the combat result Dictionary.
 func start_battle(guards: Dictionary, title: String, on_result: Callable) -> bool:
@@ -1555,11 +1640,13 @@ func start_battle(guards: Dictionary, title: String, on_result: Callable) -> boo
         stack["readied_shot"] = bool(bonus.get("readied_shot", false))   # Marksmen's Tower
     guards["fieldworks"] = state.get("fieldwork_stock", {}).duplicate()
     guards["tactics"] = int(state.get("tactics_rank", 0))   # opening orders the commander may give
+    guards["spells"] = bonus.get("spells", [])               # battle spells from the commander's items (Tryllestaven)
     guards["tips"] = state.get("tip_context", {})            # the engine decides which companion tip is due
     if not army.is_empty(): fighters.append_array(state.get("battle_companions", []))
+    view.board.snowy = _is_jul()   # the jul map's battles stand in the snow
     if not view.begin(fighters, guards, title):
         view.finished.emit({"result": "error", "survivors": army.duplicate(true), "rewards": []})
-        notice.text = "Could not start combat. Check the native build and data files."
+        notice.text = "Kampen kunne ikke starte. Tjek, at spillet er bygget, og at datafilerne findes."
         return false
     battle = view
     _dragging = false
@@ -1610,19 +1697,19 @@ var _encounter_type := ""
 func _engage() -> void:
     if is_playing_story():
         if dialogue != null and dialogue.is_speaking():
-            notice.text = "Click the message to hear them out; the fight follows."
+            notice.text = "Klik på beskeden for at høre resten. Bagefter begynder kampen."
         var epoch := _scene_epoch
         await story_done
         if epoch != _scene_epoch or state.get("encounter") == null or is_instance_valid(battle): return   # walked away meanwhile
     if dialogue != null and dialogue.is_speaking():
-        notice.text = "Click the message to hear them out; the fight follows."
+        notice.text = "Klik på beskeden for at høre resten. Bagefter begynder kampen."
         await dialogue.drained
         if state.get("encounter") == null or is_instance_valid(battle): return
     if state.get("encounter_awaits_choice", false):
         # An engage trigger raised a conversation (the Northern Warrior, the Hooded
         # Stranger): it is answered first. _present_story shows it next frame, and
         # comes back here only if the answer leaves the fight standing.
-        notice.text = "%s bars the way." % str(state.encounter.get("name", "Someone"))
+        notice.text = "%s spærrer vejen." % str(state.encounter.get("name", "Nogen"))
         return
     _begin_encounter(state.encounter)
 
@@ -1630,8 +1717,8 @@ func _begin_encounter(encounter: Dictionary) -> void:
     _encounter_type = str(encounter.type)
     # The battlefield (combat_layouts.json id): an ambush lane, or the open field.
     var guards := {"guards": encounter.guards, "reward": encounter.item, "layout": encounter.get("layout", "field")}
-    notice.text = ("The %s attacks!" if encounter.type == "ambush" else "%s bars the way!") % encounter.name
-    if int(encounter.get("xp", 0)) > 0: notice.text += "  Victory is worth +%d XP." % int(encounter.xp)
+    notice.text = ("%s angriber!" if encounter.type == "ambush" else "%s spærrer vejen!") % encounter.name
+    if int(encounter.get("xp", 0)) > 0: notice.text += "  En sejr giver +%d XP." % int(encounter.xp)
     if army.is_empty() or not start_battle(guards, str(encounter.name), _encounter_finished):
         _apply_state(JSON.parse_string(adventure.resolve_encounter(false)))
 
@@ -1640,11 +1727,11 @@ func _encounter_finished(result: Dictionary) -> void:
     result["encounter_type"] = _encounter_type
     var reply: Dictionary = JSON.parse_string(adventure.resolve_encounter(victory, JSON.stringify(result.get("enemy_survivors", null)), JSON.stringify(result.get("battle", null))))
     if not reply.get("ok", true):
-        notice.text = str(reply.get("error", "The battle could not be settled."))
+        notice.text = str(reply.get("error", "Kampen kunne ikke afsluttes."))
         _apply_state(reply)
         return
     if result.result != "error": _report_battle(reply.get("battle", {}), reply.get("spoils", {}))
-    var place := str(data.objects.get(Vector2i(reply.hero[0], reply.hero[1]), {}).get("name", "The guards"))
+    var place := str(map_view.object_at(Vector2i(reply.hero[0], reply.hero[1])).get("name", "Fjenderne"))
     _apply_state(reply)
     var shown: Array = reply.get("spoils", {}).get("items", []).map(func(item): return str(item.get("id", "")))
     _say(reply, shown if result.result != "error" else [])
@@ -1652,23 +1739,23 @@ func _encounter_finished(result: Dictionary) -> void:
     _entered_cell(hero.cell)
     if _check_lost(): return
     if not victory:
-        notice.text = "The expedition falls back. The guards still hold the way." if not army.is_empty() else ""
+        notice.text = "Du trækker dig tilbage. Fjenderne spærrer stadig vejen." if not army.is_empty() else ""
         _check_defeat()
         return
     if str(result.get("encounter_type", "")) in ["rival", "ambush"]:
-        notice.text = "The enemy army is defeated!"
+        notice.text = "Fjendeflokken er slået!"
         center_hero()
         return
     match str(reply.get("find", "none")):
         "passage":
-            notice.text = ("Beneath %s, a stairway plunges into the dark: the old passage!" if state.get("won", false) else "At %s, Aldren’s survey reveals the road ahead.") % place
+            notice.text = ("Under %s fører en trappe ned i mørket: den gamle gang!" if state.get("won", false) else "Ved %s viser Aldrens kort vejen frem.") % place
             if state.get("won", false): _show_end(true)
         "loot":
-            notice.text = "%s is empty of secrets, but a forgotten cache of gold and crystal lies within." % place
+            notice.text = "%s gemmer ingen hemmeligheder, men her ligger en glemt bunke guld og iskrystaller." % place
         "collapse":
-            notice.text = "%s ends in fallen rock. No trace of Aldren’s survey here." % place
+            notice.text = "%s ender i nedfaldne sten. Her er intet spor af Aldrens kort." % place
         _:
-            notice.text = "Victory! %s is broken; the way is open." % place
+            notice.text = "Sejr! %s er slået, og vejen er fri." % place
     center_hero()
 
 func _check_defeat() -> void:
@@ -1697,6 +1784,9 @@ func _present_story() -> void:
     if choice.get("id", "") == "passage_gate" and (_gate_dismissed or not _at_gate()): return
     var scene: Control = GatePuzzle.new() if choice.get("id", "") == "passage_gate" else ChapterScene.new()
     scene.theme = $HUD/Layout.theme
+    if scene is ChapterScene:
+        scene.winter = _is_jul()
+        scene.star_lit = not outcome.is_empty()   # the ending: the star on the tree shines again
     _story_screen = scene
     if scene is GatePuzzle:
         scene.readings = state.get("lore", []).filter(func(entry): return str(entry.title).begins_with("Gate rune"))
@@ -1707,7 +1797,7 @@ func _present_story() -> void:
         if result.has("choice"):
             var reply: Dictionary = JSON.parse_string(adventure.choose_story(str(result.choice)))
             if not reply.get("ok", false):
-                notice.text = str(reply.get("error", "The choice could not be made."))
+                notice.text = str(reply.get("error", "Valget kunne ikke gennemføres."))
                 return
             _apply_state(reply)
             hero.place_at(_hero_cell())
@@ -1727,7 +1817,7 @@ func _present_story() -> void:
             _present_story()
         elif result.get("action", "") == "leave_gate":
             _gate_dismissed = true
-            notice.text = "The survey waits. Find the old inscriptions, then return here to read the route with Ushari."
+            notice.text = "Kortet venter. Find de gamle indskrifter, og kom tilbage og læs ruten sammen med Ushari."
         else:
             _show_end(true))
 
@@ -1741,23 +1831,31 @@ func _show_end(victory: bool, reason := "") -> void:
     screen.theme = $HUD/Layout.theme
     _end_screen = screen
     screen.victory = victory
+    screen.winter = _is_jul()
     screen.illustration = "screen.victory" if victory else ("screen.sealed" if not reason.is_empty() else "")
+    if _is_jul():   # the Raids pictures (a cave, a sealed gate) never show at Christmas
+        screen.illustration = jul_ending_art() if victory else ""
     if not reason.is_empty():
-        screen.heading = "The Passage Is Sealed"
-        screen.body = reason + " The Shariw have sealed the old passage, your search for Aldren cannot continue along this road."
+        screen.heading = "Vejen er lukket"
+        screen.body = reason + " Vejen er spærret, og du kan ikke komme videre herfra."
     elif victory and not state.get("story_outcome", {}).is_empty():
         screen.heading = str(state.story_outcome.heading)
         screen.body = str(state.story_outcome.body)
-        screen.illustration = ""
+        screen.illustration = jul_ending_art() if _is_jul() else ""   # the story's own words, under Alma and Julemanden
     elif victory:
-        screen.heading = "The Old Passage Is Found"
-        screen.body = "Below the old mine, steps too even for any mason lead down into warm dark. The veins in the walls brighten as you pass, as if something has been expecting you. Far to the south, the air tastes of sand. Umm'Natur is waiting."
+        screen.heading = "Du klarede det!"
+        screen.body = "Vejen er fri, og julen kan begynde."
     else:
-        screen.heading = "The Expedition Is Lost"
-        screen.body = "The marches keep their secrets. Somewhere under the Greyfangs, the old passage waits, and something in it is still counting."
-    screen.stats = "Day %d · Week %d · Gold %d" % [state.day_of_week, state.week, state.treasury.Gold]
+        screen.heading = "Du blev slået"
+        screen.body = "Det gik ikke denne gang. Men julenatten er lang, og du kan prøve igen."
+    screen.stats = "Dag %d · Uge %d · Guld %d" % [state.day_of_week, state.week, state.treasury.Gold]
     if campaign != null: _campaign_end(screen, victory, reason)
     screens.push(screen, _end_action)
+
+## The jul ending picture (Alma and Julemanden under the lit star), or "" when
+## its file is missing: its art fallback is the Raids cave, which must not show here.
+func jul_ending_art() -> String:
+    return "screen.victory.jul" if Art.has_own_art("screen.victory.jul") else ""
 
 func _end_action(result: Dictionary) -> void:
     match str(result.get("action", "")):
@@ -1773,27 +1871,27 @@ func _end_action(result: Dictionary) -> void:
 ## there), and the screen offers the next map; a loss offers this map again.
 func _campaign_end(screen: Control, victory: bool, reason: String) -> void:
     var title := str(campaign_map.get("title", data.title))
-    screen.eyebrow = "%s  ·  %s" % [title.to_upper(), "MAP COMPLETE" if victory else "EXPEDITION LOST"]
+    screen.eyebrow = "%s  ·  %s" % [title.to_upper(), "KLARET" if victory else "TABT"]
     if not victory:
         if reason.is_empty():
-            screen.heading = "The Expedition Is Lost"
-            screen.body = "Your army is broken and the company scatters. You can ride into %s again from its start, with the company you brought here." % title
-        screen.actions = [["Try %s again" % title, "retry"], ["Main menu", "menu"], ["Quit", "quit"]]
+            screen.heading = "Du blev slået"
+            screen.body = "Din flok er slået og må flygte. Du kan prøve %s igen fra begyndelsen, med den flok du havde med." % title
+        screen.actions = [["Prøv igen", "retry"], ["Hovedmenu", "menu"], ["Afslut", "quit"]]
         return
     var step: Dictionary = JSON.parse_string(campaign.campaign_advance())
     if not step.get("ok", false):
-        screen.stats += "\nThe campaign could not continue: %s" % str(step.get("error", "unknown error"))
-        screen.actions = [["Main menu", "menu"], ["Quit", "quit"]]
+        screen.stats += "\nSpillet kunne ikke fortsætte: %s" % str(step.get("error", "ukendt fejl"))
+        screen.actions = [["Hovedmenu", "menu"], ["Afslut", "quit"]]
         return
     _campaign_step = step
     var saved: Dictionary = JSON.parse_string(campaign.campaign_save(ProjectSettings.globalize_path(campaign_save_path)))
     if not saved.get("ok", false): push_warning("Could not save the campaign: " + str(saved.get("error", "")))
     if step.get("finished", false):
-        screen.eyebrow = "%s  ·  THE CAMPAIGN IS COMPLETE" % title.to_upper()
-        screen.actions = [["New expedition", "new"], ["Main menu", "menu"], ["Quit", "quit"]]
+        screen.eyebrow = "%s  ·  JULEN ER REDDET" % title.to_upper()
+        screen.actions = [["Nyt spil", "new"], ["Hovedmenu", "menu"], ["Afslut", "quit"]]
     else:
         var next: Dictionary = step.campaign.map
-        screen.actions = [["Onward: %s" % str(next.get("title", "the next land")), "continue"], ["Quit", "quit"]]
+        screen.actions = [["Videre: %s" % str(next.get("title", "næste kort")), "continue"], ["Afslut", "quit"]]
 
 func _dungeon_finished(result: Dictionary, cell: Vector2i) -> void:
     # A dungeon is not a map encounter: its record and loot come from the battle itself.
@@ -1813,7 +1911,7 @@ func _dungeon_finished(result: Dictionary, cell: Vector2i) -> void:
             var reply: Dictionary = JSON.parse_string(adventure.add_item(str(item.id)))
             _apply_state(reply)
             _say(reply, found.map(func(f): return f.id))
-    notice.text = {"victory": "Victory! Survivors and loot have returned to the expedition.", "defeat": "The army has fallen.", "retreat": "Your survivors return. The dungeon remains guarded."}.get(result.result, "Returned to the map.")
+    notice.text = {"victory": "Sejr! Dine venner er tilbage med det, de fandt.", "defeat": "Din flok er slået.", "retreat": "De, der klarede det, er tilbage. Hulen er stadig bevogtet."}.get(result.result, "Tilbage på kortet.")
     _check_defeat()
 
 func new_expedition() -> void:
@@ -1838,10 +1936,10 @@ func _restart() -> void:
     _entered_cell(hero.cell)
     center_hero()
     if campaign != null:
-        notice.text = "You ride into %s again, with the company you brought here." % str(campaign_map.get("title", data.title))
+        notice.text = "Du går ind i %s igen, med den flok du havde med." % str(campaign_map.get("title", data.title))
         _write_saves()
     else:
-        notice.text = "A new expedition sets out. Previous loot and dungeon progress have been reset."
+        notice.text = "Et nyt spil begynder. Alt, du fandt før, er nulstillet."
 
 func _build_map_tools() -> void:
     _map_tools = PanelContainer.new()
@@ -1857,8 +1955,10 @@ func _build_map_tools() -> void:
     var row := HBoxContainer.new()
     row.add_theme_constant_override("separation", 6)
     _map_tools.add_child(row)
-    for label in ["−", "100%", "+", "Fit map", "Find hero"]:
-        if label == "100%":
+    # [label, what it does]; the zoom readout sits between the two zoom buttons.
+    for entry in [["−", "out"], ["", "readout"], ["+", "in"], ["Hele kortet", "fit"], ["Find Alma", "hero"]]:
+        var label: String = entry[0]
+        if entry[1] == "readout":
             _zoom_readout = Label.new()
             _zoom_readout.custom_minimum_size.x = 52
             _zoom_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1868,17 +1968,17 @@ func _build_map_tools() -> void:
         button.text = label
         button.custom_minimum_size = Vector2(38, 32)
         button.add_theme_font_size_override("font_size", 13)
-        if label == "−": button.pressed.connect(func(): _zoom(-1, _map_focus()))
-        elif label == "+": button.pressed.connect(func(): _zoom(1, _map_focus()))
-        elif label == "Fit map": button.pressed.connect(fit_map)
+        if entry[1] == "out": button.pressed.connect(func(): _zoom(-1, _map_focus()))
+        elif entry[1] == "in": button.pressed.connect(func(): _zoom(1, _map_focus()))
+        elif entry[1] == "fit": button.pressed.connect(fit_map)
         else: button.pressed.connect(center_hero)
-        button.tooltip_text = "Wheel or + / −: zoom · Home: fit map · Space: find hero"
+        button.tooltip_text = "Musehjul eller + / −: zoom · Home: hele kortet · Mellemrum: find Alma"
         row.add_child(button)
     _grid_button = CheckButton.new()
-    _grid_button.text = "Hex grid"
+    _grid_button.text = "Felter"
     _grid_button.custom_minimum_size.x = 110
     _grid_button.add_theme_font_size_override("font_size", 13)
-    _grid_button.tooltip_text = "Show movement hexes · G"
+    _grid_button.tooltip_text = "Vis felterne på kortet · G"
     _grid_button.toggled.connect(_toggle_grid)
     row.add_child(_grid_button)
 
@@ -1918,6 +2018,41 @@ func _set_zoom(value: float, at: Vector2, smooth := true) -> void:
         _zoom_tween.tween_property(camera, "zoom", Vector2.ONE * _zoom_target, 0.16)
         _zoom_tween.tween_property(camera, "position", destination, 0.16)
     camera.force_update_scroll()
+
+## The part of the window the map shows (left of the sidebar, under the header, over the footer).
+func map_rect() -> Rect2:
+    var size := get_viewport_rect().size
+    return Rect2(Vector2(0, 155), Vector2(size.x - 310, size.y - 210))
+
+## Where Alma stands on screen.
+func hero_on_screen() -> Vector2:
+    return get_canvas_transform() * hero.position
+
+## True when Alma is inside the view's inner area (not in its outer quarter).
+func hero_in_comfort() -> bool:
+    var view := map_rect()
+    return view.grow_individual(-view.size.x * FOLLOW_MARGIN, -view.size.y * FOLLOW_MARGIN, -view.size.x * FOLLOW_MARGIN, -view.size.y * FOLLOW_MARGIN).has_point(hero_on_screen())
+
+func _hand_pan() -> void:
+    follow_paused = true
+    _following = false
+
+## Brings Alma back to the middle, smoothly, when something happens where she
+## stands (a fight, a line spoken, a long walk ending out of view); even after a hand pan.
+func focus_hero() -> void:
+    follow_paused = false
+    if not hero_in_comfort(): _following = true
+
+func _follow_hero(delta: float) -> void:
+    if follow_paused or is_instance_valid(battle) or (_zoom_tween and _zoom_tween.is_valid()): return
+    if not _following:
+        if not hero.moving or hero_in_comfort(): return
+        _following = true
+    var offset := (_map_focus() - get_viewport_rect().size * 0.5) / camera.zoom
+    var goal := hero.position - offset
+    camera.position = camera.position.lerp(goal, 1.0 - exp(-5.0 * delta))
+    camera.force_update_scroll()
+    if camera.position.distance_to(goal) * camera.zoom.x < 12.0 and not hero.moving: _following = false
 
 func center_hero() -> void:
     _stop_zoom()

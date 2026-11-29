@@ -95,7 +95,7 @@ SUITE("Party — recruiting a sixth kind of soldier is refused; more of a riding
     s.give(plenty);
     s.setArmy({{"cruth_slinger", 4}, {"levy_spearman", 3}, {"brigand", 2}, {"feral_dog", 2}, {"grey_wolf", 7}});
     auto err = s.recruit({-6, 0}, "woad_runner", 1);
-    CHECK(err.has_value() && err->find("free slot") != std::string::npos);
+    CHECK(err.has_value() && err->find("ledig plads") != std::string::npos);
     s.setArmy({{"woad_runner", 1}, {"levy_spearman", 3}, {"brigand", 2}, {"feral_dog", 2}, {"grey_wolf", 7}});
     CHECK(!s.recruit({-6, 0}, "woad_runner", 1));
     CHECK_EQ(s.army()[0].count, 2);
@@ -114,9 +114,9 @@ SUITE("Party — the troops action cannot add a sixth stack; the narrator says w
     int brigands = 0;
     for (const auto& st : s.army()) if (st.id == "brigand") brigands = st.count;
     CHECK_EQ(brigands, 3);
-    bool told = false;
+    bool told = false;   // in Danish, like every line the player reads
     for (const auto& l : s.scenario().drainLines())
-        told |= l.speaker.empty() && l.text.find("no room in the column for 6") != std::string::npos;
+        told |= l.speaker.empty() && l.text == "Der er ikke plads til 6 " + s.unitName("grey_wolf") + " i hæren, så de bliver tilbage.";
     CHECK(told);
 }
 

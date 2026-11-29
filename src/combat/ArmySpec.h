@@ -41,6 +41,8 @@ struct ArmyPiece {
 
 struct ArmySpec {
     std::vector<ArmyPiece> pieces;
+    // The commander's battle spells (spells.json ids; CombatArmy::spells). Not priced.
+    std::vector<std::string> spells;
     int stacks() const;
     int specials() const;
     // Gold to buy it, by the one price rule there is (Skirmish::armyCost).

@@ -87,10 +87,10 @@ void TurnManager::tickWeeklyGrowth(TownStateMap& towns, const ResourceManager& r
 namespace {
 struct MonthlyEvent { const char* name; int goldBonus; };
 constexpr MonthlyEvent kMonthlyEvents[] = {
-    { "Caravan Arrives",       500 },
-    { "Festival of the Scarab",300 },
-    { "Merchants from the East",400 },
-    { "Month of Dust",           0 },  // quiet — no bonus
+    { "Julemarked",            500 },
+    { "Luciafest",             300 },
+    { "Nissernes basar",       400 },
+    { "Stille snevejr",          0 },  // quiet — no bonus
 };
 constexpr int kMonthlyEventCount =
     static_cast<int>(sizeof(kMonthlyEvents) / sizeof(kMonthlyEvents[0]));
@@ -107,7 +107,7 @@ void TurnManager::tickMonthly() {
     if (ev.goldBonus > 0) {
         m_lastEvent += " (+";
         m_lastEvent += std::to_string(ev.goldBonus);
-        m_lastEvent += " gold)";
+        m_lastEvent += " guld)";
     }
     std::cout << "[TurnManager] Month " << month()
               << " event: " << m_lastEvent << "\n";

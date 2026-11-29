@@ -110,18 +110,13 @@ func _root_scene() -> void:
         await process_frame
     check(game.adventure == null and is_instance_valid(game._menu_layer), "The main menu follows the opening intro")
     var menu_buttons: Array = game._menu_layer.find_children("*", "Button", true, false)
-    check(not menu_buttons.is_empty() and menu_buttons[0].text == "New expedition", "The main menu offers a new expedition")
+    check(not menu_buttons.is_empty() and menu_buttons[0].text == "Nyt spil", "The main menu offers a new game (Nyt spil)")
     if not menu_buttons.is_empty(): menu_buttons[0].pressed.emit()
     await process_frame
-    intro = _find_cutscene(game)
-    check(intro != null and game.adventure == null, "Starting a new expedition opens the wolf cutscene")
-    if intro != null:
-        check(intro.slides.size() == 2 and not intro.show_title, "The wolf cutscene has two untitled story slides")
-        intro.skip()
-        await process_frame
-    check(game.adventure != null and game.screens.base == game.adventure, "The wolf cutscene starts the adventure map")
+    check(_find_cutscene(game) == null, "A new game plays no second cutscene")
+    check(game.adventure != null and game.screens.base == game.adventure, "A new game goes straight to the adventure map")
     check(game.adventure.screens == game.screens, "Adventure pushes onto the root screen stack")
-    check(game.adventure.notice.text.begins_with("Quest log updated:"), "Starting the map explicitly announces the updated wolf quest")
+    check(game.adventure.notice.text.begins_with("Ny opgave:"), "Starting the map explicitly announces the updated wolf quest")
     game.queue_free()
     await process_frame
 
@@ -217,11 +212,11 @@ func _hero_and_companions() -> void:
     check(sheet._pack.get_child_count() == 3, "Three items wait in the backpack")
     check(sheet.put_on("greyfang_helm") and sheet.put_on("barrow_blade"), "The commander wears a helm and a blade")
     check(int(scene.state.army_bonus.defense) == 2 and int(scene.state.army_bonus.attack) == 2, "Worn items help every troop stack")
-    check("+2 attack" in sheet._bonus.text, "The screen spells out the army-wide bonus")
+    check("+2 angreb" in sheet._bonus.text, "The screen spells out the army-wide bonus")
     check(sheet.put_on("drowned_crown"), "The cursed crown goes on")
     check(not sheet.take_off("trinket1") and "cursed" in sheet._message.text, "The cursed crown will not come off")
     sheet._describe("drowned_crown")
-    check("Cursed" in sheet._detail.get_parsed_text(), "The item details warn of the curse")
+    check("Forbandet" in sheet._detail.get_parsed_text(), "The item details warn of the curse")
     if capture: await _capture("hero_screen")
     sheet.find_child("Done", true, false).pressed.emit()
     await process_frame
@@ -230,7 +225,7 @@ func _hero_and_companions() -> void:
     await process_frame
     var shown := false
     for label in party.find_children("*", "Label", true, false):
-        if (label as Label).text.begins_with("In battle:"): shown = true
+        if (label as Label).text.begins_with("I kamp:"): shown = true
     check(shown, "Each companion card shows their battle stats")
     if capture: await _capture("companions_screen")
     party.find_child("Done", true, false).pressed.emit()
@@ -320,7 +315,7 @@ func _ridge_pass() -> void:
     check(scene.screens.depth() == 0 and scene.get_node("HUD").visible, "Battle pops back to the adventure")
     check(not scene._guarded(RIDGE_GUARD), "Beaten guards no longer hold the pass")
     check(scene.hero.cell == RIDGE_GUARD, "Hero steps into the pass after victory")
-    check(not scene.map_view.anchors[RIDGE_GUARD].visible, "Guard camp disappears from the map")
+    check(not scene.map_view.anchors.has(RIDGE_GUARD) and not scene.map_view.data.objects.has(RIDGE_GUARD), "Guard camp disappears from the map")
     check(int(scene.state.treasury.Gold) >= 2750, "Guard reward gold is paid")
     check(scene.loot().any(func(item): return item.id == "wolfpelt_boots"), "Guard item drop joins the carried items")
     scene.queue_free()
@@ -561,7 +556,7 @@ func _sites() -> void:
     check(int(scene.state.treasury.Gold) == gold + 1000, "The chest's gold is taken")
     check(int(scene.state.hero_progress.xp) == hero_xp, "A chest gives no experience")
     check(not scene.map_view.anchors[Vector2i(-2, 0)].visible, "The opened chest leaves the map")
-    check(scene._xp_bar.visible and scene._xp_title.text.contains("Level 1"), "The XP bar shows the commander's level")
+    check(scene._xp_bar.visible and scene._xp_title.text.contains("Niveau 1"), "The XP bar shows the commander's level")
     var xp: int = scene.state.specials[0].xp
     check(scene.travel_to(Vector2i(-1, 0)), "Walk to the war journal")
     while scene.hero.moving and not is_instance_valid(scene.popup): await process_frame
@@ -580,7 +575,7 @@ func _sites() -> void:
     check(int(scene.state.hero_progress.xp) == hero_xp + 150, "The journal teaches the commander")
     check(int(scene.state.specials[0].xp) == xp + 150, "... and the companions")
     check(int(scene.state.hero_progress.level) == 2, "150 XP is level 2")
-    check(scene._xp_title.text.contains("choose your path"), "An unchosen path is shown on the XP bar")
+    check(scene._xp_title.text.contains("vælg din vej"), "An unchosen path is shown on the XP bar")
     check(scene.open_tree(), "The path screen opens again from the map")
     tree = scene.screens.top()
     if tree != null and tree.has_method("choose"):

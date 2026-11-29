@@ -28,7 +28,7 @@ func _run() -> void:
         Input.flush_buffered_events()
     var camp := Vector2i(-8, -3)
     var badge: Label = scene.map_view.anchors[camp].get_node("GuardCount")
-    check(badge.text == "12 guards", "Camp badge shows the configured creature total")
+    check(badge.text == "12 fjender", "Camp badge shows the configured creature total")
     check(scene.data.tiles.size() == 1261, "Expanded map loads with the village on the larger map")
     var stones := 0
     for object in scene.data.objects.values():

@@ -1,0 +1,1056 @@
+{
+  "start_companions": [],
+  "quests": [
+    {
+      "id": "julemand",
+      "title": "Find Julemanden",
+      "text": "Stjernen på træet er gået ud, og kanebjælden er tavs: Julemanden er ikke kommet hjem. Hans værksted ligger langt mod øst, på den anden side af elven.",
+      "main": true
+    },
+    {
+      "id": "bro",
+      "title": "Over elven",
+      "text": "To broer fører over elven, og grimlingerne holder dem begge: Den gamle bro lige mod øst og Isbroen bag Bukkestalden mod nord. Du behøver kun den ene. Saml nisser først: i Nisseboet derhjemme og i Snefortet på Vestengen mod vest.",
+      "main": false
+    },
+    {
+      "id": "krystaller",
+      "title": "Iskrystaller",
+      "text": "Sneboldkasterne i Snefortet vil have iskrystaller for at gå med. Isgrotten nord for Vestengen er fuld af dem, men grimlingerne har sat sig på den.",
+      "main": false
+    }
+  ],
+  "triggers": [
+    {
+      "id": "start",
+      "when": {
+        "event": "start"
+      },
+      "do": [
+        {
+          "quest": "julemand"
+        },
+        {
+          "quest": "bro"
+        },
+        {
+          "reveal": [
+            -15,
+            11,
+            6
+          ]
+        },
+        {
+          "scene": {
+            "frames": [
+              {
+                "scene": "home",
+                "text": "Der er kun få dage til jul.\nStjernen i toppen af træet ved Nissehytten er gået ud."
+              },
+              {
+                "scene": "home",
+                "text": "Og kanebjælden har ikke ringet.\nJulemanden er ikke kommet hjem."
+              }
+            ]
+          }
+        },
+        {
+          "say": [
+            [
+              "Gamle Nis",
+              "Stjernen lyser kun, når Julemanden er hjemme, Alma. Der er noget galt."
+            ],
+            [
+              "Alma",
+              "Så henter jeg ham. Hvem går med?"
+            ],
+            [
+              "Gamle Nis",
+              "Spørg i Nisseboet lige her, og i Snefortet mod vest. Gå ikke over elven med for få."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "west_near",
+      "when": {
+        "event": "near",
+        "name": "Granerne ved stien",
+        "within": 2
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Gamle Nis",
+              "Der rasler noget i grantræerne langs stien, Alma. Pas på dig selv."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "west_ambush",
+      "when": {
+        "event": "engage",
+        "name": "Granerne ved stien"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Grimlinger! De springer frem fra begge sider!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "west_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Granerne ved stien"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Væk med jer. Nu ved jeg, hvorfor Gamle Nis aldrig går den vej."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "when": {
+        "event": "visit",
+        "name": "Nissehytten"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Gamle Nis",
+              "Der kommer nye nisser til hver uge. Bliver I for få, så kom hjem og hent flere."
+            ],
+            [
+              "Gamle Nis",
+              "Og Julemandens pengekiste bliver fyldt med guld hver uge. Det er til nye hjælpere."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chest",
+      "when": {
+        "event": "visit",
+        "name": "Julemandens pengekiste"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Guld! Og kisten fyldes op igen hver uge. Så kommer jeg tilbage."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "when": {
+        "event": "visit",
+        "name": "Gavelageret"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Et gavelager med guld i. Nisserne lægger nyt til hver uge."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nisseboet",
+      "when": {
+        "event": "capture",
+        "name": "Nisseboet"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Huerne på, alle sammen. Vi skal hente Julemanden."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fort",
+      "when": {
+        "event": "capture",
+        "name": "Snefortet"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Sneboldkasterne vil have iskrystaller for at gå med. Til sneboldene, siger de."
+            ]
+          ]
+        },
+        {
+          "if": {
+            "trigger_fired": "cave"
+          },
+          "then": [
+            {
+              "say": [
+                [
+                  "Alma",
+                  "Godt, at Isgrotten allerede er vores."
+                ]
+              ]
+            }
+          ],
+          "else": [
+            {
+              "quest": "krystaller"
+            },
+            {
+              "say": [
+                [
+                  "Alma",
+                  "De skinner som dem i Isgrotten, nord for engen."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ice_seen",
+      "when": {
+        "event": "engage",
+        "name": "Isvogterne"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Grimlingerne sidder foran grotten og slikker på istapperne. Væk med jer!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cave",
+      "when": {
+        "event": "capture",
+        "name": "Isgrotten"
+      },
+      "do": [
+        {
+          "if": {
+            "trigger_fired": "fort"
+          },
+          "then": [
+            {
+              "quest_done": "krystaller"
+            }
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Grotten gror nye krystaller hver nat. Vi skal bare vente lidt på dem."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coal_burners_seen",
+      "when": {
+        "event": "engage",
+        "name": "Kulsvierne"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "De bager kulkager over bålet. Det lugter forfærdeligt."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coal_burners_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Kulsvierne"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Oldefars hue! Den har de brugt som grydelap. Den skal på igen."
+            ],
+            [
+              "Gamle Nis",
+              "Ting hjælper kun, når du har dem på, Alma. Tag dem på under Alma og ting (H)."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wand_seen",
+      "when": {
+        "event": "engage",
+        "name": "Stjernetyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Den stav er stjålet fra Julemandens værksted. Se, den drysser stjerner!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wand_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Stjernetyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Tryllestaven! Nu kan jeg kalde stjerneskud ned i kamp. Den skal bare hvile lidt imellem."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thieves_seen",
+      "when": {
+        "event": "engage",
+        "name": "Gavetyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Grimlinger! Og de har bundet stalddøren til med gavebånd."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goats_free",
+      "when": {
+        "event": "encounter_won",
+        "name": "Gavetyvene"
+      },
+      "do": [
+        {
+          "troops": [
+            {
+              "id": "julebuk",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "say": [
+            [
+              "Halmar",
+              "Mæh. Endelig. De ville spænde os for en kane fuld af kul."
+            ],
+            [
+              "Alma",
+              "En buk, der kan tale?"
+            ],
+            [
+              "Halmar",
+              "Kun i julen. Vi går med dig. Resten står inde i Bukkestalden."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stable",
+      "when": {
+        "event": "capture",
+        "name": "Bukkestalden"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Halmar",
+              "Tag så mange med, som du har råd til. Bukke er ikke gratis. Vi spiser en del."
+            ],
+            [
+              "Halmar",
+              "Stien bagved fører til Isbroen. Der står kulkasterne og fryser."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sack",
+      "when": {
+        "event": "visit",
+        "name": "Tabt gavesæk"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "En af Julemandens sække. De har slæbt den hele vejen fra værkstedet."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bridge_seen",
+      "when": {
+        "event": "engage",
+        "name": "Den gamle bro",
+        "unless": "ice_bridge_won"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "De store står forrest. Godt, at vi også er mange."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bridge_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Den gamle bro",
+        "unless": "ice_bridge_won"
+      },
+      "do": [
+        {
+          "quest_done": "bro"
+        },
+        {
+          "reveal": [
+            -5,
+            3,
+            4
+          ]
+        },
+        {
+          "quest_text": [
+            "julemand",
+            "Broen er fri. Værkstedet ligger mod øst, og der er to veje dertil: den korte gennem Den smalle kløft og den lange forbi Kuldyngen."
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Se sporene. Kanen er trukket mod øst."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ice_bridge_seen",
+      "when": {
+        "event": "engage",
+        "name": "Isbroen",
+        "unless": "bridge_won"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Broen er af is, og de kaster kul fra den anden side. Hurtigt over!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ice_bridge_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Isbroen",
+        "unless": "bridge_won"
+      },
+      "do": [
+        {
+          "quest_done": "bro"
+        },
+        {
+          "reveal": [
+            -6,
+            -3,
+            4
+          ]
+        },
+        {
+          "quest_text": [
+            "julemand",
+            "Isbroen er fri. Værkstedet ligger mod øst, og der er to veje dertil: den korte gennem Den smalle kløft og den lange forbi Kuldyngen. Herfra er der kortest til Kuldyngen."
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Vi er ovre. Og der er kulstøv i sneen hele vejen mod øst."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "road_gifts",
+      "when": {
+        "event": "visit",
+        "name": "Tabte gaver"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Gaver, tabt i sneen. Nogen har haft travlt med at komme væk."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sign",
+      "when": {
+        "event": "visit",
+        "name": "Vejskiltet"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Et skilt. Kløften: den korte vej. Nogen har tegnet en meget stor grimling på."
+            ],
+            [
+              "Alma",
+              "Kuldyngen: den lange vej. Og jeg kan høre nogen råbe om hjælp derinde."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fish_near",
+      "when": {
+        "event": "near",
+        "name": "Isfiskerne",
+        "within": 2
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Grimlinger, der fisker gennem isen. Går vi derned, omringer de os."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "when": {
+        "event": "visit",
+        "name": "Forladt bål"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Bålet er lige gået ud. De har fyret op med gavepapir, de bæster."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coal_seen",
+      "when": {
+        "event": "engage",
+        "name": "Kuldyngen"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "De har bundet nisser til kulsækkene! Pas på, de kaster langt."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coal_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Kuldyngen"
+      },
+      "do": [
+        {
+          "troops": [
+            {
+              "id": "nisse",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "I er fri. Og ingen af jer vil hjem? Godt. Så går I med."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "purse",
+      "when": {
+        "event": "visit",
+        "name": "Julemandens pung"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Julemandens pung. Han har kastet den fra sig, så nogen kunne finde vej."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camp",
+      "when": {
+        "event": "capture",
+        "name": "Nisselejren"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Flere nisser! De har gemt sig her, siden grimlingerne kom."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sleigh_seen",
+      "when": {
+        "event": "engage",
+        "name": "Kanetyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "De har bundet Julemandens kanebukke til et træ. Og de kaster kul efter os!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sleigh_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Kanetyvene"
+      },
+      "do": [
+        {
+          "troops": [
+            {
+              "id": "julebuk",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Julemandens egne kanebukke. De vil med og hente ham hjem."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sleigh",
+      "when": {
+        "event": "visit",
+        "name": "Væltet kane"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Julemandens kane. Væltet. Og bjælden er revet af."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate_seen",
+      "when": {
+        "event": "engage",
+        "name": "Værkstedsporten"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Der er lys i værkstedet. Og nogen griner. Det er ikke Julemanden."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Værkstedsporten"
+      },
+      "do": [
+        {
+          "troops": [
+            {
+              "id": "nisse",
+              "count": 6
+            },
+            {
+              "id": "snebold_nisse",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "reveal": [
+            19,
+            -6,
+            4
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Værkstedsnisserne! De har siddet låst inde i portstuen hele tiden. Kom med."
+            ]
+          ]
+        },
+        {
+          "quest_text": [
+            "julemand",
+            "Porten er åben. Den sidste sti til Julemandens værksted går gennem granskoven, og kongens livvagter står for enden af den."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fold",
+      "when": {
+        "event": "capture",
+        "name": "Bukkefolden"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Halmar",
+              "Mine fætre. De er sure, men de stanger godt."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "packers",
+      "when": {
+        "event": "visit",
+        "name": "Gavepakkerne"
+      },
+      "do": [
+        {
+          "troops": [
+            {
+              "id": "nisse",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Der rasler noget i granerne... Hvem der?"
+            ],
+            [
+              "Alma",
+              "Nisser! Pakkenisserne fra værkstedet. De har gemt sig og pakket gaver i smug."
+            ],
+            [
+              "Alma",
+              "De vil med og hjælpe. Kom bare, jo flere vi er, jo bedre."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "east_near",
+      "when": {
+        "event": "near",
+        "name": "Grantyvene",
+        "within": 2
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Hør. Det rasler igen i granerne. Og det lyder ikke som nisser."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "east_ambush",
+      "when": {
+        "event": "engage",
+        "name": "Grantyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "De springer frem fra begge sider! Stil jer sammen!"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "east_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Grantyvene"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Kongens spejdere. Så ved han, at vi kommer."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard_seen",
+      "when": {
+        "event": "engage",
+        "name": "Livvagterne"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Alma",
+              "Kongens livvagter. De har kagedåser på hovedet, alle sammen."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guard_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Livvagterne"
+      },
+      "do": [
+        {
+          "reveal": [
+            19,
+            -14,
+            4
+          ]
+        },
+        {
+          "say": [
+            [
+              "Alma",
+              "Julemandens støvler. Så går han rundt i strømpesokker derinde."
+            ]
+          ]
+        },
+        {
+          "quest_text": [
+            "julemand",
+            "Grimlingekongen selv står foran Julemandens værksted."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "king_seen",
+      "when": {
+        "event": "engage",
+        "name": "Grimlingekongen"
+      },
+      "do": [
+        {
+          "say": [
+            [
+              "Grimlingekongen",
+              "Julemanden har travlt. Han pakker gaver. Til mig. Alle sammen."
+            ],
+            [
+              "Alma",
+              "Og det er hans kanebjælde, du har om halsen."
+            ],
+            [
+              "Grimlingekongen",
+              "Min nu. Den siger ding, når jeg går. Kom og tag den, lille hue."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "king_won",
+      "when": {
+        "event": "encounter_won",
+        "name": "Grimlingekongen"
+      },
+      "do": [
+        {
+          "quest_done": "julemand"
+        },
+        {
+          "say": [
+            [
+              "Julemanden",
+              "Alma! Jeg kunne høre bjælden komme nærmere. Jeg troede, det var ham igen."
+            ],
+            [
+              "Alma",
+              "Stjernen er gået ud derhjemme. Kom nu."
+            ],
+            [
+              "Julemanden",
+              "Så spænd bukkene for. Vi har en hel jul at nå, og kun én nat."
+            ]
+          ]
+        },
+        {
+          "ending": {
+            "id": "glaedelig_jul",
+            "heading": "Glædelig jul",
+            "body": "Julemanden er fri, gaverne er reddet, og stjernen lyser igen over Nissehytten.",
+            "frames": [
+              {
+                "scene": "road",
+                "text": "Grimlingerne løber, så sneen fyger.\nJulemanden spænder bukkene for kanen."
+              },
+              {
+                "scene": "road",
+                "text": "Kanen flyver hjem over granerne.\nBjælden ringer hele vejen."
+              },
+              {
+                "scene": "home",
+                "text": "Ved Nissehytten tænder stjernen i toppen af træet igen.\nJulemanden er kommet hjem."
+              },
+              {
+                "scene": "home",
+                "text": "Glædelig jul, Alma."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "start_army": [
+    {
+      "id": "nisse",
+      "count": 10
+    }
+  ],
+  "start_resources": {
+    "Gold": 500
+  }
+}

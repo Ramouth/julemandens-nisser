@@ -47,7 +47,7 @@ SUITE("Sites — a resource pile is collected once, on the way past") {
     int wood = s.treasury()[Resource::Wood];
     auto steps = s.travel({-5, 0});
     CHECK_EQ((int)steps.size(), 1);
-    CHECK(steps[0].found.find("+6 Wood") != std::string::npos);
+    CHECK(steps[0].found.find("+6 træ") != std::string::npos);
     CHECK_EQ(s.treasury()[Resource::Wood], wood + 6);
     CHECK(s.pickupAt({-5, 0}) == nullptr);
     CHECK(s.siteUsed({-5, 0}));
@@ -69,7 +69,7 @@ SUITE("Sites — a war journal (tome) teaches once") {
     auto s = started(std::move(map));
     int xp = s.heroProgress().xp;
     auto steps = s.travel({-5, 1});
-    CHECK(!steps.empty() && steps.back().found.find("experience") != std::string::npos);
+    CHECK(!steps.empty() && steps.back().found.find("erfaring") != std::string::npos);
     CHECK_EQ(s.heroProgress().xp, xp + AdventureSession::TOME_XP);
     CHECK(s.pickupAt({-5, 1}) == nullptr);
 }
@@ -167,7 +167,7 @@ SUITE("Sites — a guard's zone of control stops a hero walking past") {
 
 SUITE("Sites — save/load keeps collected pickups and used sites") {
     AdventureSession s;
-    const std::string path = "/tmp/raids_test_sites_map.json";
+    const std::string path = scratchPath("raids_test_sites_map.json");
     CHECK(!sitesMap().saveJson(path));
     CHECK(!s.start(path, "data"));
     s.travel({-4, 0});
@@ -182,7 +182,7 @@ SUITE("Sites — save/load keeps collected pickups and used sites") {
 }
 
 SUITE("Scenario — allies send troops and gifts, then a cousin betrays") {
-    const std::string path = "/tmp/raids_test_betray.json";
+    const std::string path = scratchPath("raids_test_betray.json");
     { std::ofstream f(path); f << R"({"triggers":[
         {"id":"gift","when":{"event":"start"},"do":[{"troops":[{"id":"levy_spearman","count":12}]},
                                                     {"item":"hale_signet"},{"lore":["The Families","Old houses."]}]},
@@ -207,7 +207,7 @@ SUITE("Scenario — allies send troops and gifts, then a cousin betrays") {
 }
 
 SUITE("Scenario — a scene action plays full-screen mid-map, once, and the map goes on") {
-    const std::string path = "/tmp/raids_test_scene.json";
+    const std::string path = scratchPath("raids_test_scene.json");
     { std::ofstream f(path); f << R"({"triggers":[
         {"id":"tag","when":{"event":"day","day":2},"do":[{"scene":{"frames":[
             {"scene":"dog_tag","text":"A tag of beaten bronze."},
@@ -231,7 +231,7 @@ SUITE("Scenario — a scene action plays full-screen mid-map, once, and the map 
     CHECK(s.scenario().drainScenes().empty());          // the trigger fired once
 
     // A scene still pending when the game is saved plays after loading.
-    const std::string mapPath = "/tmp/raids_test_scene_map.json";
+    const std::string mapPath = scratchPath("raids_test_scene_map.json");
     CHECK(!sitesMap().saveJson(mapPath));
     AdventureSession p;
     CHECK(!p.start(mapPath, "data", "", 0, path));
@@ -294,7 +294,7 @@ SUITE("Hero XP — the preview matches what a victory pays; levels survive a sav
     s.grantXp(500);                                        // e.g. a quest reward
     CHECK(s.heroProgress().level >= 3);                  // 250 xp reaches level 3
     AdventureSession b;
-    const std::string path = "/tmp/raids_test_hero_xp_map.json";
+    const std::string path = scratchPath("raids_test_hero_xp_map.json");
     WorldMap again = sitesMap();
     CHECK(!again.saveJson(path));
     CHECK(!b.start(path, "data"));
@@ -316,7 +316,7 @@ SUITE("Companions — a fallen companion is wounded for three days, lost if the 
     CHECK(s.battleCompanions().empty());                 // sits out the next fights
     CHECK(!s.hasAbility("Drillmaster"));                 // and her map ability rests
     AdventureSession b;
-    const std::string path = "/tmp/raids_test_wounds_map.json";
+    const std::string path = scratchPath("raids_test_wounds_map.json");
     WorldMap again = sitesMap();
     CHECK(!again.saveJson(path));
     CHECK(!b.start(path, "data"));
@@ -378,7 +378,7 @@ SUITE("Rivals — a default band weaker than the hero raids instead of attacking
 }
 
 SUITE("Rivals — a hunting band keeps hunting after save/load") {
-    const std::string mapPath = "/tmp/raids_test_hunt_map.json";
+    const std::string mapPath = scratchPath("raids_test_hunt_map.json");
     CHECK(!sitesMap().saveJson(mapPath));
     AdventureSession s;
     CHECK(!s.start(mapPath, "data"));
@@ -392,13 +392,13 @@ SUITE("Rivals — a hunting band keeps hunting after save/load") {
 }
 
 SUITE("Scenario — betray goal hunt and disband: the band leaves, no reward, its site stays taken") {
-    const std::string path = "/tmp/raids_test_disband.json";
+    const std::string path = scratchPath("raids_test_disband.json");
     { std::ofstream f(path); f << R"({"triggers":[
         {"id":"turn","when":{"event":"day","day":2},"do":[{"betray":{"at":"Keep","band":"Sword Hunters","goal":"hunt",
                                                     "army":[{"id":"levy_spearman","count":4}]}}]},
         {"id":"beaten","when":{"event":"rival_beaten","name":"Sword Hunters"},"do":[{"flag":{"beaten":true}}]},
         {"id":"hand_over","when":{"event":"day","day":4},"do":[{"disband":"Sword Hunters"}]}]})"; }
-    const std::string mapPath = "/tmp/raids_test_disband_map.json";
+    const std::string mapPath = scratchPath("raids_test_disband_map.json");
     CHECK(!sitesMap().saveJson(mapPath));
     AdventureSession s;
     CHECK(!s.start(mapPath, "data", "", 0, path));

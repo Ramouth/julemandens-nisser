@@ -53,6 +53,7 @@ position = Vector2(0, 0)
 zoom = Vector2(0.55, 0.55)
 
 [node name="HUD" type="CanvasLayer" parent="."]
+layer = 2
 
 [node name="Layout" type="Control" parent="HUD"]
 layout_mode = 3
@@ -79,13 +80,13 @@ theme_override_constants/separation = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.52, 0.29, 1)
 theme_override_font_sizes/font_size = 11
-text = "RAIDS OF UMM'NATUR   /   THE DESERT KINGDOMS"
+text = "JULEMANDENS NISSER"
 
 [node name="Title" type="Label" parent="HUD/Layout/Header/Text"]
 layout_mode = 2
 theme_override_fonts/font = SubResource("HeadingFont")
 theme_override_font_sizes/font_size = 25
-text = "The Sands of Umm'Natur"
+text = "Julenat"
 
 [node name="Sidebar" type="PanelContainer" parent="HUD/Layout"]
 layout_mode = 1
@@ -113,13 +114,13 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.52, 0.29, 1)
 theme_override_font_sizes/font_size = 11
-text = "YOUR EXPEDITION"
+text = "DIN FLOK"
 
 [node name="HeroTitle" type="Label" parent="HUD/Layout/Sidebar/Scroll/Content"]
 layout_mode = 2
 theme_override_fonts/font = SubResource("HeadingFont")
 theme_override_font_sizes/font_size = 23
-text = "The Pathfinder"
+text = "Alma"
 
 [node name="Portrait" type="TextureRect" parent="HUD/Layout/Sidebar/Scroll/Content"]
 custom_minimum_size = Vector2(0, 110)
@@ -130,7 +131,7 @@ stretch_mode = 5
 
 [node name="Location" type="Label" parent="HUD/Layout/Sidebar/Scroll/Content"]
 layout_mode = 2
-text = "Khemret"
+text = "Nissehytten"
 autowrap_mode = 2
 
 [node name="Separator" type="HSeparator" parent="HUD/Layout/Sidebar/Scroll/Content"]
@@ -140,19 +141,19 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.52, 0.29, 1)
 theme_override_font_sizes/font_size = 11
-text = "CHART A COURSE"
+text = "FIND VEJ"
 
 [node name="Inspection" type="Label" parent="HUD/Layout/Sidebar/Scroll/Content"]
 custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
-text = "Hover over the desert to inspect terrain and landmarks."
+text = "Hold musen over kortet for at se, hvad der er."
 autowrap_mode = 2
 
 [node name="Route" type="Label" parent="HUD/Layout/Sidebar/Scroll/Content"]
 custom_minimum_size = Vector2(0, 55)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.76, 0.4, 1)
-text = "Click a reachable hex to travel."
+text = "Klik på et felt for at gå derhen."
 autowrap_mode = 2
 
 [node name="Spacer" type="Control" parent="HUD/Layout/Sidebar/Scroll/Content"]
@@ -162,15 +163,15 @@ mouse_filter = 2
 
 [node name="Grid" type="CheckButton" parent="HUD/Layout/Sidebar/Scroll/Content"]
 layout_mode = 2
-text = "Show hex grid     G"
+text = "Vis felter     G"
 
 [node name="Center" type="Button" parent="HUD/Layout/Sidebar/Scroll/Content"]
 layout_mode = 2
-text = "Find hero     Space"
+text = "Find Alma     Mellemrum"
 
 [node name="Overview" type="Button" parent="HUD/Layout/Sidebar/Scroll/Content"]
 layout_mode = 2
-text = "Map overview     Home"
+text = "Hele kortet     Home"
 
 [node name="Footer" type="Label" parent="HUD/Layout"]
 layout_mode = 1
@@ -185,7 +186,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.65, 0.56, 0.41, 1)
 theme_override_font_sizes/font_size = 13
-text = "CLICK  travel     •     WHEEL  zoom     •     RIGHT DRAG / WASD  pan     •     ESC  clear route"
+text = "KLIK  gå     •     MUSEHJUL  zoom     •     HØJRE MUSEKNAP / WASD  flyt kortet     •     ESC  fortryd ruten"
 
 [node name="Notice" type="Label" parent="HUD/Layout"]
 layout_mode = 0
@@ -197,4 +198,4 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.53, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.04, 1)
 theme_override_constants/outline_size = 5
-text = "Wolves prowl the roads around Varenhold. Drive them from House Varen's lands."
+text = "Julemanden er væk. Find ham, før det bliver juleaften."

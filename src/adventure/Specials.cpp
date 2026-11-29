@@ -6,6 +6,7 @@
 // (name, title, wage, what they say) comes from units.json; at most two ride.
 #include "AdventureSession.h"
 #include <algorithm>
+#include "core/Utf8Path.h"
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -332,7 +333,7 @@ std::optional<std::string> AdventureSession::station(const std::string& id, bool
 void AdventureSession::loadHeroTree(const std::string& path) {
     m_paths.clear();
     m_wildcard = TreePath{};
-    std::ifstream f(path);
+    std::ifstream f(utf8Path(path));
     if (!f.is_open()) return;
     const auto root = nlohmann::json::parse(f, nullptr, false);
     if (root.is_discarded()) return;

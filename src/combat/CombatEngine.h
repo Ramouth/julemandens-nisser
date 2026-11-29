@@ -3,6 +3,7 @@
 #include "CombatEvent.h"
 #include "CombatLayout.h"
 #include "CombatMap.h"
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <random>
@@ -240,6 +241,28 @@ public:
     std::vector<HexCoord> shovePath(HexCoord caster, const CombatUnit& stack, int distance, bool pull) const;
     // The hexes a place_obstacle effect aimed at `target` would fill.
     std::vector<HexCoord> obstacleCells(const AbilityEffect& effect, HexCoord target) const;
+
+    // ── The commander's spells (data: spells.json, CombatArmy::spells) ───────
+    // A side whose commander carries an item that grants a spell may cast it on
+    // any of its own stacks' turns, usesPerBattle times a battle (0 = no limit),
+    // and, with a cooldownRounds C, a cast in round R waits until round R + C. A cast is the
+    // commander's, not the stack's: the turn stays open (the stack still moves,
+    // strikes or defends), and no stack is credited or struck back.
+    // Castable today: targeting "all_enemies" + damage amount N: every living
+    // stack of the other side takes N hit points, the way any blow lands
+    // (applyDamage: whole creatures die, the rest wounds the top one). No dice.
+    //
+    // Why the active side may not cast spell `id` right now ("" = it may). The
+    // sentence is for the player (Danish, like every text this game shows).
+    std::string spellBlocked(const std::string& id) const;
+    bool canCastSpell(const std::string& id) const { return spellBlocked(id).empty(); }
+    // Cast it. False = nothing happened. Events: SpellCast (with every hit),
+    // then UnitDamaged (and UnitDied) per stack, then BattleEnded if that won it.
+    bool castSpell(const std::string& id);
+    // The spells of one side, with the casts left.
+    const std::vector<CombatArmy::Spell>& spells(bool isPlayer) const { return (isPlayer ? m_player : m_enemy).spells; }
+    // Rounds until `spell` is off its cooldown (0 = it is now).
+    int spellCooldownLeft(const CombatArmy::Spell& spell) const { return std::max(0, spell.readyRound - m_round); }
 
     // Preview of the active unit attacking enemy stack targetIndex from
     // bestAttackHex() (see AttackPreview).

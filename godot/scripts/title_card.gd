@@ -30,7 +30,7 @@ func _ready() -> void:
     column.custom_minimum_size = Vector2(760, 0)
     column.add_theme_constant_override("separation", 16)
     center.add_child(column)
-    var eyebrow := _label(("A NEW CHAPTER  ·  " if new_chapter else "") + chapter_title.to_upper(), 15, Color("ad854a"))
+    var eyebrow := _label(("NYT KAPITEL  ·  " if new_chapter else "") + chapter_title.to_upper(), 15, Color("ad854a"))
     eyebrow.name = "Chapter"
     column.add_child(eyebrow)
     var rule := ColorRect.new()
@@ -49,7 +49,7 @@ func _ready() -> void:
     column.add_child(gap)
     var go := Button.new()
     go.name = "Continue"
-    go.text = "Set out"
+    go.text = "Af sted"
     go.custom_minimum_size = Vector2(220, 46)
     go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
     go.add_theme_font_size_override("font_size", 16)

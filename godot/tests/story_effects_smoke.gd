@@ -29,7 +29,7 @@ func _run() -> void:
     scene.state.week = 2
     scene._day_transition()
     var card: ColorRect = scene.get_node("HUD/DayTransition")
-    check(card.get_child(0).text.begins_with("WEEK 2"), "New week has a distinct announcement")
+    check(card.get_child(0).text.begins_with("UGE 2"), "New week has a distinct announcement")
     await create_timer(1.1).timeout
     scene.queue_free()
     await process_frame
@@ -184,7 +184,7 @@ func _mid_map_scene() -> void:
     check(not scene.get_node("HUD").visible, "The map's HUD is hidden behind the scene")
     check(view._scene == "dog_tag" and view._words.text == "Among the dead dogs, a studded collar.", "The first frame is the dog tag and its caption")
     check(view._heading.text == "MUD DOGS", "The heading names where it happens: " + view._heading.text)
-    check(view._continue.text == "Continue", "Frames still to come say Continue")
+    check(view._continue.text == "Videre", "Frames still to come say Videre (continue)")
     check(not scene.dialogue.is_speaking(), "Aldren waits until the discovery has been shown")
     await _click(root.get_visible_rect().size * Vector2(0.5, 0.3))
     check(view.frame == 1 and view._words.text == "Marks are cut into it.", "A click on the picture turns to the next frame")
@@ -194,13 +194,13 @@ func _mid_map_scene() -> void:
     check(Art.has_art("item.dog_tag") and load("res://scripts/scene_stills.gd").item_texture("dog_tag") != null, "The dog tag is also an item picture (item.dog_tag)")
     await process_frame   # the neutral backdrop is drawn without error
     check(scene.screens.top() == view, "An unknown scene id still shows its frame (neutral backdrop)")
-    check(view._continue.text == "Continue", "Aldren's line is still to come in the scene")
+    check(view._continue.text == "Videre", "Aldren's line is still to come in the scene")
     await _key(KEY_SPACE)
     check(view.frame == 3 and view._speaker.text == "ALDREN" and view._words.text == "“Dogs don't fight like that.”",
         "Aldren's line plays inside the scene, under its last picture: " + view._speaker.text + " " + view._words.text)
     check(view._scene == "no_such_scene", "A spoken line keeps the picture before it")
     check(not scene.dialogue.is_speaking(), "The line is not said twice on the map")
-    check(view._continue.text == "Back to the map", "The last frame offers the way back to the map")
+    check(view._continue.text == "Tilbage til kortet", "The last frame offers the way back to the map")
     view._continue.pressed.emit()
     await process_frame
     check(scene.screens.depth() == 0, "The scene closes after its last frame")
@@ -295,7 +295,7 @@ func _story_order() -> void:
     var expected: Array[String] = ["Aldren:Someone piled these stones with care.",
         "scene:Under the top stone, a cloak folded small.",
         "scene:“Then it is ours now. Take it.”",   # Drest's line plays inside the scene
-        "Found:You found: Bearhide Cloak. Wear it from the Hero screen (H)."]
+        "Fundet:Du fandt Bearhide Cloak! Tag den på under Alma og ting (H), så hjælper den hele flokken."]
     check(seen == expected, "The Old Cairn's story plays in order: line, scene with its line, item (%s)" % [seen])
     check(not scene.is_playing_story() and not scene.dialogue.is_speaking(), "Nothing is left queued")
     check("bearhide_cloak" in scene.state.get("items", []) and "Bearhide Cloak" in scene._army_label.text, "The cloak is carried, and the sidebar names it")
@@ -343,7 +343,7 @@ func _party_choice() -> void:
     for i in 10: await process_frame
     check(scene.state.get("story_choice", {}).is_empty(), "The answer closes the choice")
     check(scene.state.get("departed", []).any(func(sc): return sc.id == "aldren" and sc.waiting), "The engine has Aldren waiting")
-    check(scene.dialogue.is_speaking() and str(scene.dialogue.current.get("title", "")) == "Companions"
+    check(scene.dialogue.is_speaking() and str(scene.dialogue.current.get("title", "")) == "Venner"
         and str(scene.dialogue.current.get("text", "")).begins_with("Aldren stays behind"), "The party notice says Aldren stays behind")
     scene.dialogue.skip_all()
     await process_frame
@@ -359,9 +359,9 @@ func _party_choice() -> void:
     if party != null and party.get_script() == load("res://scripts/party_screen.gd"):
         var waiting: Control = party.find_child("Waiting_aldren", true, false)
         check(waiting != null and waiting.modulate.r < 0.9, "Aldren is listed, greyed out")
-        check(waiting != null and "WAITING" in waiting.find_child("Status", true, false).text, "...and marked as waiting")
+        check(waiting != null and "VENTER" in waiting.find_child("Status", true, false).text, "...and marked as waiting")
         var limits: Label = party.find_child("Limits", true, false)
-        check(limits != null and limits.text.begins_with("Companions 2/2") and "Stacks %d/5" % scene.army.size() in limits.text, "The header gives the limits: " + (limits.text if limits != null else ""))
+        check(limits != null and limits.text.begins_with("Venner 2/2") and "Grupper %d/5" % scene.army.size() in limits.text, "The header gives the limits: " + (limits.text if limits != null else ""))
         await _shot("party_screen_limits.png")
         party.finished.emit({})
     _party_checked = true

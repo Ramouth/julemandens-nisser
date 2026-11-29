@@ -40,4 +40,8 @@ struct WondrousItem {
     bool isKeepsake() const { return kind == "keepsake"; }
 
     std::vector<ItemEffect> passiveEffects;
+    // "grantsSpells": spells.json ids the commander may cast in battle while
+    // carrying the item (worn or not). Each must be a spell a battle can cast
+    // (SpellDef::battleCast); the load refuses anything else.
+    std::vector<std::string> grantsSpells;
 };

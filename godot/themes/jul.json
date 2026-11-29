@@ -1,0 +1,25 @@
+{
+  "id": "jul",
+  "name": "Julenat",
+  "art": "Values under objects and scenery are Art ids (godot/content_source/art.json). The jul ids live in its \"optional\" section: until their files are delivered they show the northern art they fall back to.",
+  "description": "A snowy Christmas night: blue-white snow, a wood of Christmas trees, a night-blue sky beyond the map. Chosen for snow maps (ground \"snow\", or most open tiles are snow).",
+  "palette": {"ground": "e6edf5", "ground_shade": "c3d3e6", "shore": "a9c3d9", "road_edge": "8fa2ba", "road": "bccadb", "label": "fff4d6", "label_shadow": "14203a", "panel": "14223a", "frame": "c9a24a", "button": "7c2226", "text": "f3ecd8", "backdrop": "0e1a2e", "shroud": "0e1a2e80"},
+  "objects": {
+    "town": "object.town.north", "sawmill": "object.sawmill.north",
+    "gold_mine": "object.gold_mine.north", "guard": "object.guard.jul",
+    "dungeon": "object.dungeon.north", "artifact": "object.artifact.north",
+    "old_mine": "object.old_mine.north", "quest_giver": "object.quest_giver.north",
+    "quarry": "object.quarry.north", "crystal_mine": "object.crystal_mine.jul"
+  },
+  "kinds": {"chest": "kind.gave", "gold": "kind.gave"},
+  "scenery": {
+    "ridge": "feature.ridge.north", "scrub": "feature.scrub.north",
+    "trees": ["feature.juletrae_1", "feature.juletrae_2", "feature.juletrae_1", "feature.juletrae_2", "feature.juletrae_3"]
+  },
+  "tree_scale": 0.52,
+  "undergrowth": false,
+  "snowfall": true,
+  "landmark_widths": {"quarry": 132},
+  "ridge_cells": 3,
+  "scrub_width": 58
+}

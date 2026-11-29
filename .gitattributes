@@ -1,0 +1,5 @@
+# Keep each launcher's line endings whatever core.autocrlf says on the machine
+# that checks the repository out (bash needs LF; cmd and PowerShell like CRLF).
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

@@ -2,24 +2,27 @@ extends Control
 ## The opening, Baldur's Gate II style: painted slides that fade into each
 ## other, with steady framing and narration appearing line by line beneath.
 ## Click, Space or Enter moves on; Esc skips the whole intro.
+## A slide whose painting has not been delivered (an "optional" art id with no
+## file yet) shows the snowy night painted in code behind the slides instead.
 
 signal finished
 
+const SnowNight = preload("res://scripts/snow_night.gd")
 const SLIDES := [
-    {"image": "slide.07_howls", "lines": [
-        "The Marches: hill country at the edge of the north, where the roads run out and winter comes early.",
-        "The Cruths live here, painted warbands, each led by an old noble house."]},
-    {"image": "slide.10_hall", "lines": [
-        "House Varen holds this valley from Varenhold.",
-        "Your father rules there. He is getting old."]},
-    {"image": "slide.11_brothers", "lines": [
-        "Your brother Aldren is the heir.",
-        "You are the younger son."]},
-    {"image": "slide.09_fold", "lines": [
-        "This autumn, something is wrong with the dogs in the hills.",
-        "The herdsmen have started barring their folds at night."]},
+    {"image": "slide.jul_01", "lines": [
+        "Det er natten før juleaften.",
+        "Sneen falder tæt over skoven omkring Nissehytten."]},
+    {"image": "slide.jul_02", "lines": [
+        "Men stjernen i toppen af juletræet er gået ud.",
+        "Og kaneklokken, der plejer at ringe, er helt stille."]},
+    {"image": "slide.jul_03", "lines": [
+        "Julemanden er ikke kommet hjem.",
+        "Ude mellem træerne lister grimlingerne rundt."]},
+    {"image": "slide.jul_04", "lines": [
+        "Nissepigen Alma tager sin røde hue på.",
+        "Hun vil finde Julemanden, før det bliver jul."]},
 ]
-const TITLE := "RAIDS OF UMM'NATUR"
+const TITLE := "JULEMANDENS NISSER"
 const FADE := 1.4        # seconds for a slide to fade in or out
 var slides: Array = SLIDES
 var show_title := true
@@ -36,6 +39,7 @@ var _hint: Label
 var _timer: Timer
 var _done := false
 var _textures := {}       # every slide's painting, loaded before the first fade (no mid-intro hitch)
+var _night: Control       # the code-painted snowy night, behind the paintings
 
 func _ready() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,6 +49,10 @@ func _ready() -> void:
     black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     black.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(black)
+    _night = SnowNight.new()
+    _night.name = "SnowNight"
+    _night.visible = false     # shown only under a slide that has no painting yet
+    add_child(_night)
     _back = _picture()
     _front = _picture()
     var shade := TextureRect.new()    # a soft dusk over the lower third keeps the words readable
@@ -73,7 +81,7 @@ func _ready() -> void:
     _lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(_lines)
     _hint = Label.new()
-    _hint.text = "Click / Space: continue      Esc: skip"
+    _hint.text = "Klik / mellemrum: videre      Esc: spring over"
     _hint.add_theme_font_size_override("font_size", 13)
     _hint.add_theme_color_override("font_color", Color(0.75, 0.66, 0.5, 0.6))
     _hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -85,7 +93,11 @@ func _ready() -> void:
     _timer.timeout.connect(advance)
     add_child(_timer)
     for slide in slides:
-        if not str(slide.image).is_empty(): _textures[slide.image] = Art.texture(str(slide.image))
+        var image := str(slide.image)
+        if image.is_empty(): continue
+        # Art still to be delivered: no placeholder tile, the snowy night shows instead.
+        if Art.is_listed(image) and not Art.has_art(image): _night.visible = true
+        else: _textures[image] = Art.texture(image)
     advance.call_deferred()
 
 func _picture() -> TextureRect:
@@ -129,9 +141,10 @@ func _show_slide(image: String) -> void:
     var old := _front
     _front = _back
     _back = old
-    move_child(_back, 1)                 # always: black, back, front, shade, words
-    move_child(_front, 2)
+    move_child(_back, 2)                 # always: black, night, back, front, shade, words
+    move_child(_front, 3)
     _front.texture = _textures.get(image, null)
+    if _front.texture == null: _night.scene = _slide   # no painting: the night shows this slide's motif
     _front.modulate.a = 0.0
     # Static image geometry avoids subpixel resampling shimmer during slow zooms.
     _front.scale = Vector2.ONE
@@ -182,6 +195,7 @@ func _title() -> void:
     _transition = create_tween().set_parallel()
     _transition.tween_property(_front, "modulate:a", 0.0, FADE)
     _transition.tween_property(_back, "modulate:a", 0.0, FADE)
+    if _night.visible: _transition.tween_property(_night, "modulate", Color(0.45, 0.45, 0.5), FADE)   # dimmed under the title
     var title := Label.new()
     title.name = "Title"
     title.text = TITLE

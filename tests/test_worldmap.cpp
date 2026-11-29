@@ -75,7 +75,7 @@ SUITE("WorldMap — same seed produces identical maps") {
 }
 
 SUITE("WorldMap — save and load round-trip") {
-    const std::string path = "/tmp/raids_test_map.json";
+    const std::string path = scratchPath("raids_test_map.json");
 
     WorldMap original;
     original.generateProcedural(5, 123);
@@ -109,7 +109,7 @@ SUITE("WorldMap — save and load round-trip") {
 }
 
 SUITE("WorldMap — every object type survives save/load") {
-    const std::string path = "/tmp/raids_test_objtypes.json";
+    const std::string path = scratchPath("raids_test_objtypes.json");
 
     WorldMap original;
     original.clear(OBJ_TYPE_COUNT);

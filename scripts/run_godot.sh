@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Stage shared assets without changing the C++ game's originals.
+# Linux and macOS launcher (Windows: run_godot.bat). Builds the native library,
+# stages the shared assets without changing the C++ game's originals, imports, runs.
+#   scripts/run_godot.sh [--prepare] [godot arguments...]
+# GODOT_BIN wins; otherwise .tools/godot, /Applications/Godot.app, then godot on PATH.
 set -euo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 godot_project="$project_root/godot"
-mkdir -p "$godot_project/content/textures" "$godot_project/content/maps" "$godot_project/content/data"
-cp -Ru "$project_root/assets/textures/." "$godot_project/content/textures/"
-cp -u "$project_root"/data/maps/*.json "$godot_project/content/maps/"
-for definition in units spells buildings items hero_tree campaign combat_tips combat_layouts world abilities sc_classes; do
-    [[ -f "$project_root/data/$definition.json" ]] || continue
-    cp -u "$project_root/data/$definition.json" "$godot_project/content/data/$definition.json"
-done
+cmake -P "$project_root/scripts/stage_content.cmake"
 "$project_root/scripts/build_godot_combat.sh"
 
 if [[ "${1:-}" == "--prepare" ]]; then
@@ -19,7 +16,12 @@ fi
 
 godot_bin="${GODOT_BIN:-}"
 if [[ -z "$godot_bin" ]]; then
-    for candidate in "$project_root/.tools/godot/Godot_v4.7.2-stable_linux.x86_64" godot godot4; do
+    for candidate in "$project_root/.tools/godot/Godot_v4.7.2-stable_linux.x86_64" \
+                     "$project_root/.tools/godot/Godot_v4.7.2-stable_linux.arm64" \
+                     "$project_root/.tools/godot/Godot.app/Contents/MacOS/Godot" \
+                     "/Applications/Godot.app/Contents/MacOS/Godot" \
+                     "$HOME/Applications/Godot.app/Contents/MacOS/Godot" \
+                     godot godot4; do
         if command -v "$candidate" >/dev/null 2>&1; then
             godot_bin="$candidate"
             break

@@ -136,7 +136,7 @@ Json CombatSession::skirmish_start(const std::string& data_dir, const Json& firs
 
 Json CombatSession::begin(const std::string& data_dir, const Json& army, const Json& encounter, const Json& skirmish) {
     if (engine_ && (!engine_->isOver() || awaiting_animation_))
-        return failure("Finish the current battle first.");
+        return failure("Gør den nuværende kamp færdig først.");
     engine_.reset();
     resources_ = std::make_unique<ResourceManager>();
     try {
@@ -156,6 +156,14 @@ Json CombatSession::begin(const std::string& data_dir, const Json& army, const J
             return failure("Unknown encounter reward: " + reward_);
         auto player = make_army(army, true);
         auto enemy = make_army(encounter.at("guards"), false);
+        // The commander's battle spells (the adventure snapshot's army_bonus.spells).
+        for (const auto& entry : encounter.value("spells", Json::array())) {
+            const std::string id = entry.get<std::string>();
+            const SpellDef* spell = resources_->spell(id);
+            if (!spell) return failure("Unknown spell: " + id);
+            if (!spell->battleCast()) return failure("Spell cannot be cast in battle: " + id);
+            player.addSpell(spell);
+        }
         const std::optional<uint32_t> seed = encounter.contains("seed")
             ? std::optional<uint32_t>(encounter.at("seed").get<uint32_t>()) : std::nullopt;
         // The battlefield: a combat_layouts.json id; "field" (the default) is the open field.
@@ -200,47 +208,47 @@ std::string CombatSession::order_refusal(const std::string& side) const {
     const bool active = engine_->currentTurn().isPlayer;
     if (!side.empty() && side != "player" && side != "enemy") return "Unknown side: " + side;
     if (!hotseat_) {
-        if (side == "enemy") return "The enemy is commanded by the AI.";
-        if (!active) return "It is the enemy's turn.";
+        if (side == "enemy") return "Fjenden styres af computeren.";
+        if (!active) return "Det er fjendens tur.";
     } else if (!side.empty() && (side == "player") != active)
-        return active ? "It is the player's turn." : "It is the enemy's turn.";
-    if (engine_->activeUnit().mad) return "That stack has gone mad and takes no orders this turn.";
-    if (auto_turn()) return engine_->activeUnit().type->name + " charges on his own and takes no orders.";
+        return active ? "Det er spillerens tur." : "Det er fjendens tur.";
+    if (engine_->activeUnit().mad) return "Den flok er gået amok og lytter ikke i denne tur.";
+    if (auto_turn()) return engine_->activeUnit().type->name + " stormer frem på egen hånd og lytter ikke til ordrer.";
     return {};
 }
 
 std::string CombatSession::deploy_refusal(const std::string& side) const {
     if (!side.empty() && side != "player" && side != "enemy") return "Unknown side: " + side;
-    if (!hotseat_) return side == "enemy" ? "The enemy is commanded by the AI." : "";
+    if (!hotseat_) return side == "enemy" ? "Fjenden styres af computeren." : "";
     if (!side.empty() && (side == "player") != deploying_player_)
-        return deploying_player_ ? "It is the player's deployment." : "It is the enemy's deployment.";
+        return deploying_player_ ? "Det er spillerens opstilling." : "Det er fjendens opstilling.";
     return {};
 }
 
 Json CombatSession::set_auto(const std::string& side, bool enabled) {
-    if (!engine_) return failure("No battle has started.");
+    if (!engine_) return failure("Der er ingen kamp i gang.");
     if (side != "player" && side != "enemy") return failure("Unknown side: " + side);
-    if (side == "enemy" && !hotseat_) return failure("The enemy is commanded by the AI.");
+    if (side == "enemy" && !hotseat_) return failure("Fjenden styres af computeren.");
     auto_[side == "player" ? 0 : 1] = enabled;
     return {{"ok", true}, {"state", snapshot()}};
 }
 
 Json CombatSession::command(const std::string& action, int q, int r, int fq, int fr, const std::string& side) {
-    if (!engine_) return failure("No battle has started.");
-    if (awaiting_animation_) return failure("Wait for the current action to finish.");
-    if (engine_->isOver()) return failure("The battle has already ended.");
-    if (engine_->hasPendingChoice()) return failure("Resolve the pending character choice first.");
+    if (!engine_) return failure("Der er ingen kamp i gang.");
+    if (awaiting_animation_) return failure("Vent, til det nuværende træk er færdigt.");
+    if (engine_->isOver()) return failure("Kampen er allerede slut.");
+    if (engine_->hasPendingChoice()) return failure("Vælg først for din figur.");
     const bool deployAction = action == "deploy_done" || action == "remove_fieldwork" || action == "place_unit"
                               || action == "place_barricade" || action == "place_stakes";
-    if (!deploying_ && deployAction) return failure("The battle has already begun.");
+    if (!deploying_ && deployAction) return failure("Kampen er allerede begyndt.");
     if (deploying_ && action != "retreat") {
         const HexCoord at{q, r};
         if (const std::string refused = deploy_refusal(side); !refused.empty()) return failure(refused);
         const bool deployer = !hotseat_ || deploying_player_;   // the side deploying now
         if (hotseat_ && !deployAction)
-            return failure(std::string("Finish deploying first: it is the ") + side_name(deployer) + "'s deployment.");
+            return failure(std::string("Gør opstillingen færdig først: det er ") + (deployer ? "spillerens" : "fjendens") + " opstilling.");
         if (!deployer && action != "deploy_done" && action != "place_unit")
-            return failure("Only the player side builds fieldworks.");
+            return failure("Kun spillerens side bygger forhindringer.");
         if (action == "deploy_done") {
             // Hotseat: the player side deploys, then the enemy side; then the battle begins.
             if (hotseat_ && deploying_player_) deploying_player_ = false;
@@ -251,19 +259,19 @@ Json CombatSession::command(const std::string& action, int q, int r, int fq, int
             const auto& own = (deployer ? engine_->playerArmy() : engine_->enemyArmy()).stacks;
             for (int i = 0; i < static_cast<int>(own.size()); ++i)
                 if (!own[i].isDead() && own[i].pos == HexCoord{fq, fr}) index = i;
-            if (index < 0) return failure("Choose one of your own stacks to place.");
-            if (!engine_->placeUnit(deployer, index, at)) return failure("Place your stacks on a free hex of your deployment zone.");
+            if (index < 0) return failure("Vælg en af dine egne flokke at stille op.");
+            if (!engine_->placeUnit(deployer, index, at)) return failure("Stil dine flokke på et frit felt i dit opstillingsområde.");
         } else if (action == "remove_fieldwork") {
-            if (!engine_->removeFieldwork(at)) return failure("There is no fieldwork on that hex.");
+            if (!engine_->removeFieldwork(at)) return failure("Der står ingen forhindring på det felt.");
         } else if (action == "place_barricade" || action == "place_stakes") {
             const std::string kind = action == "place_barricade" ? "barricade" : "stakes";
             int used = 0;
             for (const auto& work : engine_->fieldworks()) if (work.kind == kind) ++used;
-            if (used >= (kind == "barricade" ? barricades_ : stakes_)) return failure("All of those fieldworks are already placed.");
+            if (used >= (kind == "barricade" ? barricades_ : stakes_)) return failure("Alle forhindringer af den slags er allerede sat.");
             const ObstacleKind* data = resources_->combatLayouts().kind(kind);
             const bool placed = data ? engine_->placeFieldwork(at, *data) : engine_->placeFieldwork(at, kind == "barricade");
-            if (!placed) return failure("Place on an empty highlighted hex and leave a route through the battlefield.");
-        } else if (fieldwork_stock() > 0) return failure("Finish placing your fieldworks first.");
+            if (!placed) return failure("Sæt den på et tomt, oplyst felt, og lad en vej stå åben gennem kamppladsen.");
+        } else if (fieldwork_stock() > 0) return failure("Sæt dine forhindringer færdigt først.");
         else {
             // Nothing to build: a battle order accepts the placement as it stands
             // (headless sims and auto-battle never need a click). A refused order
@@ -276,24 +284,24 @@ Json CombatSession::command(const std::string& action, int q, int r, int fq, int
         }
         return response();
     }
-    if (opening_ > 0 && action != "retreat") return failure("Give your opening orders first (or skip them).");
+    if (opening_ > 0 && action != "retreat") return failure("Giv dine åbningsordrer først (eller spring dem over).");
     const HexCoord cell{q, r};
     if (action == "retreat") {
         // The player side retreats; in a hotseat battle side "enemy" gives the battle up instead.
         if (side == "enemy") {
-            if (!hotseat_) return failure("The enemy is commanded by the AI.");
+            if (!hotseat_) return failure("Fjenden styres af computeren.");
             engine_->doEnemyConcede();
         } else engine_->doRetreat();
     } else if (action == "ai") {
         // Hotseat: the AI plays a turn only for a side that asked (set_auto) or a mad stack.
         const bool active = engine_->currentTurn().isPlayer;
         if (hotseat_ && !engine_->activeUnit().mad && !auto_[active ? 0 : 1])
-            return failure(std::string("It is the ") + side_name(active) + "'s turn, and auto-battle is off for that side.");
+            return failure(std::string("Det er ") + (active ? "spillerens" : "fjendens") + " tur, og autokamp er slået fra for den side.");
         CombatAI::takeTurn(*engine_);
     } else {
         if (const std::string refused = order_refusal(side); !refused.empty()) return failure(refused);
         if (action == "move") {
-            if (!engine_->canMoveTo(cell)) return failure("That hex is not reachable.");
+            if (!engine_->canMoveTo(cell)) return failure("Det felt kan du ikke nå.");
             engine_->doMove(cell);
         } else if (action == "curse") {
             int target = -1;
@@ -301,20 +309,20 @@ Json CombatSession::command(const std::string& action, int q, int r, int fq, int
             for (int i = 0; i < static_cast<int>(foes.size()); ++i)
                 if (!foes[i].isDead() && foes[i].pos == cell) target = i;
             // The old name for use_ability("binding_thread", q, r).
-            if (!engine_->doCurse(target)) return failure("Binding Thread needs an enemy within four hexes and no adjacent enemies.");
+            if (!engine_->doCurse(target)) return failure("Bindetråden kræver en fjende inden for fire felter og ingen fjender lige ved siden af.");
         } else if (action == "attack") {
             if (engine_->obstacleAt(cell)) {
-                if (!engine_->doAttackObstacle(cell)) return failure("That obstacle is out of reach.");
+                if (!engine_->doAttackObstacle(cell)) return failure("Den forhindring er uden for rækkevidde.");
                 return response();
             }
             const auto targets = legal_targets();
             if (std::find(targets.begin(), targets.end(), cell) == targets.end())
-                return failure("That enemy is out of range.");
+                return failure("Den fjende er uden for rækkevidde.");
             engine_->doAttackAt(cell);
         } else if (action == "strike") {
             if (engine_->obstacleAt(cell)) {
                 if (!engine_->doAttackObstacleFrom(HexCoord{fq, fr}, cell))
-                    return failure("You cannot strike that obstacle from there.");
+                    return failure("Du kan ikke ramme den forhindring derfra.");
                 return response();
             }
             // Move-and-attack from an explicit standing hex (fq, fr).
@@ -322,9 +330,9 @@ Json CombatSession::command(const std::string& action, int q, int r, int fq, int
             int target = -1;
             for (int i = 0; i < static_cast<int>(foes.stacks.size()); ++i)
                 if (!foes.stacks[i].isDead() && foes.stacks[i].pos == cell) target = i;
-            if (target < 0) return failure("There is no enemy there.");
+            if (target < 0) return failure("Der står ingen fjende der.");
             if (!engine_->doAttackFrom(HexCoord{fq, fr}, target))
-                return failure("You cannot strike that enemy from there.");
+                return failure("Du kan ikke angribe den fjende derfra.");
         } else if (action == "defend") {
             engine_->doDefend();
         } else return failure("Unknown combat action.");
@@ -333,24 +341,66 @@ Json CombatSession::command(const std::string& action, int q, int r, int fq, int
 }
 
 Json CombatSession::use_ability(const std::string& id, int q, int r, const std::string& side) {
-    if (!engine_) return failure("No battle has started.");
-    if (awaiting_animation_) return failure("Wait for the current action to finish.");
-    if (engine_->isOver()) return failure("The battle has already ended.");
-    if (engine_->hasPendingChoice()) return failure("Resolve the pending character choice first.");
+    if (!engine_) return failure("Der er ingen kamp i gang.");
+    if (awaiting_animation_) return failure("Vent, til det nuværende træk er færdigt.");
+    if (engine_->isOver()) return failure("Kampen er allerede slut.");
+    if (engine_->hasPendingChoice()) return failure("Vælg først for din figur.");
     if (deploying_) {
-        if (hotseat_) return failure(std::string("Finish deploying first: it is the ") + side_name(deploying_player_) + "'s deployment.");
-        if (fieldwork_stock() > 0) return failure("Finish placing your fieldworks first.");
+        if (hotseat_) return failure(std::string("Gør opstillingen færdig først: det er ") + (deploying_player_ ? "spillerens" : "fjendens") + " opstilling.");
+        if (fieldwork_stock() > 0) return failure("Sæt dine forhindringer færdigt først.");
         deploying_ = false;   // nothing to build: the order accepts the placement as it stands
         if (auto_turn()) return response();
         Json reply = use_ability(id, q, r, side);
         if (!reply.value("ok", false)) deploying_ = true;
         return reply;
     }
-    if (opening_ > 0) return failure("Give your opening orders first (or skip them).");
+    if (opening_ > 0) return failure("Giv dine åbningsordrer først (eller spring dem over).");
     if (const std::string refused = order_refusal(side); !refused.empty()) return failure(refused);
     if (const std::string blocked = engine_->abilityBlocked(id); !blocked.empty()) return failure(blocked);
-    if (!engine_->useAbility(id, HexCoord{q, r})) return failure("That is not a target for it.");
+    if (!engine_->useAbility(id, HexCoord{q, r})) return failure("Det kan den ikke bruges på.");
     return response();
+}
+
+std::string CombatSession::spell_refusal(const std::string& id, const std::string& side, bool animating) const {
+    if (!engine_) return "Der er ingen kamp i gang.";
+    if (animating) return "Vent, til det nuværende træk er færdigt.";
+    if (engine_->isOver()) return "Kampen er allerede slut.";
+    if (engine_->hasPendingChoice()) return "Vælg først for din figur.";
+    if (deploying_) {
+        if (hotseat_) return std::string("Gør opstillingen færdig først: det er ") + (deploying_player_ ? "spillerens" : "fjendens") + " opstilling.";
+        if (fieldwork_stock() > 0) return "Sæt dine forhindringer færdigt først.";
+    }
+    if (opening_ > 0) return "Giv dine åbningsordrer først (eller spring dem over).";
+    if (const std::string refused = order_refusal(side); !refused.empty()) return refused;
+    return engine_->spellBlocked(id);
+}
+
+Json CombatSession::cast_spell(const std::string& id, const std::string& side) {
+    if (const std::string refused = spell_refusal(id, side, awaiting_animation_); !refused.empty()) return failure(refused);
+    if (deploying_) {
+        deploying_ = false;   // nothing to build: the cast accepts the placement as it stands
+        if (auto_turn()) return response();   // a reckless stack opens: it charges, nothing is cast
+    }
+    engine_->castSpell(id);
+    return response();
+}
+
+Json CombatSession::spell_list() const {
+    // The player side's commander spells, and whether cast_spell would cast each now.
+    Json out = Json::array();
+    for (const auto& spell : engine_->spells(true)) {
+        const std::string reason = spell_refusal(spell.def->id, "player", false);   // once the reply's animation is done
+        Json targets = Json::array();
+        const auto& foes = engine_->enemyArmy().stacks;
+        for (int i = 0; i < static_cast<int>(foes.size()); ++i)
+            if (!foes[i].isDead()) targets.push_back(key(false, i));
+        out.push_back({{"id", spell.def->id}, {"name", spell.def->name}, {"description", spell.def->description},
+                       {"side", "player"}, {"targeting", spell.def->targeting}, {"damage", spell.def->battleDamage()},
+                       {"uses", spell.def->usesPerBattle}, {"uses_left", spell.usesLeft},
+                       {"cooldown", spell.def->cooldownRounds}, {"cooldown_left", engine_->spellCooldownLeft(spell)},
+                       {"usable", reason.empty()}, {"reason", reason}, {"targets", targets}});
+    }
+    return out;
 }
 
 Json CombatSession::ability_list(const CombatUnit& unit, bool active) const {
@@ -382,12 +432,12 @@ Json CombatSession::ability_list(const CombatUnit& unit, bool active) const {
 }
 
 Json CombatSession::command_route(const std::string& action, const Json& route, int q, int r, const std::string& side) {
-    if (!engine_) return failure("No battle has started.");
-    if (awaiting_animation_) return failure("Wait for the current action to finish.");
-    if (engine_->isOver()) return failure("The battle has already ended.");
+    if (!engine_) return failure("Der er ingen kamp i gang.");
+    if (awaiting_animation_) return failure("Vent, til det nuværende træk er færdigt.");
+    if (engine_->isOver()) return failure("Kampen er allerede slut.");
     if (deploying_) {
-        if (hotseat_) return failure(std::string("Finish deploying first: it is the ") + side_name(deploying_player_) + "'s deployment.");
-        if (fieldwork_stock() > 0) return failure("Finish placing your fieldworks first.");
+        if (hotseat_) return failure(std::string("Gør opstillingen færdig først: det er ") + (deploying_player_ ? "spillerens" : "fjendens") + " opstilling.");
+        if (fieldwork_stock() > 0) return failure("Sæt dine forhindringer færdigt først.");
         deploying_ = false;   // nothing to build: the order accepts the placement as it stands
         if (auto_turn()) return response();   // a reckless stack opens: it charges, the order is not given
         Json reply = command_route(action, route, q, r, side);
@@ -399,33 +449,33 @@ Json CombatSession::command_route(const std::string& action, const Json& route, 
         for (const auto& cell : route) path.push_back({cell.at(0).get<int>(), cell.at(1).get<int>()});
     } catch (const std::exception&) { return failure("A route is a list of [q, r] hexes."); }
     if (action == "opening") {
-        if (opening_ == 0) return failure("There are no opening orders to give.");
+        if (opening_ == 0) return failure("Der er ingen åbningsordrer at give.");
         std::vector<int> order;
         const auto& own = engine_->playerArmy().stacks;
         for (const HexCoord& cell : path) {
             int index = -1;
             for (int i = 0; i < static_cast<int>(own.size()); ++i)
                 if (!own[i].isDead() && own[i].pos == cell) index = i;
-            if (index < 0) return failure("Opening orders name your own stacks.");
+            if (index < 0) return failure("Åbningsordrer gives til dine egne flokke.");
             order.push_back(index);
         }
-        if (!engine_->setOpeningOrder(order, opening_)) return failure("Those opening orders are not allowed.");
+        if (!engine_->setOpeningOrder(order, opening_)) return failure("De åbningsordrer er ikke tilladt.");
         opening_ = 0;
         return response();
     }
-    if (opening_ > 0) return failure("Give your opening orders first (or skip them).");
+    if (opening_ > 0) return failure("Giv dine åbningsordrer først (eller spring dem over).");
     if (const std::string refused = order_refusal(side); !refused.empty()) return failure(refused);
     if (action == "move") {
-        if (!engine_->doMoveAlong(path)) return failure("That route is blocked or too long.");
+        if (!engine_->doMoveAlong(path)) return failure("Den vej er spærret eller for lang.");
     } else if (action == "strike" && engine_->obstacleAt(HexCoord{q, r})) {
-        if (!engine_->doAttackObstacleAlong(path, HexCoord{q, r})) return failure("You cannot strike that obstacle along that route.");
+        if (!engine_->doAttackObstacleAlong(path, HexCoord{q, r})) return failure("Du kan ikke ramme den forhindring ad den vej.");
     } else if (action == "strike") {
         const auto& foes = engine_->currentTurn().isPlayer ? engine_->enemyArmy() : engine_->playerArmy();
         int target = -1;
         for (int i = 0; i < static_cast<int>(foes.stacks.size()); ++i)
             if (!foes.stacks[i].isDead() && foes.stacks[i].pos == HexCoord{q, r}) target = i;
-        if (target < 0) return failure("There is no enemy there.");
-        if (!engine_->doAttackAlong(path, target)) return failure("You cannot strike that enemy along that route.");
+        if (target < 0) return failure("Der står ingen fjende der.");
+        if (!engine_->doAttackAlong(path, target)) return failure("Du kan ikke angribe den fjende ad den vej.");
     } else return failure("Unknown route action.");
     return response();
 }
@@ -591,6 +641,7 @@ Json CombatSession::snapshot() const {
         if (!veiled) state["previews"] = previews();
         for (auto& entry : state["previews"]) entry["side"] = side_name(turn.isPlayer);
     }
+    state["spells"] = spell_list();
     state["battle"] = battle();
     state["battle"]["tips"] = tips_.shownHere();   // resolve_encounter remembers them for the campaign
     state["tip"] = tip_;
@@ -794,7 +845,7 @@ bool CombatSession::auto_turn() const {
 Json CombatSession::response() {
     static const char* names[] = {"move", "attack", "damage", "death", "defend", "end", "xp", "level", "ability", "choice",
                                   "bitten", "madness", "obstacle_attack", "obstacle_damage",
-                                  "status", "obstacle_placed", "obstacle_cleared", "shove"};
+                                  "status", "obstacle_placed", "obstacle_cleared", "shove", "spell"};
     Json events = Json::array();
     // Each action's events are read right after it (paths and shots follow the
     // field as it stands then); `automatic` marks a turn the session played itself.
@@ -815,6 +866,21 @@ Json CombatSession::response() {
                     || (!event.isRetaliation && actor.type->isRanged() && actor.pos.distanceTo(target.pos) > 1);
             }
             if (event.type == CombatEvent::Type::ObstacleAttacked) item["ranged"] = event.ranged;
+            if (!event.spellId.empty()) {   // the cast, and the damage it did
+                const SpellDef* spell = resources_->spell(event.spellId);
+                item["spell"] = event.spellId;
+                item["spell_name"] = spell ? spell->name : event.spellId;
+                if (event.type == CombatEvent::Type::SpellCast) item["cooldown"] = spell ? spell->cooldownRounds : 0;
+            }
+            if (event.type == CombatEvent::Type::SpellCast) {
+                item["unit"] = "";
+                item["target"] = "";
+                item["side"] = side_name(event.isPlayer);
+                item["hits"] = Json::array();
+                for (const auto& hit : event.hits)
+                    item["hits"].push_back({{"unit", key(hit.isPlayer, hit.stackIndex)}, {"cell", hex(hit.pos)}, {"damage", hit.damage},
+                                            {"kills", hit.kills}, {"remaining", hit.remaining}, {"died", hit.died}});
+            }
             if (!event.abilityId.empty()) {
                 const AbilityDef* def = resources_->abilities().find(event.abilityId);
                 item["ability"] = event.abilityId;

@@ -135,6 +135,26 @@ public:
     // stopped_short}, "obstacle_placed" / "obstacle_cleared" {cell, kind, hp}.
     // (Binding Thread's use is still named "curse", and command("curse") still casts it.)
     Json use_ability(const std::string& id, int q = 0, int r = 0, const std::string& side = {});
+    // The commander's spells (CombatEngine::castSpell). The encounter's "spells":
+    // [<spells.json id>, ...] (the adventure snapshot's "army_bonus"."spells": what
+    // the items the commander carries grant) are the player side's for this battle.
+    // Cast one on any turn of the player side's stacks; it does not spend the
+    // stack's turn, and each has "uses" casts a battle (0 = no limit) and, after a
+    // cast in round R, waits until round R + "cooldown". Refused like an order (the
+    // enemy's turn, a mad or reckless stack's turn, an action still animating).
+    // The snapshot's "spells" (always present, [] without any) lists them:
+    //   [{id, name, description, side: "player", targeting: "all_enemies", damage,
+    //     uses, uses_left (-1 = no limit), cooldown (rounds, 0 = none),
+    //     cooldown_left (rounds until it may be cast again, 0 = ready), usable,
+    //     reason ("" when usable; else why not, for the player, e.g. "Stjerneskud
+    //     er klar igen om 3 runder."), targets: [unit keys it would hit now]}]
+    // Events of a cast, in order: one
+    //   {"type": "spell", "spell", "spell_name", "cooldown", "side", "unit": "", "target": "",
+    //    "hits": [{unit, cell: [q, r], damage, kills, remaining, died}]}
+    // then the usual "damage" (and "death") event per stack hit, each also carrying
+    // "spell" and "spell_name" (the same numbers as in "hits"), then "end" if that
+    // won the battle. "ai" (auto-battle) casts for the side it plays.
+    Json cast_spell(const std::string& id, const std::string& side = {});
     // The army JSON as an ArmySpec (throws on a malformed entry); battle_sim reads it too.
     static ArmySpec army_spec(const Json& input);
     // And back: an ArmySpec as the army JSON (bonuses and morale are not written).
@@ -150,6 +170,9 @@ private:
     Json battle() const;
     Json previews() const;
     Json ability_list(const CombatUnit& unit, bool active) const;
+    Json spell_list() const;
+    // Why cast_spell(id) from `side` is refused now ("" = it is not).
+    std::string spell_refusal(const std::string& id, const std::string& side, bool animating) const;
     Json obstacle_preview(HexCoord cell) const;   // {cell, ranged, damage_min/max, best, options[{from, path, reactions}]}
     Json reactions(HexCoord to) const;   // enemy shooters that would fire as the active stack walks to `to`
     Json movement_path(HexCoord from, HexCoord to, bool player, int index) const;

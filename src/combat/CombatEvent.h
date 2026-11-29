@@ -129,6 +129,9 @@ struct CombatEvent {
         ObstacleCleared,  // abilityId removed the obstacle on `to`
         UnitShoved,       // isPlayer, stackIndex was pushed (or pulled: `pull`) from..to along path by abilityId;
                           // stoppedShort = something was in the way before the full distance
+        SpellCast,        // isPlayer = the side whose commander cast spellId (stackIndex -1); hits = what it did
+                          // to each stack, in order. The UnitDamaged / UnitDied events that follow say the
+                          // same stack by stack, each carrying spellId.
     };
 
     Type         type           = Type::BattleEnded;
@@ -156,6 +159,9 @@ struct CombatEvent {
     bool         pull           = false;   // UnitShoved
     bool         stoppedShort   = false;   // UnitShoved
     std::string  obstacleKind;             // ObstaclePlaced
+    std::string  spellId;                  // SpellCast, and the UnitDamaged it caused
+    struct SpellHit { bool isPlayer = false; int stackIndex = -1; HexCoord pos; int damage = 0, kills = 0, remaining = 0; bool died = false; };
+    std::vector<SpellHit> hits;            // SpellCast
     int          damage         = 0;
     int          kills          = 0;   // creatures that died from this damage (UnitDamaged)
     int          remaining      = 0;   // creatures left in the stack afterwards (UnitDamaged)
